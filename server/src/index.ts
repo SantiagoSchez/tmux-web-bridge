@@ -703,10 +703,12 @@ const automations = new Automations(config.dataDir, {
   },
   connected: (hostId) => hosts.get(hostId)?.snapshot.status === 'ok',
   usage: (hostId) => machineAccountUsage(hostId, accounts.info, [...checkNow().kept.values()].flat(), Math.floor(Date.now() / 1000)),
-  write: async () => {
-    throw new Error('twb todavía no escribe el mensaje de una automatización');
-  },
+  write: (a) => messenger.sendFromAutomation({ automation: a.id, name: a.name }, a.to, a.prompt),
+  message: (id) => agentMessages.get(id),
+  follow: (ref) => messenger.follow(ref),
 });
+// The run of a message ends as its message does.
+agentMessages.on('change', () => automations.messagesChanged());
 // A run that did not launch says so on the phone: nobody is watching when it should have.
 automations.on('run', (a: Automation, run: AutomationRun) => reportAutomationRun({ activity, push }, hosts.get(a.host), a, run));
 // Started once listened to: it tells first the runs a stopped hub left being launched.

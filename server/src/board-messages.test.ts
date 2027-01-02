@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boardMail, conversations, endTask, mailHold, plainMessage, stillOpens, writingSince } from '../../shared/board-messages.js';
-import type { AgentMessage, AgentRef, BoardTask, HostInfo, PaneInfo, WindowInfo } from '../../shared/types.js';
+import { fromAutomation } from '../../shared/agent-messages.js';
+import { boardMail, conversations, endKey, endTask, mailHold, plainMessage, stillOpens, writingSince } from '../../shared/board-messages.js';
+import type { AgentMessage, AgentRef, BoardTask, HostInfo, MessageSender, PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A card of `linux-box` in Doing, on the window `window` of the space `shop`, on the tmux server 100. */
 function card(id: string, window: string, windowName = id, over: Partial<BoardTask> = {}): BoardTask {
@@ -30,7 +31,7 @@ const checkout = ref('@1', 'checkout');
 const tests = ref('@2', 'tests');
 const api = ref('@3', 'api');
 
-function message(id: number, from: AgentRef, to: AgentRef, over: Partial<AgentMessage> = {}): AgentMessage {
+function message(id: number, from: MessageSender, to: AgentRef, over: Partial<AgentMessage> = {}): AgentMessage {
   return { id, at: id * 1000, from, to, text: `mensaje ${id}`, status: 'delivered', endedAt: id * 1000 + 500, ...over };
 }
 
@@ -290,7 +291,8 @@ test('an accepted message whose window was there after all opens nothing, on its
 });
 
 /** The conversations as text: the other end, its card, and each message with its side. */
-const read = (of: ReturnType<typeof conversations>) => of.map((c) => [c.end.windowName, c.task?.id ?? null, c.messages.map((m) => `${m.message.id}${m.mine ? ' mine' : ''}`)]);
+const nameOf = (end: MessageSender) => (fromAutomation(end) ? `automation ${end.name}` : end.windowName);
+const read = (of: ReturnType<typeof conversations>) => of.map((c) => [nameOf(c.end), c.task?.id ?? null, c.messages.map((m) => `${m.message.id}${m.mine ? ' mine' : ''}`)]);
 
 test('the messages of a card are split by the other end, the one with the latest message first', () => {
   const tasks = [card('a', '@1', 'checkout'), card('b', '@2', 'tests'), card('c', '@3', 'api')];
@@ -325,4 +327,38 @@ test('two agents of one window have one conversation, what the pane of the card 
   assert.deepEqual(only!.messages.map((m) => m.mine), [true, false]);
   // Told the other pane, its side is the right one.
   assert.deepEqual(conversations(messages, tasks[0]!, tasks, '%5')[0]!.messages.map((m) => m.mine), [false, true]);
+});
+
+// ---------------------------------------------------------------- the message of an automation
+
+const nightly = { automation: 'a1', name: 'Seguir' };
+
+test('an automation has no card and waits for nobody, and is known by its id', () => {
+  const tasks = [card('a', '@1', 'checkout')];
+  assert.equal(endTask(tasks, nightly), undefined);
+  assert.equal(endKey(tasks, nightly), endKey(tasks, { ...nightly, name: 'Seguir con las pruebas' }));
+  assert.notEqual(endKey(tasks, nightly), endKey(tasks, { ...nightly, automation: 'a2' }));
+  assert.deepEqual([...writingSince(tasks, [message(1, nightly, checkout, { status: 'pending' })])], []);
+});
+
+test('the board takes the message of an automation with its name as the sender', () => {
+  const messages = [message(1, nightly, checkout, { by: 'automation', status: 'accepted' }), message(2, nightly, tests, { by: 'automation' })];
+  assert.deepEqual(boardMail(messages).map((m) => [m.id, m.status, m.from]), [[1, 'accepted', nightly], [2, 'delivered', nightly]]);
+});
+
+test('each automation has its own conversation on the card it writes to, named as its latest message does', () => {
+  const tasks = [card('a', '@1', 'checkout'), card('b', '@2', 'tests')];
+  const messages = [
+    message(1, nightly, checkout),
+    message(2, tests, checkout),
+    message(3, { automation: 'a2', name: 'Seguir' }, checkout),
+    message(4, { ...nightly, name: 'Seguir con las pruebas' }, checkout),
+    message(5, nightly, tests),
+  ];
+  const found = conversations(messages, tasks[0]!, tasks);
+  assert.deepEqual(read(found), [
+    ['automation Seguir con las pruebas', null, ['1', '4']],
+    ['automation Seguir', null, ['3']],
+    ['tests', 'b', ['2']],
+  ]);
 });

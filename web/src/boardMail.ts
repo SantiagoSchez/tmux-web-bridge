@@ -1,7 +1,7 @@
 import { effect, signal, untracked } from '@preact/signals';
 import { ENVELOPE_MS, envelopeArc, envelopeNext, mailDue, type MailSeen, type Point } from '../../shared/board-jump';
 import { endTask } from '../../shared/board-messages';
-import type { AgentMail, AgentRef } from '../../shared/types';
+import type { AgentMail, MessageSender } from '../../shared/types';
 import { endOf, inSight, passOnLayer, seatOf, stillMoving, watchedBoard } from './boardJump';
 import { columnPending } from './boardSettle';
 import { prefs, reducedMotion } from './prefs';
@@ -85,7 +85,8 @@ function send(message: AgentMail, board: HTMLElement, until: number): void {
     if (watchedBoard() !== board) return;
     // One no longer listed has been delivered and followed by another, or has ended.
     const mail = agentMail.peek().find((m) => m.id === message.id);
-    const card = (ref: AgentRef) => endTask(tasks.peek(), ref)?.id;
+    // An automation has no card, so its message flies no envelope.
+    const card = (end: MessageSender) => endTask(tasks.peek(), end)?.id;
     const from = card((mail ?? message).from);
     const to = card((mail ?? message).to);
     const writing = agentMessages.peek().some((m) => m.id === message.id && m.status === 'pending');

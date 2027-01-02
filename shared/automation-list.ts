@@ -64,11 +64,11 @@ export function cleanupText(run: AutomationRun): string | null {
 }
 
 /** Why an automation of the limits, with more than `threshold` % to be left, has not run. */
-function waitText({ schedule, limits }: Pick<AutomationInfo, 'schedule' | 'limits'>): string {
+function waitText({ does, schedule, limits }: Pick<AutomationInfo, 'does' | 'schedule' | 'limits'>): string {
   if (schedule.kind !== 'limits' || !limits) return 'Espera al límite semanal';
   const { waiting, reset, left } = limits;
   if (waiting === 'away') return 'Espera a que la máquina se conecte';
-  if (waiting === 'working') return 'Espera a que termine el agente de la ejecución anterior';
+  if (waiting === 'working') return does === 'message' ? 'Espera a que se entregue el mensaje anterior' : 'Espera a que termine el agente de la ejecución anterior';
   if (waiting === 'unknown') return 'No se conoce el límite de la cuenta';
   if (waiting === 'early') return `Queda un ${left} %. Podrá ejecutarse desde el ${whenText(reset! - schedule.hours * HOUR)}`;
   if (waiting === 'spent') return `Queda un ${left} %: hace falta más del ${schedule.left} %`;

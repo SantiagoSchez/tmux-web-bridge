@@ -1,6 +1,6 @@
-import { openedLater, plainName } from './agent-messages.js';
+import { fromAutomation, openedLater, plainName } from './agent-messages.js';
 import { marksAsking, taskWindow } from './board.js';
-import type { AgentMail, AgentMessage, AgentRef, AgentWindowOpening, BoardTask, HostInfo } from './types.js';
+import type { AgentMail, AgentMessage, AgentRef, AgentWindowOpening, BoardTask, HostInfo, MessageSender } from './types.js';
 
 /** A card in use: not in «Hechas», with its window not lost. */
 const inUse = (t: BoardTask): boolean => t.column !== 'done' && !t.windowLost;
@@ -11,9 +11,11 @@ const inUse = (t: BoardTask): boolean => t.column !== 'done' && !t.windowLost;
  * names, which outlive a tmux that starts again and a window twb opens again: a card left behind
  * gives its messages only to one of another tmux server, never to a new window of the same one,
  * and no card of another agent of those names takes them (mayBeEnd).
- * With no such card, or with several, the one of the window, or undefined.
+ * With no such card, or with several, the one of the window, or undefined. An automation, which
+ * only sends, has no window and so no card.
  */
-export function endTask(tasks: readonly BoardTask[], ref: AgentRef): BoardTask | undefined {
+export function endTask(tasks: readonly BoardTask[], ref: MessageSender): BoardTask | undefined {
+  if (fromAutomation(ref)) return undefined;
   const there = ref.window === null || ref.serverPid === null ? [] : tasks.filter((t) => t.host === ref.host && t.window?.window === ref.window && t.window.serverPid === ref.serverPid);
   const found = there.find(inUse) ?? there[0];
   if (found && inUse(found)) return found;
@@ -37,8 +39,9 @@ function mayBeEnd({ window, serverPid, closed, namesake }: AgentRef, at: NonNull
 
 const namesKey = (host: string, { space, windowName }: { space: string; windowName: string }): string => `${host}\n${plainName(space)}\n${plainName(windowName)}`;
 
-/** What an end is known by: its card's id or, with none, its machine and its space and window names. */
-export function endKey(tasks: readonly BoardTask[], ref: AgentRef): string {
+/** What an end is known by: its card's id or, with none, its machine and its space and window names; an automation, by its id. */
+export function endKey(tasks: readonly BoardTask[], ref: MessageSender): string {
+  if (fromAutomation(ref)) return `automation:${ref.automation}`;
   return endTask(tasks, ref)?.id ?? namesKey(ref.host, ref);
 }
 
@@ -199,8 +202,8 @@ export function mailHold(
 export interface Conversation {
   /** The other end: endKey. */
   key: string;
-  /** The other end as its latest message names it. */
-  end: AgentRef;
+  /** The other end as its latest message names it: an agent, or an automation that wrote to the card's. */
+  end: MessageSender;
   /** Its card, when one has it. */
   task?: BoardTask;
   /** The oldest first; `mine`: sent by the agent the conversation is read from. */
@@ -220,7 +223,7 @@ export function conversations(messages: readonly AgentMessage[], task: BoardTask
     const from = endTask(all, message.from)?.id === task.id;
     const to = endTask(all, message.to)?.id === task.id;
     if (!from && !to) continue;
-    const mine = from && (!to || message.from.pane === pane);
+    const mine = from && (!to || (!fromAutomation(message.from) && message.from.pane === pane));
     const end = mine ? message.to : message.from;
     const key = endKey(all, end);
     const card = endTask(all, end);

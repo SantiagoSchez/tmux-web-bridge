@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -48,6 +48,15 @@ test(
     assert.equal(done.worked, 180_000);
     assert.equal(done.windowName, 'login');
     assert.equal(done.space, 'twb');
+  }),
+);
+
+test(
+  'the entries that scheduled messages left before they became automations are still read',
+  withDir((dir) => {
+    const old = { id: 7, at: 1_000_000, kind: 'error', source: 'scheduled', host: 'mac', hostName: 'Mac', windowName: 'nightly', text: 'sin conexión' };
+    writeFileSync(join(dir, 'activity.json'), JSON.stringify([old]));
+    assert.deepEqual(new ActivityLog(dir, () => 1_000_000).list, [old]);
   }),
 );
 

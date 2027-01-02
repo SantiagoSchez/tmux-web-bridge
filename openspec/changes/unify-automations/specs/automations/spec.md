@@ -78,7 +78,7 @@ When the hub starts, a one-off automation whose time passed while it was stopped
 
 ### Requirement: A one-off automation ends with its run
 
-A one-off automation SHALL be finished once it runs, by its time or by hand, whatever the result. It SHALL NOT be skipped for an earlier run still at work, and runs made before it was set to run once SHALL NOT count. A finished one SHALL NOT be edited nor run again, but it can be duplicated. The hub SHALL remove it 7 days after its run; the owner can do it before.
+A one-off automation SHALL be finished once it runs, by its time or by hand, whatever the result. It SHALL NOT be skipped for an earlier run, whether its agent still works or its message still waits, and runs made before it was set to run once SHALL NOT count. A finished one SHALL NOT be edited nor run again, but it can be duplicated. The hub SHALL remove it 7 days after its run; the owner can do it before.
 
 #### Scenario: Run by hand before its time
 
@@ -138,7 +138,7 @@ An automation SHALL do one of two things: launch a new agent with a prompt in a 
 
 ### Requirement: An automation writes to an agent as another agent would
 
-The message of an automation SHALL need no decision of the owner and SHALL be delivered as an accepted message between agents (see `agent-messaging`): at once even while the agent works, and waiting while it asks its owner something. The run SHALL say that it waits until then, and how it ended. While a message of an automation waits, its next run SHALL be skipped.
+The message of an automation SHALL need no decision of the owner and SHALL be delivered as an accepted message between agents (see `agent-messaging`): at once even while the agent works, and waiting while it asks its owner something. The run SHALL say that it waits until then, and how it ended. While a message of an automation that repeats waits, its next run SHALL be skipped.
 
 #### Scenario: The agent is working
 

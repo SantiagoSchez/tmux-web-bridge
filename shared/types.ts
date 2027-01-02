@@ -2034,6 +2034,9 @@ export interface AutomationSender {
   name: string;
 }
 
+/** Who a message is from: an agent, or an automation of the owner, which nobody can answer. */
+export type MessageSender = AgentRef | AutomationSender;
+
 /** One run of an automation. */
 export interface AutomationRun {
   /** Epoch milliseconds. */
@@ -2353,14 +2356,17 @@ export interface AgentMessage {
   id: number;
   /** When the hub took it (epoch ms). */
   at: number;
-  from: AgentRef;
+  from: MessageSender;
   to: AgentRef;
   text: string;
   /** The message it answers, when sent with «twb-agent.sh reply». */
   replyTo?: number;
   status: AgentMessageStatus;
-  /** Who accepted it: the owner, a rule between the two spaces or the team permission. */
-  by?: 'owner' | 'rule' | 'team';
+  /**
+   * Who accepted it: the owner, a rule between the two spaces or the team permission. `automation`
+   * for the message of one, accepted as it is added: the owner set it up.
+   */
+  by?: 'owner' | 'rule' | 'team' | 'automation';
   /** When the owner (or a rule, or the team permission) decided (epoch ms). */
   decidedAt?: number;
   /** accepted under the team permission: why twb does not open its window yet, in Spanish. */
@@ -2398,7 +2404,7 @@ export interface AgentMail {
   decidedAt?: number;
   /** When it was delivered (epoch ms). */
   endedAt?: number;
-  from: AgentRef;
+  from: MessageSender;
   to: AgentRef;
   /** The message it answers. */
   replyTo?: number;

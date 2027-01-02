@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { MachineAccountUsage } from '../../shared/rotation.js';
 import type { Schedule } from '../../shared/schedule.js';
-import type { AgentRef, Automation, AutomationInfo, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState, ScheduledMessage } from '../../shared/types.js';
+import type { AgentMessage, AgentRef, Automation, AutomationInfo, AutomationRun, ExtLaunchRequest, ExtLaunchResult, MessageAutomation, PaneState, ScheduledMessage } from '../../shared/types.js';
+import { AgentMessageStore } from './agent-store.js';
 import { reporting } from './fixtures/activity-report.js';
 import { AutomationError, Automations, reportAutomationRun, type AutomationDeps } from './automations.js';
 import type { LaunchedAt } from './tasks.js';
@@ -25,7 +26,9 @@ const base = {
 };
 
 /** What a test that is not about it needs of the hub: every machine and folder is there and connected, with no account read, and no messenger. */
-const hub: Pick<AutomationDeps, 'check' | 'connected' | 'usage' | 'write'> = {
+const hub: Pick<AutomationDeps, 'check' | 'connected' | 'usage' | 'write' | 'message' | 'follow'> = {
+  message: () => undefined,
+  follow: (ref) => ref,
   check: () => null,
   connected: () => true,
   usage: () => null,
@@ -1156,6 +1159,7 @@ test(
         written.push(a);
         return 41;
       },
+      message: (id) => ({ id, at: 0, from: { automation: written[0].id, name: written[0].name }, to: tests, text: written[0].prompt, status: 'accepted' }),
     });
     const { id } = auto.upsert(message);
     const run = await auto.runNow(id);
@@ -1506,3 +1510,302 @@ test(
     assert.equal(text(dir, 'scheduled.v1.json'), '{ roto también');
   }),
 );
+
+// ---------------------------------------------------------------- the run of a message
+
+const LOST = 'No se sabe si llegó: el hub ya no conserva el mensaje';
+const WAITING = 'El mensaje anterior seguía esperando a su agente';
+const INTERRUPTED = 'El hub se reinició mientras lo lanzaba';
+const sentOnce = { ...message, schedule: { kind: 'once' as const, at: ms('2026-11-12T11:00:00') } };
+
+/**
+ * The hub's store of messages, where the automations write as the messenger does: `atOnce` is what
+ * became of a message before its id was answered, as with an agent that is idle.
+ */
+function mail(dir: string, clock: { now: Date }, atOnce?: Partial<AgentMessage>) {
+  const store = new AgentMessageStore(dir, () => clock.now.getTime());
+  /** The run as it was saved when each message was added. */
+  const savedAtWrite: (string | undefined)[] = [];
+  const end = (id: number, status: AgentMessage['status'], reason?: string) =>
+    store.update({ ...store.get(id)!, status, endedAt: clock.now.getTime(), ...(reason && { reason }) });
+  const deps: Pick<AutomationDeps, 'write' | 'message'> = {
+    message: (id) => store.get(id),
+    write: async (a: MessageAutomation) => {
+      savedAtWrite.push(saved(dir)[a.id]?.[0]?.status);
+      const { id } = store.add({ at: clock.now.getTime(), from: { automation: a.id, name: a.name }, to: a.to, text: a.prompt, status: 'accepted', by: 'automation' });
+      if (atOnce) store.update({ ...store.get(id)!, ...atOnce });
+      return id;
+    },
+  };
+  return { store, deps, end, savedAtWrite };
+}
+
+/** The scheduler with the store it writes in, wired as the hub wires them, and what it tells of its runs. */
+function mailing(dir: string, clock: { now: Date }, atOnce?: Partial<AgentMessage>, over: Partial<AutomationDeps> = {}) {
+  const box = mail(dir, clock, atOnce);
+  const { auto } = setup(dir, clock, new Map(), undefined, { ...box.deps, ...over });
+  box.store.on('change', () => auto.messagesChanged());
+  const told: [string, string | undefined][] = [];
+  auto.on('run', (_a, r: AutomationRun) => told.push([r.status, r.message]));
+  return { ...box, auto, told };
+}
+
+const history = (auto: Automations, id: string) => auto.info.find((a) => a.id === id)!.runs.map((r) => [r.status, r.message]);
+
+test(
+  'the run of a message is saved as launching, then as sending with the message, and ends as sent once delivered',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const { auto, store, end, savedAtWrite, told } = mailing(dir, clock);
+    const { id } = auto.upsert(message);
+    const run = await auto.runNow(id);
+    assert.deepEqual(savedAtWrite, ['launching']);
+    assert.deepEqual([run.status, run.messageId], ['sending', store.list[0].id]);
+    assert.equal(saved(dir)[id][0].status, 'sending');
+    store.update({ ...store.list[0], status: 'delivering' });
+    assert.equal(saved(dir)[id][0].status, 'sending');
+    end(run.messageId!, 'delivered');
+    assert.equal(saved(dir)[id][0].status, 'sent');
+    assert.deepEqual(told, [['sending', undefined], ['sent', undefined]]);
+  }),
+);
+
+test(
+  'the run of a message that expires or cannot be delivered ends in error with its reason',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const { auto, end, told } = mailing(dir, clock);
+    const { id } = auto.upsert(message);
+    end((await auto.runNow(id)).messageId!, 'expired', 'No se pudo entregar en 24 horas');
+    end((await auto.runNow(id)).messageId!, 'failed', 'El destino es ahora un terminal');
+    assert.deepEqual(history(auto, id), [['error', 'El destino es ahora un terminal'], ['error', 'No se pudo entregar en 24 horas']]);
+    assert.deepEqual(told.filter(([status]) => status === 'error').length, 2);
+  }),
+);
+
+test(
+  'a message that ends before its id is saved still ends its run',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    for (const [atOnce, outcome] of [[{ status: 'delivered' }, ['sent', undefined]], [{ status: 'failed', reason: 'No se pudo abrir el agente' }, ['error', 'No se pudo abrir el agente']]] as const) {
+      const { auto, told } = mailing(dir, clock, atOnce);
+      const { id } = auto.upsert(message);
+      const run = await auto.runNow(id);
+      assert.deepEqual([run.status, run.message], outcome);
+      assert.deepEqual([saved(dir)[id][0].status, told], [outcome[0], [outcome]]);
+    }
+  }),
+);
+
+test(
+  'the next run is skipped while the message waits, however many are, and the history keeps the one that waits',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const { auto, store, end } = mailing(dir, clock);
+    const { id } = auto.upsert(message);
+    const first = await auto.runNow(id);
+    for (let i = 0; i < 25; i++) assert.deepEqual([(await auto.runNow(id)).status, auto.info[0].runs[0].message], ['skipped', WAITING]);
+    assert.equal(store.list.length, 1);
+    assert.equal(auto.info[0].runs.length, 20);
+    assert.equal(auto.info[0].runs.at(-1)!.status, 'sending');
+    end(first.messageId!, 'delivered');
+    assert.equal(auto.info[0].runs.at(-1)!.status, 'sent');
+    assert.equal((await auto.runNow(id)).status, 'sending');
+  }),
+);
+
+test(
+  'a one-off whose message waits has had its run, and stays 7 days from it',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const { auto, end } = mailing(dir, clock);
+    const { id } = auto.upsert(sentOnce);
+    clock.now = at('2026-11-12T11:00:10');
+    await auto.tick();
+    assert.deepEqual([auto.info[0].runs[0].status, auto.info[0].nextRun], ['sending', null]);
+    await assert.rejects(auto.runNow(id), ALREADY);
+    assert.throws(() => auto.setEnabled(id, false), ALREADY);
+    end(auto.info[0].runs[0].messageId!, 'delivered');
+    clock.now = new Date(ms('2026-11-12T11:00:10') + 7 * DAY - 1);
+    await auto.tick();
+    assert.equal(auto.info.length, 1);
+    clock.now = new Date(ms('2026-11-12T11:00:10') + 7 * DAY + 1);
+    await auto.tick();
+    assert.equal(auto.info.length, 0);
+  }),
+);
+
+test(
+  'a message automation changed to run once is not skipped for the message that still waits',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const { auto, store } = mailing(dir, clock);
+    const { id } = auto.upsert(message);
+    await auto.runNow(id);
+    clock.now = at('2026-11-12T10:30:00');
+    auto.upsert({ ...sentOnce, id });
+    clock.now = at('2026-11-12T11:00:10');
+    await auto.tick();
+    assert.deepEqual(history(auto, id).map(([status]) => status), ['sending', 'sending']);
+    assert.equal(store.list.length, 2);
+  }),
+);
+
+test(
+  'after a restart, a run in sending is told what became of its message, or goes on waiting for it',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const before = mailing(dir, clock);
+    const ids = [before.auto.upsert(message).id, before.auto.upsert({ ...message, name: 'Otra' }).id, before.auto.upsert({ ...message, name: 'Tercera' }).id];
+    for (const id of ids) await before.auto.runNow(id);
+    const [delivered, expired, waiting] = before.store.list.map((m) => m.id);
+    // The hub stops, and the store ends two of them before the automations hear of it.
+    before.store.removeAllListeners();
+    before.end(delivered, 'delivered');
+    before.end(expired, 'expired', 'No se pudo entregar en 24 horas');
+    const after = mailing(dir, clock);
+    after.auto.start();
+    after.auto.stop();
+    assert.deepEqual(ids.map((id) => saved(dir)[id][0].status), ['sent', 'error', 'sending']);
+    assert.deepEqual(after.told, [['sent', undefined], ['error', 'No se pudo entregar en 24 horas']]);
+    after.end(waiting, 'delivered');
+    assert.equal(saved(dir)[ids[2]][0].status, 'sent');
+  }),
+);
+
+test(
+  'a run whose message the hub no longer keeps ends in error, and holds back none after it',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const before = mailing(dir, clock);
+    const { id } = before.auto.upsert(message);
+    const other = before.auto.upsert({ ...message, name: 'Otra' }).id;
+    await before.auto.runNow(id);
+    await before.auto.runNow(other);
+    // One gone, and the number of the other taken by a message that is not of its automation.
+    const [, reused] = before.store.list;
+    rmSync(join(dir, 'agent-messages.json'));
+    writeFileSync(join(dir, 'agent-messages.json'), JSON.stringify({ nextId: 99, messages: [{ ...reused, from: tests }] }));
+    const after = mailing(dir, clock);
+    assert.deepEqual(after.store.list.map((m) => m.id), [reused.id]);
+    after.auto.start();
+    after.auto.stop();
+    for (const a of [id, other]) assert.deepEqual(history(after.auto, a), [['error', LOST]]);
+    assert.equal((await after.auto.runNow(id)).status, 'sending');
+  }),
+);
+
+test(
+  'a hub stopped while it writes a message leaves the run interrupted and never writes it again',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const { auto } = setup(dir, clock, new Map(), undefined, { write: () => new Promise<number>(() => {}) });
+    const { id } = auto.upsert(sentOnce);
+    clock.now = at('2026-11-12T11:00:10');
+    void auto.tick();
+    assert.equal(saved(dir)[id][0].status, 'launching');
+    const after = mailing(dir, clock);
+    await after.auto.tick();
+    assert.deepEqual(history(after.auto, id), [['error', INTERRUPTED]]);
+    assert.equal(after.store.list.length, 0);
+  }),
+);
+
+test('a machine not connected when the time of a message comes makes its run an error that says so, with its push', async (t) => {
+  const { deps, activity, sent } = reporting(t);
+  await withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    const { auto } = mailing(dir, clock, undefined, { write: async () => { throw new Error('La máquina mac no está conectada'); } });
+    auto.on('run', (a: Automation, r: AutomationRun) => reportAutomationRun(deps, undefined, a, r));
+    auto.upsert(sentOnce);
+    clock.now = at('2026-11-12T11:00:10');
+    await auto.tick();
+    assert.deepEqual(history(auto, auto.info[0].id), [['error', 'La máquina mac no está conectada']]);
+  })();
+  assert.deepEqual(activity.list.map((e) => e.text), ['La máquina mac no está conectada']);
+  assert.deepEqual(sent.map((p) => p.title), ['⚠️ Sigue']);
+});
+
+test(
+  'each check keeps the agent of a message as the hub follows it, saving only when it changed',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    let name = 'tests';
+    const follow = (ref: AgentRef) => (ref.windowName === name ? ref : { ...ref, windowName: name });
+    const { auto } = mailing(dir, clock, undefined, { follow });
+    auto.upsert(message);
+    auto.upsert({ ...message, name: 'Pausada', enabled: false });
+    auto.upsert(base);
+    let changes = 0;
+    auto.on('change', () => changes++);
+    await auto.tick();
+    assert.equal(changes, 0);
+    name = 'pruebas';
+    await auto.tick();
+    await auto.tick();
+    assert.equal(changes, 1);
+    const names = () => auto.info.flatMap((a) => (a.does === 'message' ? [a.to.windowName] : []));
+    assert.deepEqual(names(), ['pruebas', 'pruebas']);
+    assert.deepEqual(setup(dir, clock, new Map()).auto.info.flatMap((a) => (a.does === 'message' ? [a.to.windowName] : [])), ['pruebas', 'pruebas']);
+  }),
+);
+
+test(
+  'a run writes to the agent as the last check followed it, and a finished one-off is followed no more',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T10:00:00') };
+    let name = 'tests';
+    const follow = (ref: AgentRef) => (ref.windowName === name ? ref : { ...ref, windowName: name });
+    const { auto, store, end } = mailing(dir, clock, undefined, { follow });
+    auto.upsert(sentOnce);
+    name = 'pruebas';
+    clock.now = at('2026-11-12T11:00:10');
+    await auto.tick();
+    assert.equal(store.list[0].to.windowName, 'pruebas');
+    end(store.list[0].id, 'delivered');
+    name = 'otra';
+    await auto.tick();
+    assert.deepEqual(auto.info.flatMap((a) => (a.does === 'message' ? [a.to.windowName] : [])), ['pruebas']);
+  }),
+);
+
+test(
+  'an automation of the limits waits while its message does, without using up its week',
+  withDir(async (dir) => {
+    const world = { now: at('2026-11-19T05:00:00') };
+    const box = mail(dir, world);
+    const { auto } = setup(dir, world, new Map(), undefined, { ...box.deps, usage: () => account(65) });
+    box.store.on('change', () => auto.messagesChanged());
+    auto.upsert({ ...message, schedule: limits.schedule });
+    const first = await auto.runNow(auto.info[0].id);
+    world.now = at('2026-11-19T06:00:20');
+    await auto.tick();
+    assert.deepEqual([auto.info[0].limits?.waiting, auto.info[0].runs.length, box.store.list.length], ['working', 1, 1]);
+    box.end(first.messageId!, 'delivered');
+    await auto.tick();
+    assert.deepEqual(auto.info[0].runs.map((r) => r.status), ['sending', 'sent']);
+  }),
+);
+
+// ---------------------------------------------------------------- what a run tells
+
+const writing = { id: 'm1', name: 'Seguir', host: 'mac', does: 'message' as const, to: tests } as Automation;
+
+test('a message that could not be delivered is an entry of «Actividad» and then a push that says so', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  const bodies: string[] = [];
+  const push = { send: (p: { body: string }, o?: Parameters<typeof deps.push.send>[1]) => (bodies.push(p.body), deps.push.send(p as Parameters<typeof deps.push.send>[0], o)) };
+  reportAutomationRun({ ...deps, push }, undefined, writing, { at: 1, status: 'error', manual: false, message: 'No se pudo entregar en 24 horas' });
+  assert.deepEqual(activity.list.map((e) => [e.kind, e.source, e.windowName, e.text]), [['error', 'automation', 'Seguir', 'No se pudo entregar en 24 horas']]);
+  assert.deepEqual(sent, [{ title: '⚠️ Seguir', about: { kind: 'activity' }, entries: 1 }]);
+  assert.deepEqual(bodies, ['La automatización no ha podido escribir su mensaje: No se pudo entregar en 24 horas']);
+});
+
+test('a message waiting or delivered tells nothing, and a skipped one is only an entry', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportAutomationRun(deps, undefined, writing, { at: 1, status: 'sending', manual: false, messageId: 1 });
+  reportAutomationRun(deps, undefined, writing, { at: 1, status: 'sent', manual: false, messageId: 1 });
+  reportAutomationRun(deps, undefined, writing, { at: 2, status: 'skipped', manual: false, message: WAITING });
+  assert.deepEqual(activity.list.map((e) => [e.kind, e.text]), [['skipped', WAITING]]);
+  assert.deepEqual(sent, []);
+});

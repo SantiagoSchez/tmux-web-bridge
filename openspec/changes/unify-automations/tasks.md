@@ -56,14 +56,21 @@
 
 ## 5. The messages of an automation
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 5.2 to 5.7, `design.md` and the spec deltas
-- [ ] 5.2 Test-first in `agent-messages.test.ts`: the header of an automation's message, without the reply command, for an open agent and for one opened again
-- [ ] 5.3 Test-first in `agent-messenger.test.ts`: `sendFromAutomation()` to an agent that is idle, at work or asking; to a closed one; to one whose space and folder are gone. A reply refused with 409, no notice to anybody, no tie of a team and nothing in «Actividad»
-- [ ] 5.4 Change the sender of `AgentMessage` to `MessageSender` and settle each place the compiler names as D4 says, `board-messages.ts` with its test among them
-- [ ] 5.5 Test-first in `automations.test.ts`: a message run goes from `launching` to `sending` to `sent`, or to an error; it goes on after a restart; the next run is skipped while it waits; and `to` follows the agent through `follow()` (D5, D6)
-- [ ] 5.6 Test-first: a run that fails is recorded in «Actividad» and sent as a push, for a launch and for a message, and old entries with the source `scheduled` are still read
-- [ ] 5.7 Audit the payload: list here every producer and every consumer of `AgentMessage.from`, of `Automation` and of the websocket message `scheduled`, in every layer, with what each one does now
-- [ ] 5.8 Commit the group with `/ka:commit` once `agent-messages`, `agent-messenger`, `agent-store`, `board-messages`, `activity`, `push` and `automations` pass
+- [x] 5.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 5.2 to 5.7, `design.md` and the spec deltas
+- [x] 5.2 Test-first in `agent-messages.test.ts`: the header of an automation's message, without the reply command, for an open agent and for one opened again
+- [x] 5.3 Test-first in `agent-messenger.test.ts`: `sendFromAutomation()` to an agent that is idle, at work or asking; to a closed one; to one whose space and folder are gone. A reply refused with 409, no notice to anybody, no tie of a team and nothing in «Actividad»
+- [x] 5.4 Change the sender of `AgentMessage` to `MessageSender` and settle each place the compiler names as D4 says, `board-messages.ts` with its test among them
+- [x] 5.5 Test-first in `automations.test.ts`: a message run goes from `launching` to `sending` to `sent`, or to an error; it goes on after a restart; the next run is skipped while it waits; and `to` follows the agent through `follow()` (D5, D6)
+  - A run whose message the hub no longer keeps, or whose number now belongs to another one, ends in an error that says it is not known whether it arrived
+- [x] 5.6 Test-first: a run that fails is recorded in «Actividad» and sent as a push, for a launch and for a message, and old entries with the source `scheduled` are still read
+- [x] 5.7 Audit the payload: list here every producer and every consumer of `AgentMessage.from`, of `Automation` and of the websocket message `scheduled`, in every layer, with what each one does now
+  - `AgentMessage.from`, producers: `agent-messenger.ts` `send()` and `reply()` (the agent that calls, as before) and `sendFromAutomation()` (an `AutomationSender`, accepted as it is added); `seenMessage()` updates an agent and leaves an automation as it is; `agent-store.ts` keeps and loads either; `boardMail()` of `board-messages.ts` copies it to `AgentMail.from`
+  - `AgentMessage.from`, consumers in `shared/`: `agent-messages.ts` (the header names the automation and gives no reply command, an expired one leaves no notice) and `board-messages.ts` (an automation has no card, and its messages are one conversation by its id)
+  - `AgentMessage.from`, consumers in the server: `agent-messenger.ts` (a reply is refused with 409, `status` answers 404, no decision, rule, team permission, notice, tie nor «Actividad»), `agent-mail.ts` (the conversation of the receiver's card), `automations.ts` (how its run ends). `AgentLaunch.from` of `agent-launcher.ts` and `agent-teams.ts` is still an agent
+  - `AgentMessage.from`, consumers in the web: `taskBoard.ts`, `boardMail.ts` (no envelope flies), `AgentAsks.tsx`, `Assist.tsx`, `CardMessages.tsx` and `AgentTalk.tsx` (the name of the automation, no mascot); `Activity.tsx` unchanged. None in `browser-extension` nor `stream-deck-plugin`; `host-kit/twb-agent.sh` only documents the header, which says itself when there is nobody to reply to
+  - `Automation`, producers: `automations.ts` (saving, migrating, loading), `POST /api/automations` and `Automations.tsx` (launches only until group 8). Consumers: `automations.ts`, `index.ts` (the wiring, its routes, the removal of a machine), `automation-list.ts`, `Automations.tsx` (leaves messages out until group 8), `Palette.tsx` with `actions.ts` (its confirmation speaks of a launch until group 8) and `launchInit` of `LaunchFields.tsx` (launches only)
+  - Websocket `scheduled`: no producer since group 4. Its type stays in `ServerMessage`, read by `ws.ts`, `state.ts` and `Scheduled.tsx`, which go in groups 7 and 8
+- [x] 5.8 Commit the group with `/ka:commit` once `agent-messages`, `agent-messenger`, `agent-store`, `board-messages`, `activity`, `push` and `automations` pass
 
 ## 6. Closing the earlier runs
 

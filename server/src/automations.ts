@@ -2,12 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { checkAgentText } from '../../shared/agent-messages.js';
+import { checkAgentText, fromAutomation } from '../../shared/agent-messages.js';
 import { agentById, agentProblem, allowsLimitsSchedule } from '../../shared/agents.js';
 import { isFinished } from '../../shared/automation-list.js';
 import type { MachineAccountUsage } from '../../shared/rotation.js';
 import { limitsDue, nextRun, scheduleProblem } from '../../shared/schedule.js';
 import type {
+  AgentMessage,
   AgentRef,
   Automation,
   AutomationInfo,
@@ -33,9 +34,10 @@ import { untilTyped } from './until-typed.js';
 // an agent already open, once or on a schedule that repeats, the weekly limit of an account
 // among them. Kept in dataDir/automations.json with their last runs. A run is saved as launching
 // before it is launched, so a hub that stops in the middle leaves it on record, as an error, and
-// never repeats it. A repeating one is skipped while an agent works, or waits for you, in the
-// window of the last launched run or of a later one that failed, on the machine the automation
-// runs on and while the tmux server of that window is running. A one-off that has had its run is
+// never repeats it. A message handed to the agents' messages is then a run in sending, which ends
+// as its message does. A repeating one is skipped while its message waits, or while an agent
+// works, or waits for you, in the window of the last launched run or of a later one that failed,
+// on the machine the automation runs on and while the tmux server of that window is running. A one-off that has had its run is
 // finished: it stays 7 days. One whose time passed while the hub was stopped runs on the first
 // check, marked late; the others wait for their next time.
 
@@ -52,6 +54,10 @@ const KEEP_MS = 7 * 86_400_000;
 const LATE_MS = 60_000;
 /** Why a launch the hub was stopped in did not end. */
 const INTERRUPTED = 'El hub se reinició mientras lo lanzaba';
+/** Why a run is skipped while the message of an earlier one has not reached its agent. */
+const WAITING = 'El mensaje anterior seguía esperando a su agente';
+/** Why a run in sending ends when its message is no longer in the hub's store: it may have reached the agent. */
+const LOST = 'No se sabe si llegó: el hub ya no conserva el mensaje';
 const LAUNCHING = 'Esa automatización se está lanzando';
 const PASSED = 'Esa hora ya ha pasado';
 /** The format of automations.json: the one before had none, and kept the one-offs in scheduled.json. */
@@ -66,6 +72,10 @@ export interface AutomationDeps {
   launch(a: LaunchAutomation, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: (at: LaunchedAt) => void): Promise<ExtLaunchResult>;
   /** Writes the message of `a` to its agent and answers with the id of its AgentMessage. Throws why it could not. */
   write(a: MessageAutomation): Promise<number>;
+  /** The AgentMessage of that id; undefined once it is no longer kept. */
+  message(id: number): AgentMessage | undefined;
+  /** The agent `ref` names as the hub sees it now, renamed, moved or closed: `ref` itself when nothing of it changed. */
+  follow(ref: AgentRef): AgentRef;
   /** Why the machine, or the folder of a launch on it, is not one of the hub's, or null. */
   check(host: string, target?: LaunchAutomation['target']): string | null;
   /** Whether the machine answers. */
@@ -108,12 +118,13 @@ function checkedRuns(runs: AutomationRun[]): AutomationRun[] {
 /**
  * A history cut to MAX_RUNS once a run is put at its head: the oldest run that is not looked at goes,
  * or the oldest of all when every one is. The run just added goes only when it is a skipped one and
- * every other is looked at. One still being launched stays: its window is yet to come.
+ * every other is looked at. One still being launched stays, as its window is yet to come, and so
+ * does one whose message waits.
  */
 function trimmed(runs: AutomationRun[]): AutomationRun[] {
   if (runs.length <= MAX_RUNS) return runs;
   const checked = new Set(checkedRuns(runs));
-  const spare = runs.findLastIndex((r, i) => i > 0 && r.status !== 'launching' && !checked.has(r));
+  const spare = runs.findLastIndex((r, i) => i > 0 && r.status !== 'launching' && r.status !== 'sending' && !checked.has(r));
   const drop = spare > 0 ? spare : runs[0].status === 'skipped' ? 0 : runs.length - 1;
   return runs.filter((_, i) => i !== drop);
 }
@@ -192,15 +203,45 @@ export class Automations extends EventEmitter {
     return this.deps.now?.() ?? new Date();
   }
 
-  /** Starts the schedule, its first check one interval from now. Call it once 'run' is listened to: the interrupted runs are told here. */
+  /**
+   * Starts the schedule, its first check one interval from now. Call it once 'run' is listened to:
+   * the interrupted runs are told here, and those whose message ended while the hub was stopped.
+   */
   start(): void {
     for (const [a, run] of this.interrupted.splice(0)) this.tell(a, run);
+    this.messagesChanged();
     this.timer ??= setInterval(() => void this.tick(), TICK_MS);
   }
 
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+  }
+
+  /** Ends the runs in sending whose message has ended or is gone. Call it on each change of the messages. */
+  messagesChanged(): void {
+    const ended: [Automation, AutomationRun][] = [];
+    for (const a of this.list) {
+      for (const run of this.runs[a.id] ?? []) {
+        const outcome = run.status === 'sending' ? this.outcome(a, run) : undefined;
+        if (!outcome) continue;
+        Object.assign(run, outcome);
+        ended.push([a, run]);
+      }
+    }
+    if (!ended.length) return;
+    this.save();
+    for (const [a, run] of ended) this.tell(a, run);
+  }
+
+  /** How a run in sending of `a` ends, as its message did; undefined while it waits. */
+  private outcome(a: Automation, run: AutomationRun): Pick<AutomationRun, 'status' | 'message'> | undefined {
+    const m = this.deps.message(run.messageId!);
+    // The number alone is not enough: a store that lost its file numbers from the start again.
+    if (!m || !fromAutomation(m.from) || m.from.automation !== a.id) return { status: 'error', message: LOST };
+    if (m.status === 'delivered') return { status: 'sent' };
+    if (m.status === 'failed' || m.status === 'expired' || m.status === 'rejected') return { status: 'error', message: m.reason ?? 'El mensaje no se pudo entregar' };
+    return undefined;
   }
 
   /** Sets when one that repeats runs after `from`. */
@@ -327,8 +368,8 @@ export class Automations extends EventEmitter {
   }
 
   /**
-   * Drops the one-offs that finished more than 7 days ago and starts those that are due, one window at
-   * a time, answering once the last one has typed its line: each run is recorded when its launch ends
+   * Follows the agents of the messages, drops the one-offs that finished more than 7 days ago and
+   * starts those that are due, one window at a time, answering once the last one has typed its line: each run is recorded when its launch ends
    * (exported for the tests; the timer calls it).
    */
   async tick(): Promise<void> {
@@ -336,6 +377,7 @@ export class Automations extends EventEmitter {
     this.ticking = true;
     try {
       this.prune();
+      this.followAgents();
       await this.startDue();
     } finally {
       this.ticking = false;
@@ -348,6 +390,19 @@ export class Automations extends EventEmitter {
     if (!old.length) return;
     for (const a of old) this.forget(a.id);
     this.save();
+  }
+
+  /** Keeps the agent each unfinished message writes to as the hub sees it now: its new name, its worktree once closed. */
+  private followAgents(): void {
+    let changed = false;
+    this.list = this.list.map((a) => {
+      if (a.does !== 'message' || this.finished(a)) return a;
+      const to = this.deps.follow(a.to);
+      if (to === a.to) return a;
+      changed = true;
+      return { ...a, to };
+    });
+    if (changed) this.save();
   }
 
   /** Whether the check at `now` starts `a`, with the window it is due in when its schedule is that of the limits. */
@@ -365,7 +420,7 @@ export class Automations extends EventEmitter {
     const now = this.now;
     const usage = this.deps.usage(a.host);
     const verdict = limitsDue(schedule, usage, a.ranIn ?? [], now);
-    const waiting = !this.deps.connected(a.host) ? 'away' : this.atWork(a) ? 'working' : verdict.kind === 'run' ? undefined : verdict.kind;
+    const waiting = !this.deps.connected(a.host) ? 'away' : this.unsent(a) || this.atWork(a) ? 'working' : verdict.kind === 'run' ? undefined : verdict.kind;
     const reset = (usage?.usage.sevenReset ?? 0) * 1000;
     return {
       limits: {
@@ -392,6 +447,11 @@ export class Automations extends EventEmitter {
     }
   }
 
+  /** Whether the message of an earlier run of `a` still waits for its agent. */
+  private unsent(a: Automation): boolean {
+    return !!this.runs[a.id]?.some((r) => r.status === 'sending');
+  }
+
   /** The earlier run of `a` whose agent is still at work. A message leaves no window of its own. */
   private atWork(a: Automation): AutomationRun | undefined {
     if (a.does === 'message') return undefined;
@@ -409,6 +469,7 @@ export class Automations extends EventEmitter {
     if (this.running.has(a.id)) return this.skip(a, { at, status: 'skipped', manual, message: 'Ya se estaba lanzando' });
     const once = a.schedule.kind === 'once' ? a.schedule.at : undefined;
     // A one-off is never skipped for an earlier run: it has no next time.
+    if (once === undefined && this.unsent(a)) return this.skip(a, { at, status: 'skipped', manual, message: WAITING });
     const atWork = once === undefined ? this.atWork(a) : undefined;
     if (atWork) {
       return this.skip(a, { at, status: 'skipped', manual, message: 'La anterior seguía trabajando', session: atWork.session, window: atWork.window, pane: atWork.pane });
@@ -423,6 +484,8 @@ export class Automations extends EventEmitter {
         this.keep(a, run);
         const messageId = await this.deps.write(a);
         Object.assign(run, { status: 'sending', messageId });
+        // The store may have ended it before its id was here: an idle agent takes it at once.
+        Object.assign(run, this.outcome(a, run));
       } else {
         // Named after the time it was due, which for a one-off run late is not now.
         if (a.worktree) run.worktree = runWorktreeName(a.name, new Date(due ?? at));
@@ -502,7 +565,7 @@ function runOfMessage(m: ScheduledMessage, now: number): AutomationRun | null {
   };
 }
 
-/** A run of `a` into «Actividad», and one that did not launch to a push too: nobody is watching when it should have. */
+/** A run of `a` into «Actividad», and a failed one to a push too: nobody is watching when it should have run. */
 export function reportAutomationRun(
   deps: { activity: Pick<ActivityLog, 'add'>; push: Pick<PushService, 'send'> },
   host: Pick<HostMonitor, 'name' | 'findPane'> | undefined,
@@ -519,7 +582,8 @@ export function reportAutomationRun(
     deps.activity.add({ kind: run.status, source: 'automation', host: a.host, hostName, window: run.window, windowName: a.name, pane: run.pane, text: run.message });
   }
   if (run.status !== 'error') return;
-  void deps.push.send({ title: `⚠️ ${a.name}`, body: `La automatización no se ha podido lanzar: ${run.message ?? 'error'}`, tag: `automation:${a.id}`, url: '/' }, { about: { kind: 'activity' } });
+  const failed = a.does === 'message' ? 'no ha podido escribir su mensaje' : 'no se ha podido lanzar';
+  void deps.push.send({ title: `⚠️ ${a.name}`, body: `La automatización ${failed}: ${run.message ?? 'error'}`, tag: `automation:${a.id}`, url: '/' }, { about: { kind: 'activity' } });
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { boardMail, endTask } from '../../shared/board-messages.js';
-import type { AgentConversation, AgentRef, ServerMessage } from '../../shared/types.js';
+import type { AgentConversation, MessageSender, ServerMessage } from '../../shared/types.js';
 import type { AgentMessageStore } from './agent-store.js';
 import type { TaskBoard } from './board.js';
 import { GONE_TASK, panelOnly } from './task-replies.js';
@@ -13,7 +13,8 @@ export function agentMailRoutes(app: FastifyInstance, { board, messages }: { boa
     const tasks = board.list;
     const { id } = req.params;
     if (!tasks.some((t) => t.id === id)) return reply.code(404).send({ error: GONE_TASK });
-    const isCard = (ref: AgentRef) => endTask(tasks, ref)?.id === id;
+    // The message of an automation is of no card by its sender, and of its receiver's by `to`.
+    const isCard = (end: MessageSender) => endTask(tasks, end)?.id === id;
     return { messages: messages.list.filter((m) => isCard(m.from) || isCard(m.to)).sort((a, b) => a.at - b.at || a.id - b.id) };
   });
 }

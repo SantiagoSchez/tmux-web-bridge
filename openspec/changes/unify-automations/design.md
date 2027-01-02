@@ -113,7 +113,7 @@ A hub that stops between adding the message and saving its id delivers the messa
 
 ### D6. The automation keeps its agent up to date with the messenger's own look
 
-The messenger already updates the two ends of each message with each reading of a machine (`seenEnd`). It exposes that as `follow(ref)`, and the check of `Automations` saves the new `AgentRef` when it changed. So the row names a renamed agent, a closed one keeps its worktree, and no name is guessed by the automations.
+The messenger already updates the two ends of each message with each reading of a machine (`seenEnd`). `follow(ref)` gives that and, for an agent that is open, the pane, the window and the names it has now, found as a message to it would be. The check of `Automations` saves the new `AgentRef` when it changed. So the row names a renamed agent, a closed one keeps its worktree, and no name is guessed by the automations.
 
 ### D7. Earlier runs close after the new one has launched, through `WorktreeRemovals`
 

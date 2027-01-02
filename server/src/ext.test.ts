@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
+import type { AgentRef, HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { Automations } from './automations.js';
 import { extTargets, hostTargets, launchTask as startTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
@@ -1009,7 +1009,7 @@ test(
     // «Nuevo worktree» and the panel's action wait for no hook, and for an agent as anyone.
     await assert.rejects(launchTask(host, machine, { target: { folder: '~/twb' }, prompt: 'hola' }, { attended: true }), { message: reason });
 
-    const hub = { check: () => null, connected: () => true, usage: () => null, write: async () => 0 };
+    const hub = { check: () => null, connected: () => true, usage: () => null, write: async () => 0, message: () => undefined, follow: (ref: AgentRef) => ref };
     const automations = new Automations(home, { ...hub, paneState: () => undefined, serverPid: () => undefined, launch });
     const { id } = automations.upsert({ name: 'Nocturna', host: 'mac', target: { folder: '~/twb' }, prompt: 'hola', worktree: false, skipPermissions: false, schedule: { kind: 'every', hours: 6, minute: 0 } });
     const run = await automations.runNow(id);

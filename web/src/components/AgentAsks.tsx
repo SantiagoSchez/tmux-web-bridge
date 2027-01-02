@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useState } from 'preact/hooks';
-import { thirdDecision } from '../../../shared/agent-messages';
+import { fromAutomation, senderName, thirdDecision } from '../../../shared/agent-messages';
 import { agentById } from '../../../shared/agents';
-import type { AgentDecision, AgentLaunch, AgentMessage, AgentRef, AgentWindowOpening } from '../../../shared/types';
+import type { AgentDecision, AgentLaunch, AgentMessage, AgentWindowOpening, MessageSender } from '../../../shared/types';
 import { agentAsks, dialog } from '../state';
 import { ago } from '../time';
 import { hub } from '../ws';
@@ -22,8 +22,9 @@ const TEXT_CUT = { chars: 280, lines: 5 };
 /** What accepting a message makes twb open. */
 export const OPENS: Record<AgentWindowOpening, string> = { new: 'Agente nuevo: se abrirá al aceptar', again: 'Se cerró: se volverá a abrir al aceptar' };
 
-/** One end of a message or a launch in words, always with its machine. */
-export function endName(r: AgentRef, separator = ' · '): string {
+/** One end of a message or a launch in words: an agent always with its machine, an automation by its name. */
+export function endName(r: MessageSender, separator = ' · '): string {
+  if (fromAutomation(r)) return `automatización «${r.name}»`;
   return [`máquina ${r.hostName}`, `espacio ${r.space}`, `agente ${r.windowName}`].join(separator);
 }
 
@@ -69,7 +70,7 @@ export function AskDecisions({ ask }: { ask: AgentAsk }) {
     <span class="agent-decisions">
       {third === 'team' && (
         <span class="agent-allows" id={note}>
-          «Permitir a su equipo»: «{ask.from.windowName}» podrá abrir agentes y escribirse con ellos sin preguntarte, hasta que su tarjeta pase a Hechas.
+          «Permitir a su equipo»: «{senderName(ask.from)}» podrá abrir agentes y escribirse con ellos sin preguntarte, hasta que su tarjeta pase a Hechas.
         </span>
       )}
       <span class="agent-btns">
@@ -86,7 +87,7 @@ export function AskDecisions({ ask }: { ask: AgentAsk }) {
           class="btn agent-always"
           onClick={() => decide(third)}
           aria-describedby={third === 'team' ? note : undefined}
-          title={isMessage(ask) && third === 'always' ? `Acepta este mensaje y los de «${ask.from.space}» y «${ask.to.space}», en los dos sentidos, sin preguntar` : undefined}
+          title={isMessage(ask) && !fromAutomation(ask.from) && third === 'always' ? `Acepta este mensaje y los de «${ask.from.space}» y «${ask.to.space}», en los dos sentidos, sin preguntar` : undefined}
         >
           <IconShieldCheck />
           {third === 'team' ? 'Permitir a su equipo' : 'Permitir siempre'}

@@ -124,6 +124,8 @@ test('a row of the limits says why it waits', () => {
   assert.equal(next({ waiting: 'ran', reset, left: 50 }), 'Ya se ejecutó esta semana. El límite se reinicia el jue, 19 nov, 12:00');
   assert.equal(next({ reset, left: 35 }), 'A punto de ejecutarse');
   assert.equal(next(), 'Espera al límite semanal');
+  const written = rowWords(message({ schedule: limits, nextRun: null, limits: { waiting: 'working', reset, left: 35 } }), 'mac');
+  assert.equal(written.next, 'Espera a que se entregue el mensaje anterior');
 });
 
 test('a row says how its last run ended, and whether it failed', () => {
