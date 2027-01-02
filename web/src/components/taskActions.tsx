@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes } from 'preact';
 import {
   IconBell,
+  IconBroom,
   IconCheck,
   IconCheckDouble,
   IconClose,
@@ -36,6 +37,7 @@ export const TASK_ACTIONS = {
   back: { label: 'Reabrir', Icon: IconUndo },
   edit: { label: 'Editar', Icon: IconPencil },
   remove: { label: 'Quitar', Icon: IconTrash },
+  clear: { label: 'Limpiar', Icon: IconBroom },
   separate: { label: 'Separar', Icon: IconSeparate },
   window: { label: 'Ver agente', Icon: IconTerminal },
   open: { label: 'Abrir', Icon: IconOpenOutside },

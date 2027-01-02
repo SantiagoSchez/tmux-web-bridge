@@ -2004,6 +2004,45 @@ Si el servidor central no encuentra el agente, o la máquina no está conectada,
 
 Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Se queda más tiempo si su agente sigue abierto o si su máquina no responde: en ese caso, hasta que la máquina responde y se sabe que el agente está cerrado. Si la tarea vuelve a Doing, al llegar otra vez a Done empieza a contar de nuevo los 7 días.
 
+### Vaciar «Hechas» de una vez
+<!-- capability: task-board; requirement: the-owner-clears-hechas-at-once -->
+
+El botón «Limpiar» de «Hechas» quita del tablero, de una vez y en todos los dispositivos, las tareas de la columna que se pueden quitar, sin esperar a que pasen los 7 días. En el ordenador está en la cabecera de la columna; en el móvil, encima de las tarjetas, siempre a la vista por mucho que bajes. Si no hay ninguna que se pueda quitar, por ejemplo porque la columna está vacía o porque sus agentes siguen abiertos, el botón no sale.
+
+Limpiar no cambia nada en las tarjetas de Trello, los issues ni los correos de los que venían las tareas, no cierra ningún agente y no borra ningún worktree. Si la columna se queda vacía, dice que no tiene ninguna tarjeta, no que no haya terminado nada.
+
+### Qué tareas se quedan al limpiar «Hechas»
+<!-- capability: task-board; requirement: clearing-hechas-leaves-what-the-7-days-would-leave -->
+
+«Limpiar» sigue la misma regla que [los 7 días de Done](#done-guarda-las-tareas-7-días): se quedan las tareas cuyo agente sigue abierto y las de una máquina que no responde. La confirmación dice cuántas se quedan y por qué antes de quitar nada: con una tarea en «mac», que está apagada, y otra ya cerrada en «linux-box», avisa de que una se queda porque su máquina no responde y quita solo la otra. Las tareas de una máquina que ya no está en el panel sí se quitan.
+
+El servidor central lo vuelve a comprobar cuando confirmas. Si mientras tanto has reabierto una tarea desde otro dispositivo o se ha vuelto a abrir el agente de otra, las dos se quedan en el tablero, y un aviso dice que una se queda porque su agente sigue abierto.
+
+### «Limpiar» quita solo lo que ves
+<!-- capability: task-board; requirement: clearing-hechas-removes-only-what-the-owner-has-in-view -->
+
+Solo se quitan las tareas que enseñaba «Hechas» al pulsar el botón: sus tarjetas y los agentes ya hechos de los [equipos](#sus-agentes) de esas tarjetas, estén plegados o no.
+
+| Caso | Qué pasa al limpiar |
+|---|---|
+| El tablero enseña [solo un proyecto](#ver-solo-un-proyecto) o una familia | Salen las tareas que deja ver el filtro; las demás siguen ahí al quitarlo. |
+| Un equipo entero en «Hechas» | Sale con todos sus agentes: con «plan» y sus dos agentes hechos, la confirmación dice que salen tres tareas, dos de ellas en equipos. |
+| Un agente hecho en el equipo de una tarjeta de otra columna | Se queda en su equipo. |
+| Un orquestador hecho con un agente que aún trabaja | Sale el orquestador; la tarjeta del agente se queda donde estaba y dice quién lo abrió, como «Abierto por plan». |
+| Una tarea que llega a «Hechas» con la confirmación abierta | Se queda. |
+
+### «Limpiar» pide confirmación
+<!-- capability: task-board; requirement: clearing-hechas-asks-first -->
+
+Antes de quitar nada, «Limpiar» abre una confirmación que dice cuántas tareas salen, que no se puede deshacer y que aquello de lo que venían se queda como está. Con un filtro puesto, dice también que solo sale lo que el filtro enseña. Si cancelas, pulsas Escape o tocas fuera, no se quita nada. Si el servidor central no responde al confirmar, un aviso dice qué ha fallado y las tareas se quedan.
+
+Con el teclado, la confirmación se abre con el foco en «Cancelar». Al cerrarla, el foco vuelve a «Limpiar» o, si el botón ya no está, a la columna, así que Av Pág desplaza las tarjetas que quedan. También las desplaza después de hacer clic entre dos tarjetas, como en las demás columnas.
+
+### Solo el panel limpia «Hechas»
+<!-- capability: task-board; requirement: only-the-panel-clears-hechas -->
+
+«Hechas» solo se puede limpiar desde el panel, con la sesión iniciada. Si lo pide un agente o un programa con un token de acceso, el servidor central lo rechaza con un error 401 y no quita nada. También rechaza, con un error 400, una petición que no dice qué tareas quitar, y pasa por alto las que no conoce.
+
 ### Un fondo de estrellas detrás de las columnas
 <!-- capability: task-board; requirement: the-board-has-an-animated-background -->
 

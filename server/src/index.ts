@@ -1339,6 +1339,15 @@ app.post('/api/tasks/:id/separate', panelOnly, async (req, reply) => {
   }
 });
 
+/** «Limpiar» of «Hechas» ({ ids }): the owner's gesture over what the panel shows. */
+app.post('/api/tasks/clear-done', panelOnly, async (req, reply) => {
+  try {
+    return board.clearDone(((req.body ?? {}) as { ids?: unknown }).ids);
+  } catch (err) {
+    return boardError(reply, err);
+  }
+});
+
 app.delete('/api/tasks/:id', panelOnly, async (req, reply) => {
   try {
     board.remove((req.params as { id: string }).id);
