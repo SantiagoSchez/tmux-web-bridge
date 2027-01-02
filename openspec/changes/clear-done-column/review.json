@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "7f1909d861b70b9a59044f6d1448f53d981ec2ec",
+      "counted": false,
+      "source": "conflict",
+      "at": "2027-01-02T01:32:27.551Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -82,22 +98,22 @@
       "followUp": null
     },
     {
+      "line": 100,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "NITPICK",
       "path": "docs/dev-standards/server-standards.md",
       "symbol": null,
-      "line": 100,
       "title": "The new sentence separates «It records a change» from the hub, its subject",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 2,
       "sha": "51ddc0b7183d68c77b4c78bb901d1050d882cbf4",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

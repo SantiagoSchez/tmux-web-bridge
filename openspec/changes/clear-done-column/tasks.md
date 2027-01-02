@@ -71,8 +71,9 @@
 - [x] 8.2 Run `/ka:adversarial-review clear-done-column`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Two REQUIRED findings, R1-01 and R1-02, fixed in group 5; no suggestion and no question
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
   - Round 2, on 51ddc0b: approved, R1-01 and R1-02 fixed, no suggestion and no question; one nitpick, in the server standards, fixed with the catalogue
+  - Round 3, of the merge of `master`, on 7f1909d: approved with no finding. The gate passes and no suggestion is left to offer
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -86,11 +87,13 @@
 <!-- ka-step: 8 -->
 
 - [x] 10.1 The project has no E2E suite: this step does not apply. Record it here
+  - Does not apply
 
 ## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 7f1909d8: declined; the owner tries it together with other changes, and it is deployed from outside this change
 - [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
 - [ ] 11.3 Handle the reviewer's findings until the approval
 
