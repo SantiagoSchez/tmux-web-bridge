@@ -4,6 +4,7 @@ import { render } from 'preact';
 import './attention';
 import { boot } from './auth';
 import { Root } from './components/App';
+import { listenDictationKeys } from './dictationKeys';
 import './launch';
 import { applyLastList } from './notices';
 import './openActivity';
@@ -18,6 +19,8 @@ import './theme';
 
 void boot();
 bindShortcuts();
+// After the panel's shortcuts, which the dictation's gives way to, and before what takes Escape.
+listenDictationKeys();
 void followPresence();
 render(<Root />, document.getElementById('app')!);
 

@@ -8,6 +8,7 @@ import { enterTarget, folderGroups, openablePlaces, shownPlaces, type FolderItem
 import type { ActionOp, AddedFolderTarget, ExtLaunchResult, HostInfo, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { blockedReason, worktreeRemoval, worktreeWarnings } from '../../../shared/worktree-removal';
+import { usePromptDictation } from '../dictation';
 import { agentProposal, choosesAgent, proposingMachine, rememberAction, rememberLaunch } from '../launchAgent';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady, startingHost } from '../menus';
 import { panelLaunchSource } from '../panelLaunchSource';
@@ -23,6 +24,7 @@ import { useHoverTip } from './HoverTip';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
 import { IconBranch, IconClose, IconGear, IconMore, IconTrash, IconWorktree } from './icons';
+import { PromptField } from './PromptField';
 import { hub } from '../ws';
 import { ScheduledDialog } from './Scheduled';
 import { QuickNoteDialog } from './Scratchpads';
@@ -1063,6 +1065,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
   const { d, host, item, agent, close, back } = props;
   const [name, setName] = useState('');
   const [prompt, setPrompt] = useState('');
+  const dictation = usePromptDictation(prompt, setPrompt);
   const [base, setBase] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -1071,7 +1074,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
   const baseKey = worktreeBaseKey(host.id, item);
   const problem = name.trim() ? worktreeNameProblem(name.trim()) : null;
   const launch = async () => {
-    if (busy || !name.trim() || problem || base === undefined) return;
+    if (busy || !name.trim() || problem || base === undefined || dictation.waiting) return;
     setBusy(true);
     try {
       const res = await hub.action<ExtLaunchResult>(host.id, {
@@ -1116,16 +1119,13 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
         </label>
         {problem && <p class="settings-state small">{problem}</p>}
         <BaseBranchSelect source={panelLaunchSource} hostId={host.id} target={target} remembered={prefs.value.worktreeBases[baseKey]} value={base} onChange={setBase} />
-        <label class="folder-name">
-          <span class="dim small">Prompt (opcional)</span>
-          <textarea class="text-input" rows={3} value={prompt} onInput={(e) => setPrompt(e.currentTarget.value)} />
-        </label>
+        <PromptField label="Prompt (opcional)" rows={3} value={prompt} onChange={setPrompt} dictation={dictation} />
         <div class="sheet-actions">
           <LaunchChoices agent={agent} onAgent={props.onAgent} />
           <button type="button" class="btn" onClick={back}>
             Atrás
           </button>
-          <button type="submit" class="btn btn-primary" disabled={busy || !name.trim() || !!problem || base === undefined}>
+          <button type="submit" class="btn btn-primary" disabled={busy || !name.trim() || !!problem || base === undefined || dictation.waiting}>
             {busy ? 'Lanzando…' : 'Lanzar'}
           </button>
         </div>

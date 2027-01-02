@@ -29,9 +29,10 @@ export default defineConfig({
   workers: 2,
   reporter: 'list',
   // Chromium is never skipped: it is the browser both clients of the dialog run in today.
+  // Chromium and Firefox record from a microphone of their own, which the dictation tests open.
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chromium' } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chromium', launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], launchOptions: { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ].filter((project) => !skipped.includes(project.name)),
 });

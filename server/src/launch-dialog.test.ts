@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentMemory, keptMemory, launchMemory, placeMemory, rememberAgent, rememberedAgent, rememberedKey, rememberPlace, savedPlace, taskRequest } from '../../shared/launch-dialog.js';
+import { agentMemory, dialogDictation, keptMemory, launchMemory, placeMemory, rememberAgent, rememberedAgent, rememberedKey, rememberPlace, savedPlace, taskRequest } from '../../shared/launch-dialog.js';
 import { TEMP_KEY } from '../../shared/launch-choices.js';
 
 test('the memory of a place keeps the machine, the folder, its name and the base, and no space', () => {
@@ -106,4 +106,20 @@ test('a kept place is where its machine opens it: a folder, one inside another o
   assert.deepEqual(savedPlace({ host: 'mac', folder: '', temp: true }), { host: 'mac', target: { temp: true } });
   assert.equal(savedPlace({ host: 'mac', folder: '' }), undefined);
   assert.equal(savedPlace(undefined), undefined);
+});
+
+test('the dictation of the targets is read with its permit, its recording mode and its shortcut', () => {
+  const given = { permit: 'aB3-_x', button: 'toggle', shortcut: 'ctrl+alt+KeyD' };
+  assert.deepEqual(dialogDictation(given), given);
+  assert.deepEqual(dialogDictation({ ...given, button: 'hold', later: { added: true } }), { ...given, button: 'hold' });
+});
+
+test('a recording mode or a shortcut of another hub version that does not read leaves the dictation with the usual ones', () => {
+  for (const button of ['auto', 7, undefined]) assert.equal(dialogDictation({ permit: 'p', button, shortcut: 'ctrl+alt+KeyD' })?.button, 'hold', String(button));
+  for (const shortcut of [7, null, undefined, { code: 'Space' }]) assert.equal(dialogDictation({ permit: 'p', button: 'toggle', shortcut })?.shortcut, '', JSON.stringify(shortcut));
+});
+
+test('no dictation without a permit a websocket takes as a subprotocol', () => {
+  for (const permit of ['', 'two words', 'a,b', 'a/b', 'a=', 'ñ', 7, undefined]) assert.equal(dialogDictation({ permit, button: 'hold', shortcut: '' }), undefined, JSON.stringify(permit));
+  for (const raw of [undefined, null, 'permit', 7]) assert.equal(dialogDictation(raw), undefined, JSON.stringify(raw));
 });

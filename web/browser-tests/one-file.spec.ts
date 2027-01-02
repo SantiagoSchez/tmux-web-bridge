@@ -7,14 +7,14 @@ import { build } from 'vite';
 import { oneFile } from '../one-file';
 import { expect, test } from './fixtures';
 
-test('runs no script and takes no style but its own, not even a file of the hub', async ({ client }) => {
+test('runs no inline script and takes no style but its own, and no script of another site', async ({ client, servers }) => {
   await client.load();
   const frame = await client.openLoaded();
 
-  const outcome = await frame.evaluate(async () => {
+  const outcome = await frame.evaluate(async (elsewhere) => {
     document.head.append(Object.assign(document.createElement('script'), { textContent: 'document.documentElement.dataset.ran = "inline"' }));
-    // A file of the hub itself: a policy of origins would run it, one of texts does not.
-    const file = Object.assign(document.createElement('script'), { src: '/dictation-worklet.js' });
+    // Only a file of the hub may be asked for: the dictation's worklet is one.
+    const file = Object.assign(document.createElement('script'), { src: `${elsewhere}/script.js` });
     const loaded = await new Promise((done) => {
       file.onload = () => done('ran');
       file.onerror = () => done('refused');
@@ -22,17 +22,39 @@ test('runs no script and takes no style but its own, not even a file of the hub'
     });
     document.head.append(Object.assign(document.createElement('style'), { textContent: '.ld-card { display: none }' }));
     return { inline: document.documentElement.dataset.ran ?? 'refused', loaded };
-  });
+  }, servers.client.origin);
 
   expect(outcome).toEqual({ inline: 'refused', loaded: 'refused' });
+  expect(servers.client.asked).not.toContain('/script.js');
   await expect(frame.getByRole('dialog')).toBeVisible();
 });
 
-test('connects to nothing, the hub it comes from included', async ({ client }) => {
+test('connects to the hub it comes from, its websockets included, and to nowhere else', async ({ client, servers }) => {
   await client.load();
   const frame = await client.open();
 
-  expect(await frame.evaluate(() => fetch('/launch-dialog.html').then(() => 'answered', () => 'refused'))).toBe('refused');
+  const outcome = await frame.evaluate(async (elsewhere) => {
+    const socket = (origin: string) =>
+      new Promise((done) => {
+        try {
+          const ws = new WebSocket(`${origin.replace(/^http/, 'ws')}/ws/ext/dictate`, ['twb-dictate', 'permit']);
+          ws.onopen = () => {
+            done(`open, ${ws.protocol}`);
+            ws.close();
+          };
+          ws.onerror = () => done('refused');
+        } catch {
+          done('refused');
+        }
+      });
+    const page = (url: string) => fetch(url).then(() => 'answered', () => 'refused');
+    return { hub: await page('/launch-dialog.html'), its: await socket(location.origin), other: await page(`${elsewhere}/other`), otherSocket: await socket(elsewhere) };
+  }, servers.client.origin);
+
+  expect(outcome).toEqual({ hub: 'answered', its: 'open, twb-dictate', other: 'refused', otherSocket: 'refused' });
+  expect(servers.hub.upgrades.map((u) => [u.path, u.origin])).toEqual([['/ws/ext/dictate', servers.hub.origin]]);
+  expect(servers.client.upgrades).toEqual([]);
+  expect(servers.client.asked).not.toContain('/other');
 });
 
 test('keeps a text that would close its script or its style, and runs under its own policy', async ({ page }, testInfo) => {

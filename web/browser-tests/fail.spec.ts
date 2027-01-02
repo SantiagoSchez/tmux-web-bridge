@@ -2,6 +2,7 @@
 // its client.
 
 import type { Frame } from '@playwright/test';
+import { blockedMicrophone, dictatingDialog, type PlayedDictation } from './dictation-hub';
 import { expect, test } from './fixtures';
 import { queued } from './samples';
 
@@ -150,3 +151,73 @@ test('asks its client to close it with «Cancelar» and with a press on the veil
   ]);
   expect(client.added()).toEqual([]);
 });
+
+/** The hub's words for a permit whose access token was revoked. */
+const REVOKED = 'El token de acceso de este programa ya no vale: revísalo en twb, en Ajustes › Tokens de acceso';
+
+/** What cuts a dictation with one phrase in, and what the dialog says of it. */
+const CUT: Record<string, { cut: (socket: PlayedDictation) => void; said: string }> = {
+  'the access token is revoked': { cut: (socket) => socket.refuse(REVOKED), said: `Dictado: ${REVOKED}` },
+  'the connection is lost': { cut: (socket) => socket.drop(), said: 'Se ha cortado el dictado' },
+  'the voice model is not ready': { cut: (socket) => socket.refuse('Descargando el modelo de voz: 40 %'), said: 'Dictado: Descargando el modelo de voz: 40 %' },
+};
+
+for (const [what, { cut, said: text }] of Object.entries(CUT)) {
+  test(`says under the prompt that ${what}, keeps its text and dictates again`, async ({ client }) => {
+    const { sockets, mics, frame, prompt, mic, recording, said } = await dictatingDialog(client);
+    await prompt.fill('Repasa.');
+    await mic.click();
+    await expect(recording).toBeVisible();
+    sockets[0]!.phrase('y los tests');
+    await expect(prompt).toHaveValue('Repasa. y los tests');
+
+    cut(sockets[0]!);
+
+    await expect(said).toHaveText(text);
+    const [line, field] = await Promise.all([said.boundingBox(), prompt.boundingBox()]);
+    expect(line!.y).toBeGreaterThanOrEqual(field!.y + field!.height);
+    await expect(mic).toBeVisible();
+    await expect(prompt).toHaveValue('Repasa. y los tests');
+    expect(await mics.live(frame)).toBe(0);
+
+    // The next dictation clears it.
+    await mic.click();
+    await expect(recording).toBeVisible();
+    await expect(said).toHaveText('');
+  });
+}
+
+test('says under the prompt where to allow a microphone blocked for the site', async ({ client, page }) => {
+  await blockedMicrophone(page);
+  const { prompt, mic, said, frame } = await dictatingDialog(client);
+  await prompt.fill('Repasa.');
+
+  await mic.click();
+
+  await expect(said).toHaveText('El micrófono está bloqueado para este sitio. Actívalo en los ajustes del navegador para la página en la que estás.');
+  await expect(mic).toBeVisible();
+  await expect(prompt).toHaveValue('Repasa.');
+  await frame.getByRole('combobox', { name: 'Carpeta' }).click();
+  await frame.getByRole('option', { name: /^shop/ }).click();
+  await expect(frame.getByRole('button', { name: 'A la cola' })).toBeEnabled();
+});
+
+for (const [what, { fallback, changed, said: text }] of Object.entries({
+  'the cleanup fails': { fallback: 'error' as const, changed: false, said: 'No se pudo limpiar: va tal y como se oyó' },
+  'the dictated text was changed': { fallback: undefined, changed: true, said: 'Has cambiado lo dictado: va tal y como se oyó' },
+})) {
+  test(`keeps the phrases when ${what}, and says so under the prompt`, async ({ client }) => {
+    const { sockets, prompt, mic, recording, said } = await dictatingDialog(client);
+    await mic.click();
+    await expect(recording).toBeVisible();
+    sockets[0]!.phrase('eh pues quita el test');
+    await expect(prompt).toHaveValue('eh pues quita el test');
+    if (changed) await prompt.fill('eh pues quita los dos test');
+    await recording.click();
+
+    sockets[0]!.done(fallback ? 'eh pues quita el test' : 'Quita el test.', fallback);
+
+    await expect(said).toHaveText(text);
+    await expect(prompt).toHaveValue(changed ? 'eh pues quita los dos test' : 'eh pues quita el test');
+  });
+}

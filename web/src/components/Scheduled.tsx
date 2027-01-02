@@ -5,6 +5,7 @@ import type { ScheduledMessage } from '../../../shared/types';
 import { windowNoun } from '../../../shared/vocabulary';
 import { runWorktreeName } from '../../../shared/worktree';
 import { api } from '../api';
+import { usePromptDictation } from '../dictation';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { panelLaunchSource } from '../panelLaunchSource';
 import { openWindow } from '../router';
@@ -42,6 +43,7 @@ function resets(hostId: string): { five: number | null; seven: number | null } {
 export function ScheduledDialog({ d, close }: { d: Extract<Dialog, { kind: 'scheduled' }>; close: () => void }) {
   const m = d.message;
   const f = useLaunchFields(launchInit(m), panelLaunchSource);
+  const dictation = usePromptDictation(f.prompt, f.setPrompt);
   const [at, setAt] = useState(m ? localInput(m.at) : '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ export function ScheduledDialog({ d, close }: { d: Extract<Dialog, { kind: 'sche
   const r = resets(f.hostId);
   const suggestions = limitSuggestions(Date.now(), r.five, r.seven);
   const problem = f.value && at ? scheduledProblem({ ...f.value, at: time }, new Date()) : null;
-  const ready = !!f.value && !!at && !problem;
+  const ready = !!f.value && !!at && !problem && !dictation.waiting;
   const worktreeName = f.name.trim() ? runWorktreeName(f.name.trim(), Number.isFinite(time) ? new Date(time) : new Date()) : '';
 
   const submit = async () => {
@@ -75,7 +77,7 @@ export function ScheduledDialog({ d, close }: { d: Extract<Dialog, { kind: 'sche
           void submit();
         }}
       >
-        <LaunchTargetFields f={f} namePlaceholder="p. ej. Repasar los tests" />
+        <LaunchTargetFields f={f} namePlaceholder="p. ej. Repasar los tests" dictation={dictation} />
         <label class="folder-name">
           <span class="dim small">Cuándo</span>
           <input class="text-input" type="datetime-local" value={at} min={localInput(Date.now())} onInput={(e) => setAt(e.currentTarget.value)} />

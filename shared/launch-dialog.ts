@@ -45,6 +45,8 @@ export interface LaunchDialogInit {
   /** The agents' mascots; missing: shown. */
   mascots?: boolean;
   notice?: LaunchNotice;
+  /** The client's frame lets the dialog use the microphone (`allow="microphone"`); missing: no dictation is offered. */
+  microphone?: true;
   /** `destination`: only a folder, its machine and its agent are chosen, and nothing is added. Missing: `task`. */
   mode?: 'task' | 'destination';
 }
@@ -61,7 +63,7 @@ export interface LaunchUpdate {
   notice?: LaunchNotice | null;
 }
 
-/** The back button of the client's phone: the open list or sheet closes. */
+/** The back button of the client's phone: the open list or sheet closes, or a recording dictation is discarded. */
 export interface LaunchCloseList {
   twb: typeof LAUNCH_DIALOG;
   type: 'closeList';
@@ -113,7 +115,7 @@ export type LaunchRequest = Request &
 export type PageMessage =
   | LaunchDialogReady
   | LaunchRequest
-  /** A list or a sheet opened or closed. */
+  /** A list or a sheet opened or closed, or a dictation started or ended: while open, `closeList` closes or discards it. */
   | { twb: typeof LAUNCH_DIALOG; type: 'list'; open: boolean }
   | { twb: typeof LAUNCH_DIALOG; type: 'action'; id: string }
   /** The owner wants out. With `pending` a task is on its way: the client hides the frame and waits for `done`. */
@@ -217,6 +219,21 @@ export function keptMemory(
 export function savedPlace(place: PlaceMemory | undefined): SavedPlace | undefined {
   const target = place && keyTarget(rememberedKey(place));
   return target && { host: place.host, target };
+}
+
+// ---------------------------------------------------------------- dictation
+
+/**
+ * The dictation of `targets` as another version of the hub may send it. A recording mode or a
+ * shortcut that does not read are the usual ones (`''` for the shortcut, as dictationShortcutOf
+ * takes it). None without a permit that a websocket takes as a subprotocol: offering any other
+ * throws.
+ */
+export function dialogDictation(raw: unknown): ExtTargets['dictation'] {
+  if (typeof raw !== 'object' || !raw) return undefined;
+  const { permit, button, shortcut } = raw as { permit?: unknown; button?: unknown; shortcut?: unknown };
+  if (typeof permit !== 'string' || !/^[-!#$%&'*+.^_`|~a-z0-9]+$/i.test(permit)) return undefined;
+  return { permit, button: button === 'toggle' ? 'toggle' : 'hold', shortcut: typeof shortcut === 'string' ? shortcut : '' };
 }
 
 // ---------------------------------------------------------------- what adding sends

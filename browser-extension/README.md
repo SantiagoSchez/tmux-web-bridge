@@ -14,11 +14,11 @@ Lo pulsas y se abre el diálogo de twb, el mismo del panel, con sus desplegables
 - **Carpeta**: una de «Nuevo espacio» (⚙️ Ajustes › Carpetas en twb), de todas las máquinas en una sola lista: la que tienen varias sale una vez, y cada una dice en qué máquina está o en cuántas. Una nota dice de qué máquinas no se listan las carpetas, porque no están conectadas o no se han podido leer. Al lanzarse, la tarea abre un agente nuevo en el espacio de esa carpeta, o lo crea si no está abierto. No se elige un espacio abierto: una tarea puede esperar horas en la cola, y ese espacio puede haberse cerrado.
 - **Máquina**: una de las que tienen esa carpeta, con sus tareas en curso y su límite («3/10 en curso», en rojo si ha llegado a él) y la ruta de la carpeta en ella. Propone la menos cargada; si eliges otra a mano, se mantiene al cambiar de carpeta mientras la tenga. El límite solo avisa: «Ejecutar ya» lanza igualmente.
 - **Agente**: Claude Code, Antigravity (`agy`) o GitHub Copilot CLI (`copilot`). Propone el de la última tarea que añadiste para esa máquina y esa carpeta; si no hay ninguna, el que arranca la máquina con su «Comando al abrir» (Claude Code si ese comando no arranca ninguno).
-- **Prompt**: sale de la plantilla del panel, en ⚙️ Ajustes › Trello (`Haz la tarjeta {url}` por defecto) o ⚙️ Ajustes › GitHub (`Haz el issue {url}`), y se puede retocar antes de añadirla.
+- **Prompt**: sale de la plantilla del panel, en ⚙️ Ajustes › Trello (`Haz la tarjeta {url}` por defecto) o ⚙️ Ajustes › GitHub (`Haz el issue {url}`), y se puede retocar antes de añadirla, también [dictando](#dictar-el-prompt).
 - **En un worktree nuevo**: el agente trabaja en un worktree de ese nombre, que por defecto es la rama: `bugfix/` si la tarjeta o el issue tiene una etiqueta «bug», «bugfix», «fix» o «issue» (o sus plurales) (`feature/` en cualquier otro caso, también sin etiquetas), seguido del número y el título (`feature/142-arreglar-login-movil`), y se puede cambiar. El nombre entero cabe en los 64 caracteres que admite Claude Code. Recuerda su último valor. Parte de la rama de `origin` que elijas en «Rama base»: la lista se lee de la máquina al elegir la carpeta y propone la última que usaste en ese tablero o repositorio o, si no, la base del proyecto. Si el repositorio no tiene ramas en `origin`, o la lista no se ha podido leer, lo dice, deja añadirla sin rama base y ofrece «Volver a leer».
 - **Saltar permisos**: arranca con `--dangerously-skip-permissions` en lugar del modo automático del agente (`--permission-mode auto` en Claude Code, `--mode auto` en Antigravity). GitHub Copilot CLI no tiene modo automático: sin marcarla pregunta antes de actuar, y marcada arranca con `--yolo`. Recuerda su último valor.
 
-Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dispara los atajos de Trello ni los de GitHub. Escape cierra la lista abierta y, sin ninguna, el diálogo.
+Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dispara los atajos de Trello ni los de GitHub. Escape descarta el dictado que esté grabando; si no lo hay, cierra la lista abierta y, sin ninguna, el diálogo.
 
 Si el diálogo no se puede abrir, una tarjeta dice por qué: falta la dirección, el token o el permiso (con un botón que abre las opciones), el panel no contesta, no admite este navegador porque la dirección no es la misma con la que abres el panel (con el mismo botón), o es anterior a la extensión y hay que actualizarlo.
 
@@ -36,6 +36,12 @@ Al lanzarse la tarea, con un botón o con la cola:
 3. Y lo comenta: en la tarjeta, «🤖 Lanzada en Mac › proyecto · agente «…»»; en el issue, «🤖 Lanzada con twb · agente «…»», sin la máquina ni el espacio, porque un issue de un repositorio público lo lee cualquiera.
 
 El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, porque cierras su agente o la marcas como hecha, el tablero la pasa a «Hechas» y mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última carpeta y la última rama base de cada tablero y de cada repositorio, no la máquina, que propone según la carga del momento, y el último agente de cada carpeta de cada máquina.
+
+### Dictar el prompt
+
+Junto a «Prompt» está el 🎤 de twb, con el modo de grabación, el atajo, los modelos y el glosario que tengas en el panel (⚙️ **Ajustes › Dictado** y **Ajustes › Atajos**). Lo que dictas entra donde estaba el cursor, y puedes seguir escribiendo mientras hablas. Los botones del diálogo esperan a que el dictado termine. El 🎤 aparece si el dictado está activado y el panel se abre por HTTPS.
+
+La primera vez, Chrome pide el micrófono en nombre del sitio en el que estás («github.com quiere usar micrófonos»), no de twb. El permiso queda dado a ese sitio: con «Permitir esta vez» no se guarda, y puedes quitarlo en los ajustes del sitio. El sonido va directamente a tu servidor central.
 
 ## «Abrir carpeta» en este ordenador
 

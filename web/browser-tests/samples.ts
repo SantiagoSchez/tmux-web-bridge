@@ -31,6 +31,9 @@ export const HOSTS: ExtHostTargets[] = [
 
 export const TARGETS: ExtTargets = { hosts: HOSTS, tempTasks: true, agents: ['claude', 'agy', 'copilot'] };
 
+/** What a hub with dictation on adds to the answer for a read and write token. */
+export const DICTATION = { permit: 'Zm9ydHktdGhyZWUtY2hhcmFjdGVycy1vZi1wZXJtaXQ', button: 'toggle', shortcut: 'ctrl+shift+Space' } as const;
+
 /** What a hub from before the queue per machine and the other agents answers. */
 export const OLDER_TARGETS: ExtTargets = { hosts: HOSTS.map(({ agent: _, running: __, limit: ___, ...host }) => host) };
 

@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AccessLevel, AccessToken } from '../../shared/types.js';
@@ -6,7 +6,8 @@ import type { AccessLevel, AccessToken } from '../../shared/types.js';
 // The bearer tokens the owner makes in Settings › Tokens de acceso, sent as Authorization: Bearer by
 // a client outside the panel (the browser extension, a mail client, a status widget). The hub keeps
 // only each token's hash, with its name and permission, in a file of dataDir readable by its user
-// alone; auth.ts says which routes a token opens.
+// alone; auth.ts says which routes a token opens. A read and write token also has a permit to dictate,
+// worked out from that hash, for the dialog that has no session and never gets the token.
 
 const FILE = 'access-tokens.json';
 const MAX_TOKENS = 20;
@@ -14,6 +15,8 @@ const MAX_NAME = 60;
 /** A use is written to the file only when the saved one is more than this older. */
 const SAVE_EVERY_MS = 3_600_000;
 const PREFIX = 'twbt_';
+/** What a token's permit to dictate signs. */
+const PERMIT_TEXT = 'twb-dictate';
 
 /** The single tokens of earlier releases: their file, and the name and permission they get in the list. */
 const OLD_TOKENS: { file: string; name: string; access: AccessLevel }[] = [
@@ -39,6 +42,8 @@ export class AccessTokenStore {
   private entries: Entry[] = [];
   /** What the file holds as the last use of each token (by id), to write a use at most once an hour. */
   private readonly savedUse = new Map<string, number | undefined>();
+  /** What to call when a token is revoked, by its id: what ends the connections opened with its permit. */
+  private readonly revoked = new Map<string, Set<() => void>>();
 
   constructor(private readonly dataDir: string, opts: AccessTokenOptions = {}) {
     this.file = join(dataDir, FILE);
@@ -74,7 +79,38 @@ export class AccessTokenStore {
     if (i < 0) return false;
     this.entries.splice(i, 1);
     this.save();
+    const holders = this.revoked.get(id);
+    this.revoked.delete(id);
+    for (const end of holders ?? []) end();
     return true;
+  }
+
+  /**
+   * The permit to dictate of a read and write token, or null: base64url, always the same for a token,
+   * with no expiry and never stored. Neither the token nor its hash can be got from it.
+   */
+  dictationPermit(id: string): string | null {
+    const entry = this.entries.find((e) => e.id === id);
+    return entry?.access === 'write' ? permitOf(entry) : null;
+  }
+
+  /** The read and write token a permit to dictate is of, or null. */
+  checkDictationPermit(permit: string): AccessToken | null {
+    const presented = sha256(permit);
+    // Against every one of them, as `check` does.
+    let found: Entry | null = null;
+    for (const e of this.entries) if (e.access === 'write' && timingSafeEqual(presented, sha256(permitOf(e))) && !found) found = e;
+    return found ? publicEntry(found) : null;
+  }
+
+  /** Calls `end` if the token `id` is revoked; returns what stops waiting for it. */
+  onRevoke(id: string, end: () => void): () => void {
+    const holders = this.revoked.get(id) ?? new Set<() => void>();
+    this.revoked.set(id, holders);
+    holders.add(end);
+    return () => {
+      holders.delete(end);
+    };
   }
 
   /** The token an Authorization header carries, or null. Counts as a use of it. */
@@ -159,6 +195,10 @@ export class AccessTokenStore {
     renameSync(tmp, this.file);
     for (const e of this.entries) this.savedUse.set(e.id, e.lastUsedAt);
   }
+}
+
+function permitOf(e: Entry): string {
+  return createHmac('sha256', e.hash).update(PERMIT_TEXT).digest('base64url');
 }
 
 function publicEntry(e: Entry): AccessToken {

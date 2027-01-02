@@ -5,8 +5,9 @@ import { stateAgent } from '../../../shared/mascots';
 import { oneWindowNames } from '../../../shared/space-names';
 import { windowNoun } from '../../../shared/vocabulary';
 import { killPane, windowMenu } from '../menus';
-import { dictationBlur, dictationKeyDown, dictationKeyUp } from '../dictation';
+import { paneTarget } from '../dictation';
 import { isDesktop, prefs, setPref } from '../prefs';
+import { dictationKeysElsewhere } from '../dictationKeys';
 import { goHome, openWindow } from '../router';
 import { hubSettings, isSolo, multiHost, paneOf, spacePaletteOf, stateLabel, type MenuItem } from '../state';
 import { uploadFiles } from '../upload';
@@ -38,25 +39,11 @@ export function WindowView({ host, session, window, paneId }: Props) {
   }, [host.id, session.id, window.id, pane?.id]);
   useEffect(() => () => hub.setView(null), []);
 
-  // The dictation shortcut (Ajustes › Atajos), in the recording mode of Ajustes › Dictado: held, talk
-  // and let go; or press, talk and press again. Capture phase, before xterm sees the key.
+  // The dictation shortcut (Ajustes › Atajos) is the pane's while no form with a 🎤 is over it.
   const dictation = !!hubSettings.value?.dictation;
   useEffect(() => {
     if (!dictation || !pane) return;
-    const claim = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    const onDown = (e: KeyboardEvent) => dictationKeyDown(e, host.id, pane.id) && claim(e);
-    const onUp = (e: KeyboardEvent) => dictationKeyUp(e) && claim(e);
-    globalThis.addEventListener('keydown', onDown, { capture: true });
-    globalThis.addEventListener('keyup', onUp, { capture: true });
-    globalThis.addEventListener('blur', dictationBlur);
-    return () => {
-      globalThis.removeEventListener('keydown', onDown, { capture: true });
-      globalThis.removeEventListener('keyup', onUp, { capture: true });
-      globalThis.removeEventListener('blur', dictationBlur);
-    };
+    return dictationKeysElsewhere(() => paneTarget(host.id, pane.id));
   }, [dictation, host.id, pane?.id]);
 
   const selectPane = (id: string) => {

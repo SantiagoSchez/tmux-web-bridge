@@ -110,7 +110,7 @@ async function connect(hello: ShellHello, port: MessagePort): Promise<void> {
         clearTimeout(waiting);
         hub!.frame.focus();
         drawn = true;
-        toHub({ twb: LAUNCH_DIALOG, type: 'init', title: 'Añadir una tarea a twb', theme, subtitle: hello.name || undefined, notice });
+        toHub({ twb: LAUNCH_DIALOG, type: 'init', title: 'Añadir una tarea a twb', theme, subtitle: hello.name || undefined, notice, microphone: true });
         return;
       case 'request':
         if (msg.what === 'context') {
@@ -143,6 +143,7 @@ async function connect(hello: ShellHello, port: MessagePort): Promise<void> {
 
   const frame = document.createElement('iframe');
   frame.title = 'twb';
+  frame.allow = 'microphone';
   frame.src = `${started.data.hub}/launch-dialog.html`;
   hub = { frame, origin: new URL(started.data.hub).origin };
   document.body.append(frame);

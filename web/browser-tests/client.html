@@ -64,6 +64,9 @@
     say('');
     frame = document.createElement('iframe');
     frame.title = 'Añadir tarea a twb';
+    // The dictation's microphone, for a page of another origin: set before the frame loads. A hub
+    // behind an address that redirects to another one needs `microphone *`.
+    frame.allow = 'microphone';
     frame.src = `${HUB}/launch-dialog.html`;
     launch.replaceChildren(frame);
     launch.showModal();
@@ -96,8 +99,9 @@
       clearTimeout(timer);
       // The focus first: a frame of another origin cannot take it on its own.
       frame.focus();
+      // `microphone` says the frame lets the dialog use it: without it, the dialog offers no dictation.
       // `window.options`: anything else of `init` (subtitle, promptHelp, mascots, notice).
-      post({ type: 'init', title: 'Añadir tarea a twb', theme: theme(), mode, ...window.options });
+      post({ type: 'init', title: 'Añadir tarea a twb', theme: theme(), mode, microphone: true, ...window.options });
     } else if (m.type === 'request') {
       answer(m);
     } else if (m.type === 'list') {

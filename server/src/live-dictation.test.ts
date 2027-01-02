@@ -681,3 +681,152 @@ test('a dictation the voice process cannot open ends with one error, and what th
   assert.deepEqual(unhandled, []);
   assert.deepEqual(ws.sent, [{ t: 'error', error: 'El dictado se ha interrumpido: El dictado no está listo' }]);
 });
+
+// ---------------------------------------------------------------- into a text: a prompt field
+
+/** A dictation with no pane, as the forms that launch an agent make it. */
+function dictateText(o: { settings?: Partial<typeof SETTINGS>; llmUrl?: string | null; openSpeech?: LiveDictationDeps['openSpeech'] } = {}) {
+  const sent: DictateServerMessage[] = [];
+  const live = new LiveDictation({
+    openSpeech: o.openSpeech ?? voice(),
+    dictation: new Dictation({ llmUrl: o.llmUrl === undefined ? llmUrl : o.llmUrl, threads: 1 }, dir),
+    settings: { ...SETTINGS, ...o.settings },
+    send: (m) => sent.push(m),
+  });
+  return { live, sent };
+}
+
+/** Says the phrases of these numbers, each ended by its pause. */
+function say(live: LiveDictation, ...numbers: number[]): void {
+  for (const n of numbers) {
+    live.audio(phraseAudio(n));
+    live.audio(pause());
+  }
+}
+
+/** The words the cleanup model was given as those around the dictation. */
+const around = (call: string) => /<PANTALLA>\n(.*)\n<\/PANTALLA>/.exec(call)?.[1].split(' ') ?? [];
+
+test('a dictation into a text sends its phrases in the order said, and ends with the transcript cleaned with the text of stop as context', async () => {
+  answer = 'Revisa el lint.';
+  llmCalls.length = 0;
+  SAID[1].ms = 200;
+  try {
+    const { live, sent } = dictateText();
+    say(live, 1, 2);
+    await live.stop('Arregla el fichero docker-compose.yml de Kubernetes.');
+    assert.deepEqual(sent, [
+      { t: 'phrase', text: 'eh pues revisa los tests' },
+      { t: 'phrase', text: 'no espera el lint' },
+      { t: 'done', text: 'Revisa el lint.' },
+    ]);
+    assert.equal(llmCalls.length, 1);
+    assert.match(llmCalls[0], /<DICTADO>\neh pues revisa los tests no espera el lint\n<\/DICTADO>/);
+    assert.deepEqual(around(llmCalls[0]), ['Arregla', 'fichero', 'docker-compose.yml', 'Kubernetes']);
+  } finally {
+    delete SAID[1].ms;
+  }
+});
+
+test('the cleanup of a dictation into a text reads only the last 4,000 characters of the context', async () => {
+  answer = 'Revisa los tests.';
+  llmCalls.length = 0;
+  const { live } = dictateText();
+  say(live, 1);
+  // Words under three letters are no terms: they only fill.
+  await live.stop(`principio ${'a '.repeat(2000)}final`);
+  assert.deepEqual(around(llmCalls[0]), ['final']);
+});
+
+test('a dictation into a text of fewer than four words, or with «Sin limpieza», ends with its phrases as heard', async () => {
+  llmCalls.length = 0;
+  const short = dictateText();
+  say(short.live, 4);
+  await short.live.stop('');
+  assert.deepEqual(short.sent.at(-1), { t: 'done', text: 'la tercera' });
+  const off = dictateText({ settings: { dictationCleanup: 'none' } });
+  say(off.live, 1, 2);
+  await off.live.stop('');
+  assert.deepEqual(off.sent.at(-1), { t: 'done', text: 'eh pues revisa los tests no espera el lint' });
+  assert.equal(llmCalls.length, 0);
+});
+
+test('a dictation into a text with nothing said ends with no text', async () => {
+  const { live, sent } = dictateText();
+  live.audio(pause());
+  await live.stop('algo');
+  assert.deepEqual(sent, [{ t: 'done', text: '' }]);
+});
+
+test('a cleanup that fails, takes too long or has no model leaves the text as heard, with why', async () => {
+  const last = async (o: Parameters<typeof dictateText>[0]) => {
+    const { live, sent } = dictateText(o);
+    say(live, 1);
+    await live.stop('');
+    return sent.at(-1);
+  };
+  answer = 'Claro, aquí tienes una explicación muy larga de cómo revisar los tests de tu proyecto paso a paso, con ejemplos y todo.';
+  assert.deepEqual(await last({}), { t: 'done', text: 'eh pues revisa los tests', fallback: 'error' });
+  answer = 'Revisa los tests.';
+  delayMs = 2000;
+  try {
+    assert.deepEqual(await last({ settings: { dictationTimeout: 0.3 } }), { t: 'done', text: 'eh pues revisa los tests', fallback: 'timeout' });
+  } finally {
+    delayMs = 0;
+  }
+  assert.deepEqual(await last({ llmUrl: null }), { t: 'done', text: 'eh pues revisa los tests', fallback: 'unavailable' });
+});
+
+test('a dictation into a text discarded during the cleanup ends with no done', async () => {
+  answer = 'Revisa los tests.';
+  delayMs = 500;
+  try {
+    const { live, sent } = dictateText();
+    say(live, 1);
+    const stopped = live.stop('');
+    await new Promise((r) => setTimeout(r, 200));
+    live.cancel();
+    await stopped;
+    assert.deepEqual(sent, [{ t: 'phrase', text: 'eh pues revisa los tests' }]);
+  } finally {
+    delayMs = 0;
+  }
+});
+
+test('with «Enviar al terminar» on, a dictation into a text types nothing into any pane', { skip }, async () => {
+  answer = 'Revisa los tests.';
+  const { pane, got } = await claudePane('al-lado', '🤖');
+  const { live, sent } = dictateText({ settings: { dictationSend: true } });
+  say(live, 1);
+  await live.stop('');
+  assert.deepEqual(sent.at(-1), { t: 'done', text: 'Revisa los tests.' });
+  await finishLine(pane);
+  assert.equal(await got(), 'X\n');
+});
+
+test('the stop message of a dictation into a text brings the context, and one that is not a string is ignored', async () => {
+  answer = 'Revisa los tests.';
+  for (const [context, words] of [['Mira el Makefile.', ['Mira', 'Makefile']], [{ a: 'Makefile' }, []]] as const) {
+    llmCalls.length = 0;
+    const ws = new FakeSocket();
+    openDictation(ws as unknown as WebSocket, { openSpeech: voice(), dictation: new Dictation({ llmUrl, threads: 1 }, dir), settings: SETTINGS });
+    ws.audio(phraseAudio(1));
+    ws.text({ t: 'stop', context });
+    await ws.closed();
+    assert.deepEqual(ws.log, ['phrase', 'done', 'close']);
+    assert.deepEqual(around(llmCalls[0]), words);
+  }
+});
+
+test('a dictation refused while it records says why once, closes its socket and takes nothing more', async () => {
+  const speech = handVoice();
+  const ws = new FakeSocket();
+  const opened = openDictation(ws as unknown as WebSocket, { openSpeech: speech.open, dictation: new Dictation({ llmUrl, threads: 1 }, dir), settings: SETTINGS });
+  opened.refuse('Ya no vale');
+  ws.audio(phraseAudio(1));
+  ws.text({ t: 'stop' });
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(ws.sent, [{ t: 'error', error: 'Ya no vale' }]);
+  assert.equal(speech.seen.samples, 0);
+  assert.equal(speech.seen.stopped, false);
+});

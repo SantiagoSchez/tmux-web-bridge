@@ -147,6 +147,8 @@ export const test = base.extend<{ client: Client }, { servers: { hub: TestServer
     { scope: 'worker' },
   ],
   client: async ({ page, servers }, use) => {
+    servers.hub.forget();
+    servers.client.forget();
     await use(new Client(page, servers.hub.origin, servers.client.origin));
   },
 });

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { inputBoxFree } from '../../shared/agents.js';
-import { Downsampler, dictationKeyStep, dictationSubmits } from '../../shared/dictation.js';
+import { Downsampler, dictationKeyStep, dictationSubmits, notReady } from '../../shared/dictation.js';
 import type { DictationInfo, PaneState } from '../../shared/types.js';
 import { Dictation, modelLabel, screenWords } from './dictation.js';
 import { alive, FAKE, kill, pids, sleep, until } from './fixtures/speech-test.js';
@@ -371,4 +371,16 @@ test('a download that fails leaves dictation in error, and the next settings cha
   host.status = 200;
   h.dictation.setEnabled(true);
   await h.reach('ready');
+});
+
+test('why the hub cannot transcribe yet is said as the panel says it, with how much of the download there is', () => {
+  const why = (info: Partial<DictationInfo>) => notReady({ state: 'ready', llm: 'unset', ...info });
+  assert.equal(why({}), null);
+  assert.equal(why({ state: 'downloading', progress: 0.4 }), 'Descargando el modelo de voz: 40 %');
+  assert.equal(why({ state: 'downloading' }), 'Descargando el modelo de voz: 0 %');
+  assert.equal(why({ state: 'loading' }), 'Cargando el modelo de voz…');
+  assert.equal(why({ state: 'error', error: 'el modelo está dañado' }), 'El modelo de voz falló: el modelo está dañado');
+  assert.equal(why({ state: 'off' }), 'El dictado está desactivado (Ajustes → Dictado)');
+  // The panel, before the hub has said.
+  assert.equal(notReady(null), 'El dictado está desactivado (Ajustes → Dictado)');
 });

@@ -285,8 +285,8 @@ test('a task handed back with no place leaves the stored places as they were', (
   assert.deepEqual(stored.places, STORED.places);
 });
 
-test("the dialog's context carries the targets, the card's title, prompt and worktree, and what was remembered", () => {
-  const targets: ExtTargets = { hosts: [host], agents: ['claude'] };
+test("the dialog's context carries the targets as answered, their dictation included, the card's title, prompt and worktree, and what was remembered", () => {
+  const targets: ExtTargets = { hosts: [host], agents: ['claude'], dictation: { permit: 'a-permit', button: 'toggle', shortcut: 'ctrl+alt+KeyD' } };
   const item = trelloItem(card, 'Haz la tarjeta {url}');
   assert.deepEqual(dialogContext(item, targets, STORED), {
     targets,

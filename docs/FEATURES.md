@@ -57,6 +57,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de un agente, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
+- [Dictado del prompt](#dictado-del-prompt): el 🎤 de los formularios que lanzan un agente y del diálogo para otros programas, dónde entra lo que dices, qué ajustes usa, cómo se descarta y con qué permiso dicta el diálogo.
 - [Lista de espacios](#lista-de-espacios): los espacios de todas las máquinas en una sola lista, con su número y una etiqueta que dice su máquina, los agentes de un orquestador bajo su fila, los botones de la cabecera y el aviso de una máquina sin conexión.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y los agentes de la lista, arrastrándolos o desde sus menús, cómo guarda el servidor central un solo orden para los espacios de todas las máquinas y cómo numera cada máquina los suyos.
 - [Espacios con un solo agente](#espacios-con-un-solo-agente): qué nombre lleva delante un espacio con un solo agente o terminal (el de este, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
@@ -1898,7 +1899,7 @@ En una pantalla de 900 px de ancho o más, todo lo que se abre encima del tabler
 ### Cerrar una ventana cierra solo esa
 <!-- capability: task-board; requirement: closing-a-window-over-the-board-closes-only-that-one -->
 
-Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia abajo cierran solo esa ventana y dejan a la vista la de debajo tal como estaba, igual que el botón atrás del móvil. Por ejemplo, al cerrar una tarjeta entera vuelven las columnas con la misma búsqueda y la misma columna a la vista, y al cerrar el formulario abierto desde una tarjeta vuelve la tarjeta. Sobre la rejilla o las columnas, que son la primera ventana del explorador, cierran el explorador. Al añadir la tarea con «A la cola» o «Ejecutar ya» se cierra el explorador entero. Si no hay ninguna ventana encima del tablero, Escape cierra la conversación de dos agentes y, si no hay ninguna abierta, el detalle de la tarea: con el formulario abierto sobre el detalle, el primer Escape cierra el formulario y el segundo, el detalle.
+Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia abajo cierran solo esa ventana y dejan a la vista la de debajo tal como estaba, igual que el botón atrás del móvil. Por ejemplo, al cerrar una tarjeta entera vuelven las columnas con la misma búsqueda y la misma columna a la vista, y al cerrar el formulario abierto desde una tarjeta vuelve la tarjeta. Sobre la rejilla o las columnas, que son la primera ventana del explorador, cierran el explorador. Al añadir la tarea con «A la cola» o «Ejecutar ya» se cierra el explorador entero. Si no hay ninguna ventana encima del tablero, Escape cierra la conversación de dos agentes y, si no hay ninguna abierta, el detalle de la tarea: con el formulario abierto sobre el detalle, el primer Escape cierra el formulario y el segundo, el detalle. Si estás [dictando el prompt](#dictado-del-prompt) de ese formulario, Escape descarta antes el dictado y no cierra nada.
 
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
@@ -2762,7 +2763,7 @@ Al activar el worktree nuevo en el formulario de la tarea de un correo, el nombr
 
 Mientras el diálogo de la extensión está abierto sobre un tablero de Trello, Trello no recibe ninguna tecla como atajo. Cada letra que escribes en el prompt o en el nombre del worktree entra en el campo, también las que en Trello son atajos (`q`, `f`, `b`, `t`…), y Trello no te saca el foco ni abre su filtro o sus menús. Tab, las flechas y las teclas de las listas funcionan como en cualquier página: con la lista de máquinas abierta, ↓ y Enter eligen la siguiente, y Trello no selecciona otra tarjeta.
 
-Con una lista abierta, Escape cierra solo la lista y deja el foco en su desplegable; sin ninguna abierta, cierra el diálogo y devuelve el foco a donde estaba. En los dos casos, Trello no lo nota. Con el formulario ya a la vista, Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea al momento desde cualquier campo, como el botón «Ejecutar ya», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
+Si estás [dictando el prompt](#dictado-del-prompt), Escape descarta solo el dictado. Si no, con una lista abierta, cierra solo la lista y deja el foco en su desplegable; sin ninguna abierta, cierra el diálogo y devuelve el foco a donde estaba. En ningún caso lo nota Trello. Con el formulario ya a la vista, Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea al momento desde cualquier campo, como el botón «Ejecutar ya», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
 
 ## Extensión de twb
 
@@ -2798,9 +2799,16 @@ El diálogo recuerda, para cada máquina y carpeta, el agente de la última tare
 ### El diálogo abierto se queda con el teclado en GitHub
 <!-- capability: browser-extension; requirement: the-open-dialog-keeps-the-keyboard-from-github -->
 
-Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla llega a sus atajos: lo que escribes en un campo entra en él, también las letras que en GitHub son atajos (`s`, `c`, `g`, `i`, `/`, `?`), y GitHub no abre su búsqueda, un issue nuevo ni su ayuda. Las listas también reciben todas las teclas: en una lista de carpetas larga puedes escribir para buscar y elegir con ↓ y Enter.
+Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla llega a sus atajos: lo que escribes en un campo entra en él, también las letras que en GitHub son atajos (`s`, `c`, `g`, `i`, `/`, `?`), y GitHub no abre su búsqueda, un issue nuevo ni su ayuda. Las listas también reciben todas las teclas: en una lista de carpetas larga puedes escribir para buscar y elegir con ↓ y Enter. El atajo del dictado (Ctrl+Shift+Espacio por defecto) empieza a grabar en el diálogo, y GitHub tampoco lo recibe.
 
-Con una lista abierta, Escape cierra solo la lista; sin ninguna abierta, cierra el diálogo. En los dos casos, GitHub no lo nota. Con el formulario ya a la vista, Ctrl+Enter (Cmd+Enter en el Mac) ejecuta la tarea al momento, como en Trello.
+Si estás dictando, Escape descarta solo el dictado. Si no, con una lista abierta, cierra solo la lista; sin ninguna abierta, cierra el diálogo. En ningún caso lo nota GitHub. Con el formulario ya a la vista, Ctrl+Enter (Cmd+Enter en el Mac) ejecuta la tarea al momento, como en Trello.
+
+### Dictar el prompt en Trello y en GitHub
+<!-- capability: browser-extension; requirement: the-extension-s-dialog-can-dictate -->
+
+Sobre una tarjeta de Trello o un issue de GitHub, puedes [dictar el prompt](#dictado-del-prompt) con el 🎤 del diálogo o con el atajo del dictado. Hace falta que el servidor central tenga el dictado activado y se abra por HTTPS, y que aceptes el micrófono cuando el navegador lo pida. Lo que dices entra detrás del texto que ya traía la tarjeta o el issue, y el diálogo sigue abierto.
+
+Ningún script de Trello o de GitHub recibe el sonido, el texto dictado ni el permiso para dictar. Con un servidor central de una versión que aún no dicta en formularios, el diálogo sale sin 🎤 y la tarea se añade como siempre.
 
 ### La web no puede manejar el diálogo
 <!-- capability: browser-extension; requirement: the-site-s-scripts-cannot-use-the-dialog -->
@@ -2906,7 +2914,7 @@ El programa que abre el diálogo puede darle un título, un subtítulo, un promp
 ### El diálogo solo trata con su programa
 <!-- capability: shared-launch-dialog; requirement: the-dialog-reads-and-sends-only-through-its-client -->
 
-El diálogo le pide al programa que lo enseña las máquinas, las carpetas y las ramas de la carpeta elegida, y le entrega la tarea para que la añada él. No llama por su cuenta al servidor central ni recibe nunca el token de acceso. Tampoco usa la sesión del panel, así que funciona en un navegador en el que nunca has entrado en él y no pide ninguna contraseña. La tarea sale del diálogo completa salvo por su origen (el correo, la tarjeta o el issue del que viene), que lo pone el programa.
+El diálogo le pide al programa que lo enseña las máquinas, las carpetas y las ramas de la carpeta elegida, y le entrega la tarea para que la añada él. Por su cuenta solo se conecta al servidor central para [dictar el prompt](#dictado-del-prompt), con un permiso que le da el programa; no le pide nada más ni recibe nunca el token de acceso. Tampoco usa la sesión del panel, así que funciona en un navegador en el que nunca has entrado en él y no pide ninguna contraseña. La tarea sale del diálogo completa salvo por su origen (el correo, la tarjeta o el issue del que viene), que lo pone el programa.
 
 ### Abierto sin un programa no enseña nada
 <!-- capability: shared-launch-dialog; requirement: the-dialog-alone-shows-nothing -->
@@ -2941,6 +2949,19 @@ El diálogo funciona también dentro de una ventana modal del propio programa qu
 Con una lista abierta, Escape cierra solo la lista y deja abiertos el diálogo y la ventana del programa que lo contiene; sin ninguna lista abierta, cierra el diálogo. Mantener Escape pulsado sobre una lista cierra la lista, pero no el diálogo, así que no pierdes el prompt.
 
 El programa sabe en cada momento si hay una lista o una hoja abierta y puede cerrarla. Así, en un móvil, el botón de atrás puede cerrar la hoja de un desplegable y dejar el diálogo abierto.
+
+Un dictado cuenta también como algo abierto, desde que lo empiezas hasta que entra su último texto. Mientras grabas, Escape o el botón de atrás solo lo descartan, y el diálogo sigue abierto con su prompt. Mientras el servidor central termina el dictado, ninguno de los dos hace perder el texto.
+
+### Cuándo se puede dictar en el diálogo
+<!-- capability: shared-launch-dialog; requirement: the-client-says-whether-its-dialog-can-use-the-microphone -->
+
+El diálogo tiene el 🎤 y el atajo del dictado solo si el programa, al abrirlo, dice que le deja usar el micrófono y le pasa el permiso para dictar que da el servidor central. No los tiene, y funciona como siempre, en estos casos:
+
+- El programa es anterior al dictado en el diálogo.
+- El dictado está desactivado en el servidor central.
+- El token de acceso del programa es de solo lectura.
+- El navegador no da el micrófono a la página.
+- El diálogo se ha abierto solo para elegir un destino, que no tiene prompt.
 
 ### La página que lo abre no puede manejarlo
 <!-- capability: shared-launch-dialog; requirement: the-client-s-page-cannot-use-the-dialog -->
@@ -3527,6 +3548,72 @@ El modelo se vuelve a cargar solo, y en unos segundos puedes dictar otra vez. Si
 <!-- capability: dictation; requirement: turned-on-during-a-download-dictation-shows-it -->
 
 La primera vez que activas el dictado, el servidor central descarga los modelos de voz. Si lo desactivas y lo vuelves a activar a mitad de la descarga, el panel dice que el modelo de voz se está descargando y cuánto ha llegado ya, sin empezar otra descarga. El dictado queda listo cuando termina esa misma.
+
+## Dictado del prompt
+
+### El 🎤 en los formularios que lanzan un agente
+<!-- capability: prompt-dictation; requirement: every-prompt-field-of-a-launch-form-has-the-dictation-button -->
+
+Con el dictado activado, puedes dictar el prompt de un agente antes de lanzarlo. El botón 🎤 está junto al título del campo, sin tapar el texto, en «Nueva tarea», en el formulario de una tarjeta o de un issue, en las automatizaciones, en los mensajes programados, en «Nuevo worktree» y en el [diálogo para otros programas](#diálogo-para-otros-programas). Lo que dices entra en el campo y no se escribe en ningún terminal.
+
+Mientras grabas, muestra el mismo contador que el botón de un agente y, mientras se transcribe, el mismo anillo (ver [Botón de dictado](#botón-de-dictado)). Con el dictado desactivado, el botón no sale. Si el modelo de voz aún se está descargando, al pulsarlo no se graba nada y el formulario lo dice.
+
+### Con los ajustes del dictado que ya tienes
+<!-- capability: prompt-dictation; requirement: the-dictation-settings-of-the-hub-apply-to-the-prompt -->
+
+El dictado del prompt usa lo que ya está elegido en los ajustes del servidor central: el modo de grabación, el atajo, la limpieza, el glosario y el tiempo máximo. Vale igual en el panel y en el diálogo para otros programas: si cambias el atajo a Ctrl+Alt+D en Ajustes › Atajos, el diálogo también graba con Ctrl+Alt+D.
+
+La excepción es «Enviar al terminar», que aquí no se aplica: terminar un dictado nunca lanza, añade ni guarda nada. El texto se queda en el prompt y el formulario, abierto, para que lo revises.
+
+### Lo dictado entra donde está el cursor
+<!-- capability: prompt-dictation; requirement: the-phrases-go-in-at-the-cursor -->
+
+Cada frase entra en el campo en cuanto se oye, donde estaba el cursor al empezar a dictar, y cada una detrás de la anterior. Si aún no habías tocado el campo, entra al final, detrás del texto que ya traía. Donde falta un espacio con el texto de al lado, se añade: con el cursor detrás de «login.» en «Arregla el login. Haz un commit.», dictar «añade un test» deja «Arregla el login. añade un test Haz un commit.».
+
+Lo que ya habías escrito se queda siempre, aunque lo tengas seleccionado, y puedes seguir escribiendo en otra parte del prompt mientras dictas. Ninguna frase entra en tu selección: si después tecleas algo, solo sustituye lo que habías seleccionado tú.
+
+### La limpieza solo toca lo dictado
+<!-- capability: prompt-dictation; requirement: the-cleaned-text-replaces-only-what-was-dictated -->
+
+Con la limpieza activada y al menos cuatro palabras dictadas, al terminar el texto limpio sustituye las frases de ese dictado y nada más del campo. Con «Arregla el login.» ya escrito, dictar «eh pues añade, no, espera, quita el test» puede dejar «Arregla el login. Quita el test.».
+
+Si mientras tanto has corregido a mano alguna de esas frases, o la limpieza falla o tarda más que su tiempo máximo, las frases se quedan como están, con tu corrección, y el formulario avisa de que el texto va tal y como se oyó.
+
+### El atajo dicta en el formulario abierto
+<!-- capability: prompt-dictation; requirement: with-a-form-open-the-shortcut-dictates-into-it -->
+
+Con un formulario con 🎤 abierto, el atajo del dictado dicta en su prompt, tengas el foco en el campo que lo tengas, y nunca en el agente que queda detrás. Si hay dos de esos formularios, uno encima de otro, dicta en el de arriba. Al cerrar el formulario, el atajo vuelve a dictar en el agente.
+
+### Si ya estabas dictando a un agente
+<!-- capability: prompt-dictation; requirement: a-dictation-into-the-pane-stays-the-pane-s-under-a-form -->
+
+Si un formulario con 🎤 se abre mientras dictas a un agente, ese dictado sigue siendo del agente. El 🎤 del formulario muestra su contador. Al pulsarlo, o con la siguiente pulsación del atajo, termina ese dictado; la pulsación siguiente ya empieza a grabar en el prompt del formulario. Escape lo descarta y deja el formulario abierto.
+
+Cuando ese dictado termina, el foco se queda en el formulario: lo que escribes a continuación, también Enter, va al prompt y no al agente.
+
+### Descartar no cierra el formulario
+<!-- capability: prompt-dictation; requirement: discarding-a-dictation-leaves-the-form-open -->
+
+Escape, «✕», deslizar fuera del 🎤 o soltarlo demasiado pronto paran la grabación y tiran la frase que aún no había entrado. Las que ya estaban en el prompt se quedan, sin limpiarlas. Ese Escape no cierra el formulario, y mientras el servidor central termina el dictado, Escape no hace nada: el formulario sigue abierto y el texto limpio entra.
+
+Cerrar el formulario mientras grabas, por ejemplo con «Cancelar», también descarta el dictado y suelta el micrófono.
+
+### El formulario espera a que termine el dictado
+<!-- capability: prompt-dictation; requirement: a-form-waits-for-its-dictation-before-it-launches -->
+
+Desde que empiezas a dictar en un formulario hasta que entran la última frase y la limpieza, no se puede lanzar, añadir ni guardar: sus botones, como «A la cola» y «Ejecutar ya», están desactivados y Ctrl+Enter no hace nada. Así, la tarea nunca sale con el prompt a medias. La espera empieza ya mientras el navegador pregunta si permites el micrófono; si lo rechazas, los botones vuelven a activarse.
+
+### Dictar en el diálogo sin entrar en el panel
+<!-- capability: prompt-dictation; requirement: the-shared-dialog-dictates-with-a-permission-of-its-own -->
+
+En el diálogo para otros programas puedes dictar aunque nunca hayas entrado en el panel con ese navegador, sin que te pida ninguna contraseña. Con el dictado activado, el servidor central da al programa un permiso para dictar junto con las máquinas, si su token de acceso es de lectura y escritura.
+
+Ese permiso solo sirve para dictar en el prompt del diálogo: no abre nada más del servidor central, no escribe en ningún terminal y no vale desde la página de otra web. Tampoco queda escrito en los registros ni en ningún fichero. No caduca y sigue valiendo si el servidor central se reinicia, así que un diálogo que lleva dos días abierto dicta sin volver a abrirlo. Solo termina al revocar el token en ⚙️ Ajustes › Tokens de acceso: entonces no se transcribe nada y el diálogo dice que el token ya no vale.
+
+### Si el dictado falla, el prompt se queda
+<!-- capability: prompt-dictation; requirement: a-failed-dictation-is-said-in-the-form-and-loses-nothing -->
+
+Si el dictado no puede empezar o se corta, porque el micrófono está bloqueado, se pierde la conexión o falla el proceso de voz, el formulario dice por qué y qué hacer. Con el micrófono bloqueado, por ejemplo, dice que lo está para ese sitio y dónde permitirlo. El prompt conserva todo su texto, también las frases que ya habían entrado, y puedes volver a dictar.
 
 ## Lista de espacios
 

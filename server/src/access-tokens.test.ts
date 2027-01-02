@@ -310,3 +310,80 @@ test('an unreadable old file is skipped with a warning, and the other still move
     assert.equal(existsSync(join(dir, 'status-token.json')), false);
   });
 });
+
+// ---------------------------------------------------------------- the permit to dictate
+
+test('a read and write token has a permit to dictate, the same once the list is read again from its file, and each token its own', () => {
+  withDir((dir) => {
+    const store = new AccessTokenStore(dir);
+    const first = store.make('Extensión', 'write');
+    const second = store.make('Cliente de correo', 'write');
+    const permit = store.dictationPermit(first.entry.id)!;
+    assert.match(permit, /^[A-Za-z0-9_-]{43}$/);
+    assert.notEqual(store.dictationPermit(second.entry.id), permit);
+    assert.ok(!permit.includes(first.token.slice(5)));
+    assert.notEqual(Buffer.from(permit, 'base64url').toString('hex'), sha256(first.token), 'the permit is not the hash the hub keeps');
+
+    const reloaded = new AccessTokenStore(dir);
+    assert.equal(reloaded.dictationPermit(first.entry.id), permit);
+    assert.equal(reloaded.checkDictationPermit(permit)?.id, first.entry.id);
+    // Worked out, never stored.
+    assert.ok(!readFileSync(join(dir, 'access-tokens.json'), 'utf8').includes(permit));
+  });
+});
+
+test('a read-only token has no permit, and neither has an unknown one', () => {
+  withDir((dir) => {
+    const store = new AccessTokenStore(dir);
+    const { entry } = store.make('Widget', 'read');
+    assert.equal(store.dictationPermit(entry.id), null);
+    assert.equal(store.dictationPermit('no-hay'), null);
+  });
+});
+
+test('the permit of a token that is read-only by now is refused', () => {
+  withDir((dir) => {
+    const store = new AccessTokenStore(dir);
+    const permit = store.dictationPermit(store.make('Extensión', 'write').entry.id)!;
+    const file = join(dir, 'access-tokens.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"write"', '"read"'));
+    assert.equal(new AccessTokenStore(dir).checkDictationPermit(permit), null);
+  });
+});
+
+test('a permit is accepted years later, and refused once its token is revoked, as an invented one is', () => {
+  withDir((dir) => {
+    let now = 1_700_000_000_000;
+    const store = new AccessTokenStore(dir, { now: () => now });
+    const first = store.make('Extensión', 'write');
+    const second = store.make('Cliente de correo', 'write');
+    const permit = store.dictationPermit(first.entry.id)!;
+    const other = store.dictationPermit(second.entry.id)!;
+    now += 5 * 365 * 24 * HOUR;
+    assert.equal(store.checkDictationPermit(permit)?.name, 'Extensión');
+    assert.equal(store.checkDictationPermit(`${permit}x`), null);
+    assert.equal(store.checkDictationPermit(''), null);
+    assert.equal(store.checkDictationPermit(first.token), null);
+
+    store.revoke(first.entry.id);
+    assert.equal(store.checkDictationPermit(permit), null);
+    assert.equal(store.checkDictationPermit(other)?.id, second.entry.id);
+    assert.equal(new AccessTokenStore(dir).checkDictationPermit(permit), null);
+  });
+});
+
+test('revoking a token tells who still holds something opened with it, and nobody of another token', () => {
+  withDir((dir) => {
+    const store = new AccessTokenStore(dir);
+    const first = store.make('Extensión', 'write').entry;
+    const second = store.make('Cliente de correo', 'write').entry;
+    const told: string[] = [];
+    store.onRevoke(first.id, () => told.push('one socket'));
+    store.onRevoke(first.id, () => told.push('another socket'));
+    const closed = store.onRevoke(first.id, () => told.push('a socket closed since'));
+    store.onRevoke(second.id, () => told.push('the other token'));
+    closed();
+    store.revoke(first.id);
+    assert.deepEqual(told, ['one socket', 'another socket']);
+  });
+});

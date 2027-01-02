@@ -10,7 +10,7 @@
 
 import { effect } from '@preact/signals';
 import { builtFiles, reloadFor, reloadWhen } from '../../shared/panel-build';
-import { dictating } from './dictation';
+import { dictating } from './recorder';
 import { dialog, sheet, taskDetail, taskLayer, taskTalk, wsStatus } from './state';
 import { unsentText } from './taskDrafts';
 import { pickingFiles, uploading } from './upload';

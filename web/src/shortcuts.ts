@@ -4,13 +4,10 @@ import { rowHolders } from '../../shared/space-teams';
 import { spaceStop } from '../../shared/space-windows';
 import type { HostInfo, SessionInfo } from '../../shared/types';
 import { stepTab } from '../../shared/window-tabs';
-import { isDesktop, prefs, toggleScratchpads, toggleSidebar, unfold } from './prefs';
+import { isDesktop, isMac, prefs, toggleScratchpads, toggleSidebar, unfold } from './prefs';
 import { closeTasks, openTasks, openWindow, route } from './router';
 import { dialog, findWindow, hosts, listedSpaces, paletteOpen, sheet, shortcutLandings, spaceCardList, taskLayer, terminalFocus, toast } from './state';
 import { openWindowKey, showTab, windowTabs } from './windowTabs';
-
-/** A Mac (or an iPad with a keyboard): its default shortcuts use ⌘, and they are written with its symbols. */
-export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** The shortcut whose new combination Ajustes › Atajos is waiting for: no shortcut acts meanwhile. */
 export const recordingShortcut = signal<string | null>(null);

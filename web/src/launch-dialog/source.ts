@@ -5,8 +5,8 @@ import { signal } from '@preact/signals';
 import { defaultAgent } from '../../../shared/agents';
 import { folderKey } from '../../../shared/launch';
 import { TEMP_KEY } from '../../../shared/launch-choices';
-import { launchMemory, rememberedAgent, rememberedKey, savedPlace, type LaunchContext, type LaunchMemory } from '../../../shared/launch-dialog';
-import type { BranchList, ExtHostTargets } from '../../../shared/types';
+import { dialogDictation, launchMemory, rememberedAgent, rememberedKey, savedPlace, type LaunchContext, type LaunchMemory } from '../../../shared/launch-dialog';
+import type { BranchList, ExtHostTargets, ExtTargets } from '../../../shared/types';
 import type { LateStart, LaunchSource } from '../launchSource';
 import { ClientError, request } from './client';
 
@@ -14,6 +14,8 @@ import { ClientError, request } from './client';
 export interface PageContext {
   item: NonNullable<LaunchContext['item']>;
   memory: LaunchMemory;
+  /** The hub's dictation, which comes with the machines. */
+  dictation: ExtTargets['dictation'];
 }
 
 export function pageSource(destination: boolean) {
@@ -31,7 +33,7 @@ export function pageSource(destination: boolean) {
         if (!targets || !Array.isArray(targets.hosts)) throw new ClientError('No han llegado las máquinas.');
         hosts = targets.hosts;
         const memory = launchMemory(data.remembered);
-        context.value = { item: data.item ?? {}, memory };
+        context.value = { item: data.item ?? {}, memory, dictation: dialogDictation(targets.dictation) };
         const { place } = memory;
         const temp = targets.tempTasks === true;
         // A destination is shown as it was saved; a task starts from the folder of the last one, on the machine with room.

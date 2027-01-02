@@ -3,7 +3,9 @@
 // close it with a phone's back button.
 
 import type { Frame, Page } from '@playwright/test';
+import { dictatingDialog } from './dictation-hub';
 import { expect, test } from './fixtures';
+import { queued } from './samples';
 
 /** The keys the client's page hears from now on, and whether its modal dialog is asked to close. */
 const listen = (page: Page) =>
@@ -200,4 +202,175 @@ test('on a touch screen, says when a sheet opens and closes it when its client a
   await expect.poll(async () => (await phone.messages('list')).map((m) => m.open)).toEqual([true, false]);
   await expect(frame.getByRole('dialog', { name: 'Añadir tarea a twb' })).toBeVisible();
   await context.close();
+});
+
+test('discards the recording with the first Escape, held down too, and closes the dialog with the next', async ({ client, page }) => {
+  const { sockets, mics, frame, prompt, mic, recording } = await dictatingDialog(client);
+  const heard = await listen(page);
+  await mic.click();
+  await expect(recording).toBeVisible();
+  sockets[0]!.phrase('y los tests');
+  await expect(prompt).toHaveValue('y los tests');
+  await frame.getByRole('combobox', { name: 'Carpeta' }).click();
+  await expect(frame.getByRole('listbox')).toBeVisible();
+
+  await holdEscape(page);
+  await page.keyboard.up('Escape');
+
+  await expect(mic).toBeVisible();
+  await expect.poll(() => mics.live(frame)).toBe(0);
+  await expect.poll(() => sockets[0]!.messages.map((m) => m.t)).toEqual(['cancel']);
+  await expect(prompt).toHaveValue('y los tests');
+  // The dictation had it before the open list.
+  await expect(frame.getByRole('listbox')).toBeVisible();
+  expect(await client.messages('close')).toEqual([]);
+  expect(await heard.jsonValue()).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(frame.getByRole('listbox')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(await client.messages('close')).toEqual([{ twb: 'launch-dialog', type: 'close', pending: false }]);
+});
+
+test('does nothing with Escape while the hub finishes, and closes with the next one', async ({ client, page }) => {
+  const { sockets, prompt, mic, recording, finishing } = await dictatingDialog(client);
+  await mic.click();
+  await expect(recording).toBeVisible();
+  sockets[0]!.phrase('eh pues quita el test');
+  await recording.click();
+  await expect(finishing).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  sockets[0]!.done('Quita el test.');
+
+  await expect(prompt).toHaveValue('Quita el test.');
+  expect(await client.messages('close')).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('iframe')).toHaveCount(0);
+});
+
+for (const combo of ['Control+Enter', 'Meta+Enter']) {
+  test(`adds nothing with ${combo} or its buttons until the dictation is over`, async ({ client, page }) => {
+    const { sockets, frame, prompt, mic, recording, finishing, chooseShop } = await dictatingDialog(client, { held: true });
+    await chooseShop();
+    await prompt.fill('Arregla el menú.');
+    const launches = ['A la cola', 'Ejecutar ya'].map((name) => frame.getByRole('button', { name }));
+    const waits = async () => {
+      for (const button of launches) await expect(button).toBeDisabled();
+      await prompt.press(combo);
+    };
+
+    // Before the microphone opens, what is said next would be lost with the task.
+    await mic.click();
+    await waits();
+    await frame.evaluate(() => window.openMicrophone!());
+    await expect(recording).toBeVisible();
+    await waits();
+    await recording.click();
+    await expect(finishing).toBeVisible();
+    await waits();
+    // Seen by the client after anything the keys above had sent.
+    await client.tell({ type: 'update', notice: { text: 'Nada se ha añadido' } });
+    await expect(frame.getByText('Nada se ha añadido')).toBeVisible();
+    expect(client.added()).toEqual([]);
+
+    sockets[0]!.done('Y los tests.');
+    await expect(prompt).toHaveValue('Arregla el menú. Y los tests.');
+    await prompt.press(combo);
+
+    await expect(page.getByRole('status')).toContainText('En la cola');
+    expect(client.added().map((a) => a.prompt)).toEqual(['Arregla el menú. Y los tests.']);
+  });
+}
+
+for (const [how, leave] of Object.entries({
+  '«Cancelar»': (frame: Frame) => frame.getByRole('button', { name: 'Cancelar' }).click(),
+  'a press outside the card': (frame: Frame) => frame.locator('.ld-veil').click({ position: { x: 5, y: 5 } }),
+})) {
+  test(`discards the dictation and releases the microphone on ${how}`, async ({ client, page }) => {
+    const { sockets, mic, recording, frame } = await dictatingDialog(client);
+    await mic.click();
+    await expect(recording).toBeVisible();
+
+    await leave(frame);
+
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await expect.poll(() => sockets[0]!.closed).toBe(true);
+    expect(sockets[0]!.messages.map((m) => m.t)).toEqual(['cancel']);
+  });
+}
+
+test('discards the dictation as it asks to close with a task on its way, which keeps its frame', async ({ client, page }) => {
+  let add!: () => void;
+  const added = new Promise<void>((done) => (add = done));
+  const { sockets, mics, frame, prompt, mic, recording, chooseShop } = await dictatingDialog(client, {
+    add: async (body) => {
+      await added;
+      return { json: queued(body) };
+    },
+  });
+  await chooseShop();
+  await prompt.fill('Haz esto');
+  await frame.getByRole('button', { name: 'A la cola' }).click();
+  await expect(frame.getByRole('button', { name: 'Añadiendo…' })).toBeVisible();
+  await mic.click();
+  await expect(recording).toBeVisible();
+
+  await frame.getByRole('button', { name: 'Cancelar' }).click();
+
+  await expect.poll(async () => (await client.messages('close')).map((m) => m.pending)).toEqual([true]);
+  await expect.poll(() => sockets[0]!.messages.map((m) => m.t)).toEqual(['cancel']);
+  expect(await mics.live(frame)).toBe(0);
+  await expect(page.locator('iframe')).toHaveCount(1);
+  add();
+  await expect(page.locator('iframe')).toHaveCount(0);
+});
+
+test('discards a dictation started while its task was on its way once it is added, if the client keeps the frame', async ({ client, page }) => {
+  let add!: () => void;
+  const added = new Promise<void>((done) => (add = done));
+  const { sockets, mics, frame, prompt, mic, recording, chooseShop } = await dictatingDialog(client, {
+    add: async (body) => {
+      await added;
+      return { json: queued(body) };
+    },
+  });
+  // The client only hides the dialog at its end.
+  await page.evaluate(() => (document.querySelector('iframe')!.remove = () => {}));
+  await chooseShop();
+  await prompt.fill('Haz esto');
+  await frame.getByRole('button', { name: 'A la cola' }).click();
+  await mic.click();
+  await expect(recording).toBeVisible();
+
+  add();
+
+  await expect(page.getByRole('status')).toContainText('En la cola');
+  await expect.poll(() => sockets[0]!.messages.map((m) => m.t)).toEqual(['cancel']);
+  expect(await mics.live(frame)).toBe(0);
+});
+
+test('discards the dictation when its page is left with no word from it, as by a client that removes the frame', async ({ client }) => {
+  const { sockets, mics, frame, mic, recording } = await dictatingDialog(client);
+  await mic.click();
+  await expect(recording).toBeVisible();
+
+  // What the browser gives the page as its frame goes; made by hand, so the page is still there to be looked at.
+  await frame.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+
+  await expect.poll(() => sockets[0]!.messages.map((m) => m.t)).toEqual(['cancel']);
+  expect(await mics.live(frame)).toBe(0);
+});
+
+test('leaves no dictation behind when its client removes the frame while it records', async ({ client, page }) => {
+  const { sockets, mic, recording } = await dictatingDialog(client);
+  await mic.click();
+  await expect(recording).toBeVisible();
+
+  await page.evaluate(() => document.querySelector('iframe')!.remove());
+
+  await expect.poll(() => sockets[0]!.closed).toBe(true);
 });

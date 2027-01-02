@@ -24,9 +24,9 @@ import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
 import { INITIAL_RENDERER, nextRenderer, type RendererEvent, WEBGL_STEADY_MS } from '../../../shared/renderer';
-import { isTouch, prefs } from '../prefs';
-import { isMac } from '../shortcuts';
-import { dictating, dictationEnded } from '../dictation';
+import { isMac, isTouch, prefs } from '../prefs';
+import { dictationEnded, paneTarget } from '../dictation';
+import { dictating } from '../recorder';
 import { clientId, findWindow, hubSettings, terminalFocus, toast } from '../state';
 import type { FileOrigin } from '../windowTabs';
 import { appearance, TERM_THEMES } from '../theme';
@@ -55,8 +55,9 @@ const fontsReady: Promise<unknown> = Promise.race([
 ]).catch(() => {});
 
 /**
- * A terminal shown or a window opened takes the keyboard on a computer, unless a sheet or a
- * dialog has it: every one is a `Sheet` (aria-modal), and the page below it is not inert.
+ * A terminal shown, a window opened or a dictation into its pane ended takes the keyboard on a
+ * computer, unless a sheet or a dialog has it: every one is a `Sheet` (aria-modal), and the page
+ * below it is not inert.
  */
 function takeFocus(term: Terminal | null): void {
   if (isTouch || !term || document.querySelector('[aria-modal="true"]')) return;
@@ -1435,10 +1436,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   }, [fontSize]);
 
   // A dictation on this pane ended: on a computer the terminal takes the keyboard back (the 🎤 had it),
-  // ready for Enter. On a phone the keyboard stays as it was, like with the key buttons.
+  // ready for Enter, unless a form over the window has it. On a phone the keyboard stays as it was,
+  // like with the key buttons.
   const ended = dictationEnded.value;
   useEffect(() => {
-    if (ended?.pane === pane.id && !isTouch) termRef.current?.focus();
+    if (ended?.pane === pane.id) takeFocus(termRef.current);
   }, [ended]);
 
   // The same after a scratchpad note is pasted here (Enter sends it instead of pressing the paste button
@@ -1518,7 +1520,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     }
   };
   const keybar = hubSettings.value?.keybar ?? DEFAULT_KEYBAR;
-  const actions = terminalActions({ host: host.id, pane, scrolledBack, dictating: dictating.value });
+  const dictation = dictating.value;
+  const actions = terminalActions({ host: host.id, pane, scrolledBack, dictating: dictation?.target.pane ? { phase: dictation.phase, ...dictation.target.pane } : null });
   const keyScale = (hubSettings.value?.keybarScale ?? KEYBAR_SCALE_DEFAULT) / 100;
   const reconnect = () => {
     retries.current = 0;
@@ -1543,7 +1546,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           <div class={`term-actions ${actions.beside ? 'beside' : ''}`}>
             {actions.attach && <AttachButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />}
             <div class="term-mic">
-              <MicButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />
+              <MicButton target={paneTarget(host.id, pane.id)} class="fab" onPointerDown={keepFocus} />
             </div>
           </div>
         )}
