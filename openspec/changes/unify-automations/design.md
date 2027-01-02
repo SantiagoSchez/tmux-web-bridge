@@ -129,7 +129,7 @@ Consequence: a branch merged by squash and deleted in origin has commits that or
 
 ### D8. The list is pushed to every device, and the routes are those of today
 
-`{ t: 'automations', list: AutomationInfo[] }` replaces `{ t: 'scheduled' }`, in the snapshot of `/ws` and after each change. The panel keeps it in the signal `automations`, which the tab, the palette and the form read. `AutomationInfo` adds `limits` (the reset, what is left and why it waits) for that schedule; the panel writes the words.
+The routes live in `server/src/automation-routes.ts`, as the server standards ask of those with refusals worth a test. `{ t: 'automations', list: AutomationInfo[] }` replaces `{ t: 'scheduled' }`, in the snapshot of `/ws` and after each change. The panel keeps it in the signal `automations`, which the tab, the palette and the form read. `AutomationInfo` adds `limits` (the reset, what is left and why it waits) for that schedule; the panel writes the words.
 
 | Route | Change |
 |---|---|

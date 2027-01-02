@@ -14,7 +14,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, AutomationInfo, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { PaneLocks } from './answers.js';
@@ -51,6 +51,7 @@ import { machineAccountPast, machineAccountUsage } from '../../shared/rotation.j
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
 import { Automations, reportAutomationRun } from './automations.js';
+import { automationRoutes } from './automation-routes.js';
 import { ActivityLog } from './activity.js';
 import { changesScript, parseChangesView } from './change-graph.js';
 import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, listProjectFiles, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
@@ -713,6 +714,7 @@ const automations = new Automations(config.dataDir, {
     if (host) await closeEarlier({ conns, removals }, host, runs);
   },
 });
+automations.on('change', (list: AutomationInfo[]) => broadcast({ t: 'automations', list }));
 // The run of a message ends as its message does.
 agentMessages.on('change', () => automations.messagesChanged());
 // A run that did not launch says so on the phone: nobody is watching when it should have.
@@ -854,6 +856,7 @@ app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
   send(ws, { t: 'activity', events: activity.list.slice(0, 400) });
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'tasks', tasks: board.list, now: Date.now() });
+  send(ws, { t: 'automations', list: automations.publish() });
   send(ws, agentMail.current());
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
@@ -1358,33 +1361,7 @@ app.delete('/api/tasks/:id', panelOnly, async (req, reply) => {
   }
 });
 
-app.get('/api/automations', async () => automations.info);
-
-/** A new automation (no id) or a change to one. */
-app.post('/api/automations', async (req, reply) => {
-  try {
-    return automations.upsert(withHostAgent(req.body));
-  } catch (err) {
-    return reply.code(400).send({ error: (err as Error).message });
-  }
-});
-
-app.post('/api/automations/:id/delete', async (req, reply) => {
-  try {
-    automations.remove((req.params as { id: string }).id);
-    return { ok: true };
-  } catch (err) {
-    return reply.code(400).send({ error: (err as Error).message });
-  }
-});
-
-app.post('/api/automations/:id/run', async (req, reply) => {
-  try {
-    return await automations.runNow((req.params as { id: string }).id);
-  } catch (err) {
-    return reply.code(400).send({ error: (err as Error).message });
-  }
-});
+automationRoutes(app, automations, withHostAgent);
 
 // ---------------------------------------------------------------- scratchpads
 

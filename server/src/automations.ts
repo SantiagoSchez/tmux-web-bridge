@@ -152,6 +152,8 @@ export class Automations extends EventEmitter {
   /** When each enabled one that repeats runs next (epoch ms), from when the hub started or it changed: missed runs are not caught up. */
   private next = new Map<string, number>();
   private running = new Set<string>();
+  /** The list as the devices were last told it, as JSON. */
+  private told = '';
   /** The last closing of earlier runs asked for by each automation, done or not. */
   private readonly closings = new Map<string, Promise<void>>();
   /** The runs a stopped hub left being launched, errors by now, until `start` tells them. */
@@ -215,6 +217,8 @@ export class Automations extends EventEmitter {
    * the interrupted runs are told here, and those whose message ended while the hub was stopped.
    */
   start(): void {
+    // What the first panel to connect finds: nothing to tell anyone until it changes.
+    this.told = JSON.stringify(this.info);
     for (const [a, run] of this.interrupted.splice(0)) this.tell(a, run);
     this.messagesChanged();
     this.timer ??= setInterval(() => void this.tick(), TICK_MS);
@@ -266,7 +270,22 @@ export class Automations extends EventEmitter {
 
   private save(): void {
     this.write();
-    this.emit('change', this.info);
+    this.publish();
+  }
+
+  /**
+   * Emits 'change' when the list is not the one last told, and returns it. What holds back an
+   * automation of the limits changes with nothing saved, so each check calls it, and so does a panel
+   * that connects: what it is given is then what the others hold.
+   */
+  publish(): AutomationInfo[] {
+    const list = this.info;
+    const json = JSON.stringify(list);
+    if (json !== this.told) {
+      this.told = json;
+      this.emit('change', list);
+    }
+    return list;
   }
 
   get info(): AutomationInfo[] {
@@ -386,6 +405,7 @@ export class Automations extends EventEmitter {
       this.prune();
       this.followAgents();
       await this.startDue();
+      this.publish();
     } finally {
       this.ticking = false;
     }

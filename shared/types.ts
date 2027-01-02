@@ -1867,6 +1867,8 @@ export type ServerMessage =
   | { t: 'scratchpads'; pads: Scratchpads }
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
   | { t: 'scheduled'; list: ScheduledMessage[] }
+  /** The automations, as the panel connects and on each change of one of them or of its runs. */
+  | { t: 'automations'; list: AutomationInfo[] }
   /** The tasks of the «Agentes» board, in the order they were added (on connect, and after every change). */
   /** `now`: the hub's time, by which a device reads the times of the tasks by its own clock. */
   | { t: 'tasks'; tasks: BoardTask[]; now: number }
@@ -2127,7 +2129,12 @@ export interface AutomationLimits {
   waiting?: LimitsWait;
 }
 
-/** GET /api/automations: each one, with its next run and its last ones (newest first). */
+/** POST /api/automations/:id/enabled: pauses or resumes one. */
+export interface AutomationEnabledRequest {
+  enabled: boolean;
+}
+
+/** GET /api/automations and the message `automations`: each one, with its next run and its last ones (newest first). */
 export type AutomationInfo = Automation & {
   /** Epoch milliseconds; null when disabled, with no time to come, or waiting for the limits. */
   nextRun: number | null;

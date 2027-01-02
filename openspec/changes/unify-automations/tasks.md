@@ -84,12 +84,17 @@
 
 ## 7. The routes and the wiring
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 7.2 to 7.4, `design.md` and the spec deltas
-- [ ] 7.2 Test-first where the module can be tested without the hub: what `POST /api/automations` takes and refuses. Then change the routes of `index.ts` as D8 says and remove those of `/api/scheduled`
-- [ ] 7.3 Wire the messenger, the cleanup and the account readings into `Automations`, and send the websocket message `automations` on each change and in the snapshot of `/ws`
-- [ ] 7.4 Boot smoke test, with a data folder, a port and a tmux socket of its own: start the hub on an empty folder and on one with the `automations.json` and `scheduled.json` of today, wait for its ready line, read `GET /api/automations`, start it again and see the same list, and stop it
-- [ ] 7.5 With that hub and `curl`: create, edit, pause, run and delete an automation, and the refusals (400, 404 and 409)
-- [ ] 7.6 Commit the group with `/ka:commit` once the test files of groups 3 to 7 pass
+- [x] 7.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 7.2 to 7.4, `design.md` and the spec deltas
+- [x] 7.2 Test-first where the module can be tested without the hub: what `POST /api/automations` takes and refuses. Then change the routes of `index.ts` as D8 says and remove those of `/api/scheduled`
+  - The routes moved to `automationRoutes()` of `server/src/automation-routes.ts`, tested against a listening hub
+- [x] 7.3 Wire the messenger, the cleanup and the account readings into `Automations`, and send the websocket message `automations` on each change and in the snapshot of `/ws`
+  - `Automations.publish()` tells the devices only when the list differs from the last one told, so a change of only the limits reaches them too, at the next check. The type of the old message `scheduled` goes in group 8, with `ws.ts`, which reads it
+- [x] 7.4 Boot smoke test, with a data folder, a port and a tmux socket of its own: start the hub on an empty folder and on one with the `automations.json` and `scheduled.json` of today, wait for its ready line, read `GET /api/automations`, start it again and see the same list, and stop it
+  - Empty folder: ready line and an empty list in both starts. With the files of today (a nightly one with a run, and a pending, a sent and a failed message): the four of them with their ids, `version: 2`, the two `v1` copies identical to the originals, and the same answer, byte for byte, after a second start
+- [x] 7.5 With that hub and `curl`: create, edit, pause, run and delete an automation, and the refusals (400, 404 and 409)
+  - Created, edited, paused, resumed, run and deleted; a one-off, one of the limits (`waiting: unknown`, with no account) and a message, which a fake agent received with its header. A second run closed the window of the first
+  - 400 with no name, a time that has passed or a wrong `enabled`; 404 with an unknown id in the four routes; 409 to edit, pause or run a finished one; 403 from another origin; 404 in `/api/scheduled`
+- [x] 7.6 Commit the group with `/ka:commit` once the test files of groups 3 to 7 pass
 
 ## 8. The tab, the list and the form
 

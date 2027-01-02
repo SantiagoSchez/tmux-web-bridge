@@ -1338,6 +1338,67 @@ test(
 );
 
 test(
+  'what holds back an automation of the limits is told at the check that sees it change, once, with nothing saved',
+  withDir(async (dir) => {
+    const { world, auto } = limitsHub(dir);
+    auto.upsert(limits);
+    const told: AutomationInfo['limits'][] = [];
+    auto.on('change', (list: AutomationInfo[]) => told.push(list[0]!.limits));
+    await auto.tick();
+    assert.deepEqual(told, []);
+    const file = join(dir, 'automations.json');
+    const before = readFileSync(file, 'utf8');
+    world.connected = false;
+    await auto.tick();
+    await auto.tick();
+    world.connected = true;
+    world.usage = account(70);
+    await auto.tick();
+    assert.deepEqual(told, [
+      { reset: RESET, left: 35, waiting: 'away' },
+      { reset: RESET, left: 30, waiting: 'early' },
+    ]);
+    assert.equal(readFileSync(file, 'utf8'), before);
+  }),
+);
+
+test(
+  'the list a panel is given as it connects is the one the others were told, also when it changed since the last check',
+  withDir(async (dir) => {
+    const { world, auto } = limitsHub(dir);
+    auto.upsert(limits);
+    const told: (string | undefined)[] = [];
+    auto.on('change', (list: AutomationInfo[]) => told.push(list[0]!.limits?.waiting));
+    world.connected = false;
+    assert.equal(auto.publish()[0]!.limits?.waiting, 'away');
+    auto.publish();
+    assert.deepEqual(told, ['away']);
+    // Back as it was before the panel connected: the one that connected then still has to hear it.
+    world.connected = true;
+    await auto.tick();
+    assert.deepEqual(told, ['away', 'early']);
+  }),
+);
+
+test(
+  'a hub that has just started has nothing to tell until something changes',
+  withDir(async (dir) => {
+    limitsHub(dir).auto.upsert(limits);
+    const { auto } = limitsHub(dir);
+    let changes = 0;
+    auto.on('change', () => changes++);
+    auto.start();
+    try {
+      auto.publish();
+      await auto.tick();
+      assert.equal(changes, 0);
+    } finally {
+      auto.stop();
+    }
+  }),
+);
+
+test(
   'the schedule of the limits is refused for an agent other than Claude Code',
   withDir(async (dir) => {
     const { auto } = setup(dir, { now: at('2026-11-12T09:00:00') }, new Map());
