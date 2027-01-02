@@ -1,7 +1,7 @@
 # space-list Specification
 
 ## Purpose
-What the panel's side list shows of the spaces of every machine: one list whatever machine each space runs on, with the machine as a badge, a number per space, the buttons that open and schedule, and what it tells when a machine is out of reach.
+What the panel's side list shows of the spaces of every machine: one list whatever machine each space runs on, with the machine as a badge, a number per space, the button that opens one, and what it tells when a machine is out of reach.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # launch-place Specification
 
 ## Purpose
-How the forms that launch an agent later (the board's task forms, automations, scheduled messages and the browser extension's dialog) let the owner choose where it goes: the folder first, among those of every connected machine, then one of the machines that have it.
+How the forms that launch an agent later (the board's task forms, automations and the browser extension's dialog) let the owner choose where it goes: the folder first, among those of every connected machine, then one of the machines that have it.
 
 ## Requirements
 

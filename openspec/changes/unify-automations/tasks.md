@@ -129,9 +129,9 @@
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 11.1 Run `/ka:update-docs`: the stores and the launches of the server standards, the right column and the launch forms of the web standards, the copies of D9 in «Trying a branch before the merge» of the release standards, the README, and the Purpose of the main specs that name the scheduled messages (`launch-agent`, `launch-place`, `project-tree`)
-- [ ] 11.2 Record the changelog entry with `/ka:changelog`, saying where the two old places went
-- [ ] 11.3 Commit the group with `/ka:commit`
+- [x] 11.1 Run `/ka:update-docs`: the stores and the launches of the server standards, the right column and the launch forms of the web standards, the copies of D9 in «Trying a branch before the merge» of the release standards, the README, and the Purpose of the main specs that name the scheduled messages (`launch-agent`, `launch-place`, `project-tree`)
+- [x] 11.2 Record the changelog entry with `/ka:changelog`, saying where the two old places went
+- [x] 11.3 Commit the group with `/ka:commit`
 
 ## 12. Review loop
 <!-- ka-step: 6 -->

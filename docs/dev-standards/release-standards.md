@@ -54,6 +54,7 @@ Before deploying a branch, keep in mind:
 - The deployer goes back by itself only from a deploy that failed. A branch that boots and misbehaves stays until `deploy` moves again.
 - Code up to 1.54.1 does not tell its commit, so its deploy counts as failed. Merge `master` into an older branch before trying it. To go back to such a release, the owner turns off the commit check in the deployer's configuration for that deploy.
 - What the branch writes under `data/` stays after the hub is put back. The branch carries every merge `master` has not released yet, not only its own change: when any of them changes a stored format, copy `data/` first.
+- A hub that starts on the automations of a version without the tab «Automatizaciones» converts them once, together with the scheduled messages, and leaves the files it read as `automations.v1.json` and `scheduled.v1.json`. To go back to such a version, stop the hub, put both back as `automations.json` and `scheduled.json`, and remove from the second the messages that ran meanwhile: the older version would launch them again, late.
 - Only the hub deploys this way. The browser extension is tried with a local build reloaded in `chrome://extensions`; the Stream Deck plugin with the `.streamDeckPlugin` that `pnpm --filter stream-deck-plugin package` builds from the branch, opened on the computer with the Stream Deck app; the host kit reaches the machines with the release.
 
 ## Versions
