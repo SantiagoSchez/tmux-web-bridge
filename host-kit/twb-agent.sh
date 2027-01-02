@@ -101,10 +101,11 @@ Commands (run them exactly in these forms):
       with auto, twb chooses the machine and says which and why. --worktree starts it in a
       new worktree, from the branch of --base; --agent is claude, agy or copilot, and
       without it the machine's default agent runs. Write the names in this order and in
-      single quotes (none may hold an apostrophe). The owner approves each launch unless
-      they allowed your team to launch. It prints the launch's id and whether it waits for
-      the owner, waits in the queue or was launched; the new agent can answer you with
-      \`reply <id>\`.
+      single quotes (none may hold an apostrophe). The title is the new agent's name in the
+      panel, which shows up to 30 characters: sum up its task. The owner approves each
+      launch unless they allowed your team to launch. It prints the launch's id and whether
+      it waits for the owner, waits in the queue or was launched; the new agent can answer
+      you with \`reply <id>\`.
 
   "$SELF" launch --space <number> '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'
   the prompt of the new agent

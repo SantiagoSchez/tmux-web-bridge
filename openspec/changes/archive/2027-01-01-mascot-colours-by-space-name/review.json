@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "pr": 283,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "d45b643df06017ce8652f3a4d830e48ea085b950",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2027-01-01T20:05:16.007Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "3c51cd20880b8ceee6f79c5cce8bf48fd3bc10e1",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-01T20:27:13.368Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 47,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/mascot-palette-renames.ts",
+      "symbol": "SpaceRenames.elsewhere",
+      "title": "A rename overwrites or deletes the palette of a space on a machine that is off since the hub started, or whose tmux is restarting, though space-order.json still knows its name",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d45b643df06017ce8652f3a4d830e48ea085b950",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 166,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/status-api/spec.md",
+      "symbol": null,
+      "title": "The status-api requirement still promises palette 1 for a space that never chose one, which the change no longer fulfils, and the delta does not modify it",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d45b643df06017ce8652f3a4d830e48ea085b950",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 16,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/mascot-colours-by-space-name/design.md",
+      "symbol": null,
+      "title": "The goal «a rename that never changes the colour of a space on another machine» contradicts D4 and the spec's own scenario, where the other machine's «tienda» goes from 1 to 7",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d45b643df06017ce8652f3a4d830e48ea085b950",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 140,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "openspec/changes/mascot-colours-by-space-name/specs/agent-mascots/spec.md",
+      "symbol": null,
+      "title": "The migration requirement promises the machine changed last without the exception D3 admits for a machine whose id is a whole number",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d45b643df06017ce8652f3a4d830e48ea085b950",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": null,
+      "class": "setting-kept-by-the-wrong-key",
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": null,
+      "line": null,
+      "commit": "75582a4fe13c85f6940deb82d5d116fc0c610cf7",
+      "pr": 220,
+      "reason": "The palette of a space is kept by machine and name, so an agent launched in the same project on another machine loses its colours",
+      "round": null,
+      "at": "2027-01-01T19:22:15.971Z"
+    }
+  ],
+  "closures": [],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "9d430dce436eb995121174028590ea116b16da51",
+    "at": "2027-01-01T21:53:01.442Z"
+  }
+}

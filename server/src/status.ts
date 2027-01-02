@@ -37,7 +37,7 @@ function machinePanes(host: HostInfo, spaces: ListedSpace[], palettes: SpacePale
           pane: pane.id,
           paneIndex: pane.index,
           agent: stateAgent(pane),
-          palette: spacePalette(palettes, host.id, session.name),
+          palette: spacePalette(palettes, session.name),
           state: pane.state,
           ...(pane.since !== undefined && { since: pane.since }),
           link: windowHref(host.id, window.id, pane.id),
@@ -61,7 +61,7 @@ export function statusLoad(s: MachineStats): StatusLoad {
 /**
  * The status route's answer: `hosts` in the panel's order (its tree view, which holds only the
  * statusline readings the hub accepts), each connected machine's first window, every machine's folders of «Nuevo espacio», the board's tasks, the time of the answer (epoch ms), the
- * machines' latest load (only of those the panel shows it for) and the hub's accounts. Each pane carries its space's mascot palette (`palettes`, by machine and space name).
+ * machines' latest load (only of those the panel shows it for) and the hub's accounts. Each pane carries its space's mascot palette (`palettes`, by space name).
  * A machine's panes and its first window follow `order`, the panel's list of every machine's spaces.
  */
 const statusFolder = (f: SavedFolder): StatusFolder => ({ name: f.name, path: f.path, ...(f.subfolders && { subfolders: true }) });

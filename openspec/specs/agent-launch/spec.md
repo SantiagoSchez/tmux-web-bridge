@@ -178,9 +178,15 @@ An accepted launch SHALL enter the board as a task with the origin of an agent, 
 
 #### Scenario: Room on the machine
 
-- **GIVEN** the queue runs and `mac` is below its limit
+- **GIVEN** the queue runs, `mac` is below its limit and the agent that asks for the launch works
 - **WHEN** a launch on `mac` is accepted
 - **THEN** its window opens and its row is in the team of the agent that launched it, at work, with no card of its own in «Trabajando»
+
+#### Scenario: The agent that launched it rests
+
+- **GIVEN** «plan» asked for a launch on `mac`, which is below its limit, and is in «En reposo»
+- **WHEN** the launch is accepted and its agent starts to work
+- **THEN** it has a card in «Trabajando», and the card of «plan» has its gap
 
 #### Scenario: The machine is at its limit
 
@@ -267,7 +273,7 @@ The hub SHALL refuse with 400 a launch whose prompt breaks the limits of a messa
 
 ### Requirement: The launched agent knows who launched it
 
-The prompt a launched agent gets SHALL start with lines marked `[twb]` that name the agent that launched it, by its machine, its space and its name, and say how to answer it with `twb-agent.sh reply <id>`. That reply SHALL reach the pane that launched it, under the rules of any message. The window SHALL be named after the launch's title, or after its worktree when it has one, and keep that name.
+The prompt a launched agent gets SHALL start with lines marked `[twb]` that name the agent that launched it, by its machine, its space and its name, and say how to answer it with `twb-agent.sh reply <id>`. That reply SHALL reach the pane that launched it, under the rules of any message. The window SHALL be named after the launch's title, cut to 30 characters, also when it starts in a worktree, and keep that name.
 
 #### Scenario: Answering the orchestrator
 
@@ -279,6 +285,28 @@ The prompt a launched agent gets SHALL start with lines marked `[twb]` that name
 
 - **WHEN** an agent in a pane other than the one launch 57 opened runs `twb-agent.sh reply 57`
 - **THEN** the hub answers 409 and keeps no message
+
+#### Scenario: A launch in a new worktree
+
+- **GIVEN** «plan» launches an agent with the title «Página de pagos» and the worktree `feature/42-payments-page`
+- **WHEN** its window opens and the agent works on its prompt
+- **THEN** the window is named «Página de pagos» from the start and keeps that name, whichever of the three agents runs in it
+
+#### Scenario: A title that does not fit
+
+- **WHEN** an agent launches another with the title «Revisar la seguridad del módulo de pagos»
+- **THEN** the window is named with the first 29 characters of the title and «…»
+
+#### Scenario: Two launches with one title
+
+- **GIVEN** «plan» launched two agents in «shop» with the title «Página de pagos», each in its own worktree
+- **WHEN** an agent sends a message to «Página de pagos» of «shop» by its name
+- **THEN** the hub answers 409 with the addresses of both, and a message to either address reaches that agent
+
+#### Scenario: The task of a GitHub issue in a worktree
+
+- **WHEN** the queue launches the task of a GitHub issue with the worktree `feature/42-payments-page`
+- **THEN** its window is still named after the worktree, «feat/42-payments-page»
 
 ### Requirement: «Actividad» records each launch of an agent
 
@@ -292,7 +320,7 @@ The prompt a launched agent gets SHALL start with lines marked `[twb]` that name
 
 ### Requirement: Agents learn to open others through twb
 
-On a machine that holds an agent token, the sentence that Claude Code, Antigravity and Copilot CLI get at start SHALL also say to open another agent with `twb-agent.sh launch` instead of `ssh` or `tmux`, so that the owner can follow it. `twb-agent.sh help` SHALL print how to launch an agent, list the machines and ask a launch's status.
+On a machine that holds an agent token, the sentence that Claude Code, Antigravity and Copilot CLI get at start SHALL also say to open another agent with `twb-agent.sh launch` instead of `ssh` or `tmux`, so that the owner can follow it. `twb-agent.sh help` SHALL print how to launch an agent, what its title is for, how to list the machines and how to ask a launch's status.
 
 #### Scenario: A session starts
 
@@ -305,6 +333,11 @@ On a machine that holds an agent token, the sentence that Claude Code, Antigravi
 - **GIVEN** the machine holds no agent token
 - **WHEN** an agent starts in one of its panes
 - **THEN** its context says nothing about launching agents
+
+#### Scenario: The help says what the title is for
+
+- **WHEN** an agent runs `twb-agent.sh help`
+- **THEN** it reads that the title is the new agent's name in the panel, and that it shows up to 30 characters
 
 ### Requirement: The owner asks for an orchestrator in plain words
 

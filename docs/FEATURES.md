@@ -1692,7 +1692,9 @@ Un agente que se ve dentro del [equipo de su orquestador](#sus-agentes) no tiene
 ### Una columna vacía dice si sus agentes están en un equipo
 <!-- capability: task-board; requirement: an-empty-column-says-when-its-agents-are-in-a-team -->
 
-Una columna sin tarjetas lo dice. Si hay agentes en su estado dentro de los [equipos](#sus-agentes) del tablero, dice en su lugar cuántos son: con «plan» en «En reposo» y sus tres agentes trabajando, «Trabajando» cuenta 0 y pone «3 agentes trabajan en sus equipos». La cabecera del tablero sí los cuenta y dice que trabajan tres. Si no trabaja ninguno, la columna dice que nadie está trabajando ahora mismo.
+Una columna sin tarjetas lo dice. Si hay agentes en su estado dentro de los [equipos](#sus-agentes) del tablero, dice en su lugar cuántos son: con «plan» en «Trabajando» y sus tres agentes en reposo, «En reposo» cuenta 0 y pone «3 agentes en reposo, en sus equipos».
+
+A «Trabajando» no le pasa: quien trabaja [tiene su tarjeta en ella](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando) o es una fila de una tarjeta que está en ella. Con «plan» en «En reposo» y sus tres agentes trabajando, «Trabajando» tiene tres tarjetas y cuenta 3, y la cabecera del tablero dice que trabajan tres. Si no trabaja ninguno, la columna dice que no hay nadie trabajando ahora mismo.
 
 ### Una tarea recién lanzada va a «Trabajando»
 <!-- capability: task-board; requirement: a-task-just-launched-is-in-trabajando -->
@@ -1719,6 +1721,8 @@ Ninguna tarjeta se puede llevar a mano a una columna que no le toca: si arrastra
 En todas las columnas, arriba está la última tarjeta que llegó, tanto si es nueva en el tablero como si viene de otra columna, y abajo, la que lleva más tiempo en ella. Si contestas a una tarea de «Te esperan» y su agente sigue, su tarjeta sube a lo más alto de «Trabajando» y las demás quedan debajo, en el orden que tenían. Al abrir el detalle de un turno terminado, su tarjeta pasa a «En reposo», por encima de las que ya estaban.
 
 Una tarjeta solo cambia de sitio cuando cambia de columna. Se queda donde está si su tarea pasa a otro estado de la misma columna, como un turno terminado cuyo agente deja de encontrarse, si el estado dura solo un momento o si su máquina deja de responder.
+
+Un agente que sale de su [equipo](#sus-agentes) se coloca por el momento en que llegó a su estado, no por el momento en que salió. Si «api» trabaja desde las 10:00 en el equipo de «plan» y «plan» termina su turno a las 10:10, la tarjeta de «api» sale en «Trabajando» por debajo de la de «web», que llegó a las 10:05. El orden es el mismo en todos los dispositivos.
 
 Si varias tareas cambian de columna mientras tu móvil duerme, al despertar salen en el orden en que llegaron, como en un dispositivo que abre el tablero en ese momento. Una tarjeta que estabas usando, por ejemplo con su menú abierto, pasa a su columna al dejarla, por debajo de las que llegaron después que ella.
 
@@ -2029,11 +2033,18 @@ El tablero nunca cambia de columna por su cuenta: si un agente termina su turno 
 ### Los saltos entre un equipo y las columnas
 <!-- capability: board-jumps; requirement: an-agent-that-leaves-its-team-or-goes-back-to-it-jumps -->
 
-Con el tablero a la vista, la mascota de un agente también salta cuando sale de su [equipo](#sus-agentes) para tener una tarjeta propia y cuando vuelve a él. Si «tests» te pregunta algo, su mascota salta de su fila a lo alto de «Te esperan», donde se abre su tarjeta, y en el equipo queda su hueco; al contestarle, salta de la tarjeta a su fila. Lo mismo pasa al elegir «Separar». Con el equipo plegado, salta desde la línea del equipo. En el móvil salta a la pestaña de la columna, que suma uno, y el tablero no cambia de columna.
+Con el tablero a la vista, la mascota de un agente también salta cuando sale de su [equipo](#sus-agentes) para tener una tarjeta propia y cuando vuelve a él. Si «tests» te pregunta algo, su mascota salta de su fila a lo alto de «Te esperan», donde se abre su tarjeta, y en el equipo queda su hueco; al contestarle, si «plan» trabaja, salta de la tarjeta a su fila. Al elegir «Separar», salta de su fila a su tarjeta, que se abre en el sitio que le toca en su columna. Con el equipo plegado, salta desde la línea del equipo. En el móvil salta a la pestaña de la columna, que suma uno, y el tablero no cambia de columna.
 
-Valen los mismos límites y excepciones que entre dos columnas: con el movimiento reducido, por ejemplo, la tarjeta aparece poco a poco y nada cruza el tablero. Mientras pulsas una fila o un hueco, ni el agente ni la tarjeta de su equipo se mueven hasta que levantas el dedo, y la pulsación abre el detalle de ese agente o enseña su tarjeta, como siempre.
+Valen los mismos límites y excepciones que entre dos columnas: con el movimiento reducido, por ejemplo, la tarjeta aparece poco a poco y nada cruza el tablero. Un cambio de estado dentro del equipo no hace saltar a nadie. Cuando se mueve la tarjeta del orquestador, saltan su mascota y las de los agentes que salen del equipo o vuelven a él; los demás van con la tarjeta, sin saltar:
 
-Un cambio de estado dentro del equipo no hace saltar a nadie. Si se mueve la tarjeta del orquestador, solo salta su mascota, y su equipo va con ella. Filtrar el tablero tampoco provoca saltos.
+- Si «plan» termina su turno con «api» trabajando y «docs» en reposo, «plan» salta a «Te esperan» y «api», de su fila a su tarjeta en «Trabajando».
+- Si «plan» vuelve a trabajar, salta a «Trabajando» y «api» salta de su tarjeta a su fila.
+
+Si son más que las «Mascotas que saltan a la vez» de ese dispositivo, el resto aparece en su sitio poco a poco.
+
+Mientras pulsas una fila, un hueco o la tarjeta de un agente en «Trabajando», o tienes abierto su menú, no se mueven ni ese agente, ni la tarjeta de su equipo, ni los agentes que hay entre los dos. Al levantar el dedo, la pulsación abre el detalle de ese agente o enseña su tarjeta, como siempre. Una respuesta a medias en una tarjeta de «Te esperan» conserva su texto y no retiene a su orquestador: si «plan» empieza a trabajar, su tarjeta pasa a «Trabajando».
+
+Filtrar el tablero tampoco provoca saltos.
 
 ### Cuándo espera una tarjeta para cambiar de columna
 <!-- capability: board-jumps; requirement: a-card-in-use-or-a-passing-state-does-not-jump -->
@@ -2241,7 +2252,7 @@ El servidor central solo lee las preguntas de las pantallas mientras algún disp
 
 Un agente en marcha que ha enviado un mensaje pendiente de tu decisión está en «Te esperan», aunque siga trabajando, y cuenta entre los que te esperan. Su tarjeta conserva la etiqueta de lo que hace: si «checkout» quiere escribir a «tests» y sigue con lo suyo, sale en «Te esperan» y dice «Trabajando». Vuelve a su sitio cuando no le queda ningún mensaje por decidir, salvo que te espere por otro motivo, como una pregunta.
 
-Si está en un [equipo](#sus-agentes), sale de él con su propia tarjeta y deja un hueco que dice «quiere enviar un mensaje», si no te espera por nada más. Si es el orquestador, su tarjeta va a «Te esperan» con el equipo dentro. Todos los dispositivos lo ven en la misma columna y en el mismo puesto.
+Si está en un [equipo](#sus-agentes), sale de él con su propia tarjeta y deja un hueco que dice «quiere enviar un mensaje», si no te espera por nada más. Si es el orquestador, su tarjeta va a «Te esperan» con su equipo, salvo los agentes que trabajan: cada uno deja un hueco y [tiene su tarjeta en «Trabajando»](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando). Todos los dispositivos lo ven en la misma columna y en el mismo puesto.
 
 ### Decidir el mensaje desde la tarjeta de quien lo envía
 <!-- capability: board-agent-messages; requirement: the-card-of-the-sender-decides-the-message -->
@@ -2320,7 +2331,7 @@ Un mensaje que responde a otro de la conversación dice «Responde a» y el prin
 ### En qué tarjeta sale cada mensaje
 <!-- capability: board-agent-messages; requirement: a-message-finds-the-cards-of-its-two-agents -->
 
-Cada mensaje sale en las tarjetas de los dos agentes que nombra. Si tmux se reinicia en una máquina y sus agentes vuelven en tarjetas nuevas, los mensajes pasan a la nueva, que se reconoce por la máquina, el espacio y el nombre cuando solo hay una así. También los que esperan tu decisión: la tarjeta nueva va a «Te esperan» con el mensaje y sus botones, y la antigua se queda en «Hechas» sin él. En cambio, si cierras un agente y abres otro con el mismo nombre sin que tmux se haya reiniciado, el nuevo empieza sin mensajes y la tarjeta de «Hechas» conserva los suyos.
+Cada mensaje sale en las tarjetas de los dos agentes que nombra. Si tmux se reinicia en una máquina y sus agentes vuelven en tarjetas nuevas, los mensajes pasan a la nueva, que se reconoce por la máquina, el espacio y el nombre cuando solo hay una así y no puede ser la de [otro agente con el mismo nombre](#la-tarjeta-de-otro-agente-con-el-mismo-nombre). También los que esperan tu decisión: la tarjeta nueva va a «Te esperan» con el mensaje y sus botones, y la antigua se queda en «Hechas» sin él. En cambio, si cierras un agente y abres otro con el mismo nombre sin que tmux se haya reiniciado, el nuevo empieza sin mensajes y la tarjeta de «Hechas» conserva los suyos.
 
 | Caso | Qué pasa |
 |---|---|
@@ -2328,6 +2339,13 @@ Cada mensaje sale en las tarjetas de los dos agentes que nombra. Si tmux se rein
 | El que envía está en «Hechas» | Su tarjeta, o su fila entre los hechos de un equipo, enseña el mensaje con sus botones, pero no cuenta entre los que te esperan. |
 | Uno de los dos ya no está en el tablero | La conversación se abre igual, con los mensajes de ambos, y dice que ya no está. |
 | Los dos están en paneles de la misma tarjeta | Sus mensajes salen en ella, sin sobre. |
+
+### La tarjeta de otro agente con el mismo nombre
+<!-- capability: board-agent-messages; requirement: another-agent-of-the-same-name-is-not-an-end-of-the-message -->
+
+Si dos agentes abiertos a la vez se llaman igual, la tarjeta de uno nunca enseña los mensajes del otro. Por ejemplo, con dos «tests», si el que envió un mensaje se cierra y quitas su tarjeta del tablero, el mensaje que espera tu decisión queda solo en «Pendientes», y no pasa a la tarjeta del otro. Tampoco pasa si twb intenta volver a abrir el que se cerró y no consigue arrancarlo.
+
+Cuando tmux se reinicia, twb no puede saber cuál de los dos ha vuelto, así que la tarjeta nueva de un «tests» no enseña los mensajes de ninguno de los de antes.
 
 ### Los mensajes de una máquina sin conexión
 <!-- capability: board-agent-messages; requirement: a-disconnected-machine-keeps-its-messages -->
@@ -2346,7 +2364,7 @@ Para que el tablero siga ligero con un historial largo, el servidor central mand
 
 Doing enseña también los agentes que no ha lanzado el tablero. Cada agente de Claude Code, Antigravity o Copilot CLI es una tarea en marcha, lo haya abierto quien lo haya abierto, en todas las máquinas del panel que responden, también si ya estaba abierto antes de arrancar el servidor central. Si abres Claude Code desde una terminal, su tarjeta sale en unos segundos. Un terminal no sale en el tablero hasta que arranca en él un agente.
 
-Si el agente lo ha abierto otro, puede ser una fila en el [equipo de su orquestador](#sus-agentes) en lugar de una tarjeta: cuando un mensaje de «plan» abre «tests» y este trabaja, «tests» es una fila de la tarjeta de «plan», y «Trabajando» no lleva ninguna tarjeta suya.
+Si el agente lo ha abierto otro, puede ser una fila en el [equipo de su orquestador](#sus-agentes) en lugar de una tarjeta: cuando un mensaje de «plan» abre «tests» y los dos trabajan, «tests» es una fila de la tarjeta de «plan». Si «plan» está en reposo, «tests» tiene su tarjeta en «Trabajando» y deja un hueco en la de «plan».
 
 Una tarea lanzada desde el tablero no sale dos veces: mientras el servidor central lanza una en una máquina, no añade nada por los agentes de esa máquina. Al reiniciar el servidor central, los agentes que no ha lanzado el tablero conservan su tarjeta y el tiempo que llevaban.
 
@@ -2413,7 +2431,7 @@ En un dispositivo con las mascotas apagadas, cada línea de «En otros paneles»
 
 Si un agente que está en un [equipo](#sus-agentes) tiene otros agentes en los paneles de al lado, su fila lo dice, en la tarjeta y en el detalle de su orquestador, con el nombre y el estado de cada uno en texto, sin mascotas: «En otros paneles: Antigravity, te pregunta».
 
-Esos otros agentes no sacan la fila del equipo: aunque Antigravity te pregunte algo, «tests» sigue en su fila, trabajando. Mientras la máquina no responde, la fila se ve atenuada y conserva lo último que supo el panel.
+Esos otros agentes no sacan la fila del equipo: si «plan» y «tests» trabajan y Antigravity, al lado de «tests», te pregunta algo, «tests» sigue en su fila del equipo de «plan», trabajando. Mientras la máquina no responde, la fila se ve atenuada y conserva lo último que supo el panel.
 
 ## Enlaces de las tareas
 
@@ -3010,7 +3028,7 @@ La respuesta lista todas las cuentas del servidor central, primero las de Claude
 ### La paleta de cada panel
 <!-- capability: status-api; requirement: the-status-route-gives-each-pane-s-palette -->
 
-Cada panel de la ruta de estado trae el número de la paleta de colores de las mascotas de su espacio, del 1 al 20, o la 1 si el espacio nunca ha elegido una, para que un programa de fuera dibuje su mascota igual que el panel. Así, un panel que pregunta en el espacio «shop», con la paleta 7, sale con la paleta 7, y uno que trabaja en «blog», que nunca ha elegido paleta, con la 1.
+Cada panel de la ruta de estado trae el número de la paleta de colores de las mascotas elegida para el nombre de su espacio, del 1 al 20, o la 1 si ese nombre no tiene ninguna, para que un programa de fuera dibuje su mascota igual que el panel. Así, un panel que pregunta en el espacio «shop», con la paleta 7, sale con la paleta 7, y uno que trabaja en «blog», que no tiene paleta elegida en ninguna máquina, con la 1. Si hay un espacio «shop» en dos máquinas, los paneles de los dos salen con la paleta 7, aunque se eligiera desde una sola.
 
 ## Mensajes programados
 
@@ -4915,7 +4933,7 @@ Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CL
 ### Escribir a un agente por su nombre
 <!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-space-and-agent -->
 
-Además de por su dirección, un agente puede escribir a otro por su nombre y el de su espacio: `twb-agent.sh send <máquina> '<espacio>' '<agente>'` le manda el texto igual que si se usara su dirección. Si lo que está abierto con ese nombre es un terminal, sin ningún agente, el servidor central lo rechaza (409) y dice que es un terminal, no guarda nada y no escribe nada en él. Si hay más de un agente con ese nombre, por ejemplo en dos paneles, también lo rechaza, y responde con la dirección de cada uno para elegir.
+Además de por su dirección, un agente puede escribir a otro por su nombre y el de su espacio: `twb-agent.sh send <máquina> '<espacio>' '<agente>'` le manda el texto igual que si se usara su dirección. Si lo que está abierto con ese nombre es un terminal, sin ningún agente, el servidor central lo rechaza (409) y dice que es un terminal, no guarda nada y no escribe nada en él. Si hay más de un agente con ese nombre, por ejemplo en dos paneles, también lo rechaza, y responde con la dirección de cada uno para elegir. Si había dos agentes con ese nombre y uno se ha cerrado, el mensaje va al que sigue abierto.
 
 ### Escribir a un agente por su número
 <!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-its-number -->
@@ -4964,6 +4982,10 @@ En un dispositivo con «Pendientes» plegado, un mensaje que espera tu decisión
 Allí donde sale un mensaje (su tarjeta en «Pendientes», la notificación push y «Actividad») se ven siempre la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, aunque solo tengas una máquina en el panel. La excepción es el tablero «Agentes»: allí cada mensaje está en la tarjeta de su agente y solo nombra al otro, como «Quiere escribir a tests».
 
 Si aceptar el mensaje va a abrir un agente, también lo dice, en el tablero igual que en los demás sitios, y si es nuevo o uno que se cerró. La tarjeta se mantiene al día mientras el mensaje espera: si el agente de destino se cierra, avisa de que al aceptar se volverá a abrir, y si abres tú un agente con ese nombre, el aviso desaparece.
+
+#### Con otro agente del mismo nombre
+
+Si el agente de destino se cierra y sigue abierto otro que se llama igual, la tarjeta no lo da por destinatario: dice que al aceptar se volverá a abrir el que se cerró. Tras un reinicio de tmux, si vuelve más tarde un agente con ese nombre y no se sabe si es el de destino, deja de decir que se abrirá uno y no ofrece «Permitir a su equipo». Lo dice otra vez cuando ya no queda ninguno con ese nombre.
 
 ### Los mensajes que esperan, bajo el terminal
 <!-- capability: agent-messaging; requirement: a-waiting-message-shows-under-the-terminal -->
@@ -5039,17 +5061,37 @@ El mensaje consta como entregado cuando ese agente enseña su caja de entrada, t
 ### Un agente cerrado se vuelve a abrir
 <!-- capability: agent-messaging; requirement: a-closed-window-is-opened-again-for-its-message -->
 
-Si el agente al que va un mensaje aceptado se cerró, o el remitente al que va una respuesta, twb lo vuelve a abrir en su espacio y con el nombre que tenía al enviarse el mensaje. Empieza de cero, y la cabecera del mensaje le dice que no tiene la conversación anterior.
+Si el agente al que va un mensaje aceptado se cerró, o el remitente al que va una respuesta, twb lo vuelve a abrir en su espacio y con el nombre que tenía al enviarse el mensaje. Empieza de cero, y la cabecera del mensaje le dice que no tiene la conversación anterior. Si hay abierto otro agente que se llama igual, el mensaje [no va a él](#otro-agente-con-el-mismo-nombre-no-recibe-el-mensaje).
 
 Si solo se cerró su panel y en los otros paneles queda un agente, el mensaje va a ese y no se abre nada. Si el único que queda es quien lo envió, el mensaje queda como no entregable.
 
 #### Cuando tmux se reinicia
 
-Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja 30 segundos para que vuelvan sus agentes antes de abrir ninguno. Si el agente de destino se restaura en ese tiempo, el mensaje se entrega ahí.
+Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja 30 segundos para que vuelvan sus agentes antes de abrir ninguno. Si el agente de destino se restaura en ese tiempo, el mensaje se entrega ahí, salvo que hubiera [otro con el mismo nombre](#dos-agentes-con-el-mismo-nombre-cuando-tmux-se-reinicia).
 
 #### Los avisos no abren agentes
 
 Un aviso de twb, como el de que rechazaste un mensaje, no vuelve a abrir el agente que lo envió: si ya está cerrado, el aviso se descarta.
+
+### Otro agente con el mismo nombre no recibe el mensaje
+<!-- capability: agent-messaging; requirement: only-a-window-opened-later-takes-the-place-of-a-closed-one -->
+
+Si el agente de destino se cierra y en su espacio hay otro que se llama igual, ese otro nunca recibe el mensaje: ya estaba abierto a la vez, así que es otro agente. Por ejemplo, con dos «tests» en «api», si se cierra el que iba a recibirlo, twb abre un «tests» nuevo y no escribe nada en el que queda. Tampoco lo recibe un agente que ya estaba abierto y toma ese nombre después. Lo mismo vale para las respuestas, para la tarjeta de un mensaje que espera y para los avisos de twb, y también si el agente se cerró con el servidor central parado.
+
+Solo ocupa el lugar del que se cerró un agente abierto después con ese nombre, por ti o por twb para otro mensaje: el mensaje aceptado va a él y no se abre otro.
+
+### Dos agentes con el mismo nombre cuando tmux se reinicia
+<!-- capability: agent-messaging; requirement: a-shared-name-decides-nothing-after-tmux-restarts -->
+
+Si tmux se reinicia en una máquina donde el agente de destino compartía nombre con otro, twb ya no puede saber cuál era cada uno y no elige, aunque solo haya vuelto uno. Tampoco si vuelve pasados los 30 segundos de margen, antes de que aceptes el mensaje.
+
+| Caso | Qué pasa |
+|---|---|
+| Un mensaje aceptado, y ha vuelto alguno con ese nombre | Queda como no entregable, no se escribe en ninguno y el aviso a quien lo envió dice el motivo. |
+| Una respuesta, y ha vuelto alguno con ese nombre | Se rechaza (409) con la dirección de cada uno que haya, para escribirle directamente. |
+| No ha vuelto ninguno con ese nombre | twb vuelve a abrir el que se cerró. |
+
+Si el agente de destino era el único con ese nombre, el mensaje se le entrega cuando vuelve.
 
 ### El mensaje dice quién lo manda
 <!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
@@ -5065,7 +5107,7 @@ El agente que recibió un mensaje responde con `twb-agent.sh reply <número>`: l
 
 Un agente al que ha lanzado otro responde igual, con el número de su lanzamiento: su texto llega al panel desde el que lo lanzaron.
 
-Si el agente remitente se cerró, la respuesta se acepta igual: twb lo vuelve a abrir para entregarla, y la orden avisa de que ese agente no conoce la conversación anterior. Se rechaza (409) cuando el panel del remitente sigue abierto pero ya no ejecuta ningún agente, y cuando ese panel se cerró y en los otros paneles solo queda el agente que responde, que nunca recibe su propia respuesta.
+Si el agente remitente se cerró, la respuesta se acepta igual: twb lo vuelve a abrir para entregarla, y la orden avisa de que ese agente no conoce la conversación anterior. Si había abierto otro con su mismo nombre, a ese no le llega nada. Se rechaza (409) cuando el panel del remitente sigue abierto pero ya no ejecuta ningún agente, y cuando ese panel se cerró y en los otros paneles solo queda el agente que responde, que nunca recibe su propia respuesta.
 
 ### Saber en qué quedó
 <!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->
@@ -5141,7 +5183,7 @@ Si un agente sale y vuelve a arrancar en el mismo sitio, su tarjeta sigue en la 
 
 La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su máquina y su rama. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
 
-Un agente que está en una fila no tiene tarjeta propia: con «plan» en «En reposo» y «tests» trabajando, «tests» es una fila de «plan», y «Trabajando» no lleva ninguna tarjeta suya. Los que te esperan sí la tienen, y en el equipo dejan un hueco.
+Un agente que está en una fila no tiene tarjeta propia: con «plan» y «tests» en reposo, «tests» es una fila de la tarjeta de «plan», y «En reposo» no lleva ninguna tarjeta suya. Sí la tienen, y dejan un hueco en el equipo, [los que te esperan](#un-agente-que-te-espera-sale-de-su-equipo) y [los que trabajan mientras la tarjeta de su orquestador está en otra columna](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando).
 
 El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la tarjeta o en el detalle, abre el detalle de ese agente. Si la fila lleva un mensaje, pulsar el mensaje abre su [conversación](#la-conversación-de-dos-agentes).
 
@@ -5150,9 +5192,18 @@ El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la t
 
 Cuando un agente de un equipo te pregunta algo, te pide un permiso, termina un turno que no has visto, no se puede lanzar o se cierra, tiene su propia tarjeta en «Te esperan». Su fila se convierte en un hueco que guarda su sitio y dice su nombre, en qué columna está y por qué te espera. Por ejemplo, si «tests» pregunta algo, su tarjeta sale en «Te esperan» con la pregunta, y en el equipo de «plan» queda, entre «api» y «docs», un hueco que lo dice. Uno que no se pudo lanzar lleva en su tarjeta el motivo y «Reintentar».
 
-Cuando deja de esperarte, su fila vuelve a su sitio. Si el orquestador también te espera, los dos tienen tarjeta en «Te esperan», y la del orquestador enseña el hueco de su agente.
+Cuando deja de esperarte, su fila vuelve a su sitio, salvo que siga trabajando y la tarjeta de su orquestador [no esté en «Trabajando»](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando). Si el orquestador también te espera, los dos tienen tarjeta en «Te esperan», y en la del orquestador el hueco de su agente dice por qué te espera.
 
-Los agentes que abrió el que sale se quedan en el equipo, debajo de su hueco, y su tarjeta va sin ellos. Solo en «Hechas» se van con ella.
+Los agentes que abrió el que sale se quedan en el equipo, debajo de su hueco, y su tarjeta va sin ellos: si «api» pide un permiso mientras «plan» trabaja, «api-tests», que abrió «api», sigue en el equipo de «plan». Solo en «Hechas» se van con ella.
+
+### Un agente que trabaja sale de un equipo que no está en «Trabajando»
+<!-- capability: agent-families; requirement: an-agent-at-work-leaves-the-team-of-a-card-that-is-not-in-trabajando -->
+
+«Trabajando» enseña a todos los que trabajan, también cuando quien los abrió está en reposo o te espera. Si un agente de un equipo trabaja y la tarjeta que lo lleva dentro está en otra columna, tiene su propia tarjeta en «Trabajando», que dice «Del equipo de plan». Su fila se convierte en un hueco que guarda su sitio y dice que está en «Trabajando». Por ejemplo, con «plan» en reposo, «api» trabajando y «docs» en reposo, la tarjeta de «plan» dice «2 agentes: 1 trabajando, 1 en reposo», con el hueco de «api» y la fila de «docs». Con el equipo plegado también se ve el hueco.
+
+Los agentes que abrió el que sale se van con su tarjeta, como su equipo, y debajo del hueco no queda nada. Si el que trabaja es «api-tests», que abrió «api», y «api» sigue en reposo en el equipo de «plan», solo sale «api-tests»: su tarjeta dice «Del equipo de api» y su hueco queda debajo de la fila de «api».
+
+La fila vuelve al equipo cuando la tarjeta que la lleva pasa también a «Trabajando» o cuando el agente queda en reposo. Si termina un turno que no has visto, su tarjeta pasa antes por «Te esperan».
 
 ### Del hueco a la tarjeta, y al revés
 <!-- capability: agent-families; requirement: the-gap-of-an-agent-and-its-card-lead-to-each-other -->
@@ -5173,7 +5224,7 @@ Cada dispositivo recuerda qué equipos del tablero tiene plegados, también al r
 
 Las filas de los agentes de un equipo que ya están hechos no se ven de entrada: un botón dice cuántas son, como «Ver 2 hechos», y las enseña al pulsarlo. Si el orquestador también está en «Hechas», se ven todas.
 
-Uno hecho que tiene por debajo agentes que siguen en marcha se queda a la vista: si se cierra «api» mientras «api-tests» trabaja, el equipo enseña a «api» como hecho, con «api-tests» debajo.
+Uno hecho que tiene por debajo agentes que siguen en marcha se queda a la vista: si se cierra «api» mientras «plan» y «api-tests» trabajan, el equipo de «plan» enseña a «api» como hecho, con «api-tests» debajo.
 
 ### Un equipo solo lleva lo que enseña el tablero
 <!-- capability: agent-families; requirement: a-team-holds-only-the-cards-the-board-shows -->
@@ -5185,7 +5236,7 @@ Si dos agentes se nombran el uno al otro como orquestador, cada uno tiene su tar
 ### Quién ha abierto esta tarjeta
 <!-- capability: agent-families; requirement: a-card-names-the-agent-that-opened-it -->
 
-Un agente al que ha abierto otro enseña el nombre de su orquestador en su detalle y, cuando la tiene, en su tarjeta. El detalle dice «Abierto por plan». La tarjeta dice «Del equipo de plan» mientras su hueco está en el tablero, y «Abierto por plan» si no lo está. Un lector de pantalla lee esas mismas palabras con el nombre.
+Un agente al que ha abierto otro enseña el nombre de su orquestador en su detalle y, cuando la tiene, en su tarjeta. El detalle dice «Abierto por plan». La tarjeta dice «Del equipo de plan» mientras su hueco está en el tablero, y «Abierto por plan» si no lo está. Por ejemplo, con «plan» en reposo y «tests» trabajando, la tarjeta de «tests» en «Trabajando» dice «Del equipo de plan», y su detalle, «Abierto por plan». Un lector de pantalla lee esas mismas palabras con el nombre.
 
 Es siempre quien lo abrió directamente: si «plan» abrió «api» y «api» abrió «api-tests», la tarjeta de «api-tests» nombra a «api».
 
@@ -5337,7 +5388,7 @@ Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como 
 ### Un lanzamiento aceptado es una tarea del tablero
 <!-- capability: agent-launch; requirement: an-accepted-launch-is-a-task-of-the-board -->
 
-Al aceptarlo, el lanzamiento entra en el tablero «Agentes» como una tarea más. La cola la lanza con las reglas de siempre: enseguida si hay hueco, o más tarde si su máquina está en su límite o la cola está en pausa. Desde que está en la cola, sale como una fila en el [equipo del agente que la lanzó](#sus-agentes), y su detalle nombra a ese agente. Mientras espera, la fila dice que está en la cola, su puesto y el motivo; al lanzarse, pasa a decir que trabaja, sin una tarjeta propia en «Trabajando».
+Al aceptarlo, el lanzamiento entra en el tablero «Agentes» como una tarea más. La cola la lanza con las reglas de siempre: enseguida si hay hueco, o más tarde si su máquina está en su límite o la cola está en pausa. Desde que está en la cola, sale como una fila en el [equipo del agente que la lanzó](#sus-agentes), y su detalle nombra a ese agente. Mientras espera, la fila dice que está en la cola, su puesto y el motivo; al lanzarse, si el agente que la lanzó trabaja, pasa a decir que trabaja, sin una tarjeta propia en «Trabajando». Si ese agente está en reposo, la tarea [tiene su tarjeta en «Trabajando»](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando) y deja un hueco en su equipo.
 
 Mientras espera en la cola la puedes editar, lanzar o quitar: pulsa su fila y elige la acción en su detalle. Si la quitas, no se abre nada y el agente que la lanzó recibe un aviso.
 
@@ -5367,7 +5418,9 @@ El prompt de un lanzamiento sigue los [límites de un mensaje](#límites-de-un-m
 
 El prompt que recibe el agente nuevo empieza con unas líneas marcadas con `[twb]` que dicen qué agente lo ha lanzado, con su máquina, su espacio y su nombre, y cómo contestarle con `twb-agent.sh reply <número>`. Esa respuesta llega al panel que lo lanzó, con las reglas de cualquier mensaje: con el permiso de equipo, sin preguntarte. Solo puede contestar el panel que abrió ese lanzamiento; desde cualquier otro se rechaza (409).
 
-El agente nuevo se llama como el título del lanzamiento, o como su worktree si lo tiene, y conserva ese nombre.
+El agente nuevo se llama desde el principio como el título del lanzamiento, también si arranca en un worktree, y conserva ese nombre, sea Claude Code, Antigravity o Copilot CLI. Un título de más de 30 caracteres se corta y acaba en «…». Así lees en la lista qué hace cada uno, por ejemplo «Página de pagos», y no el nombre de su rama. La tarea de un issue de GitHub con worktree sí se abre con el nombre de su worktree, como «feat/42-payments-page».
+
+Si dos lanzamientos llevan el mismo título en un mismo espacio, sus dos agentes se llaman igual. Un mensaje enviado a ese nombre se rechaza (409) con la dirección de cada uno, y con ella llega al que toca.
 
 ### Los lanzamientos en «Actividad»
 <!-- capability: agent-launch; requirement: actividad-records-each-launch-of-an-agent -->
@@ -5377,7 +5430,7 @@ El agente nuevo se llama como el título del lanzamiento, o como su worktree si 
 ### Los agentes saben que deben lanzar con twb
 <!-- capability: agent-launch; requirement: agents-learn-to-open-others-through-twb -->
 
-En una máquina con token de mensajes, la frase que reciben Claude Code, Antigravity y Copilot CLI al empezar les dice también que abran otros agentes con `twb-agent.sh launch`, y no con `ssh` o `tmux`, para que puedas seguirlos. `twb-agent.sh help` explica cómo lanzar un agente, ver las máquinas y preguntar en qué quedó un lanzamiento. En una máquina sin token no se les dice nada de esto.
+En una máquina con token de mensajes, la frase que reciben Claude Code, Antigravity y Copilot CLI al empezar les dice también que abran otros agentes con `twb-agent.sh launch`, y no con `ssh` o `tmux`, para que puedas seguirlos. `twb-agent.sh help` explica cómo lanzar un agente, ver las máquinas y preguntar en qué quedó un lanzamiento. También dice para qué sirve el título: es el nombre del agente nuevo en el panel, que enseña hasta 30 caracteres. En una máquina sin token no se les dice nada de esto.
 
 ### Pedirlo con tus palabras
 <!-- capability: agent-launch; requirement: the-owner-asks-for-an-orchestrator-in-plain-words -->
@@ -5787,21 +5840,39 @@ Así, con «Fuego», un Clawd trabajando tiene el cuerpo rojo y su martillo y su
 ### Cada espacio con su paleta
 <!-- capability: agent-mascots; requirement: a-space-s-mascots-use-its-palette -->
 
-Todas las mascotas que el panel dibuja para un panel, un agente o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista del agente abierto, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero «Agentes» y los detalles al pasar el ratón. Un espacio que nunca ha elegido paleta usa la 1, y el selector de agente de «Nuevo espacio», que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
+Todas las mascotas que el panel dibuja para un panel, un agente o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista del agente abierto, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero «Agentes» y los detalles al pasar el ratón. Los espacios que se llaman igual comparten paleta, estén en la máquina que estén, así que un proyecto repartido entre varias máquinas lleva los mismos colores en todas. Un espacio cuyo nombre no tiene paleta usa la 1, y el selector de agente de un lanzamiento, que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
 
 Así, si el espacio «web» tiene la paleta 7 y el espacio «blog» nunca ha elegido una, las mascotas de «web» salen en «Limón» en todas partes y las de «blog», con los colores originales. Al cambiar la paleta de un espacio cambian a la vez sus mascotas de Clawd y de Antigravity. Con el interruptor «Mascotas de los agentes» apagado, el dispositivo sigue enseñando los emojis de estado, como si no hubiera paletas.
+
+En un equipo de agentes, cada uno lleva la paleta de su propio espacio, no la del agente que lo lanzó. Si un agente de «shop», con la paleta 7, lanza otro en «blog», con la 3, y este lanza un tercero en el «shop» de otra máquina, el tablero enseña el primero y el tercero en «Limón» y el segundo en «Océano».
 
 ### Elegir la paleta de un espacio
 <!-- capability: agent-mascots; requirement: the-space-menu-chooses-its-mascots-palette -->
 
 El menú de un espacio, y el del agente o terminal de un espacio que solo tiene uno, junto a «Renombrar espacio», ofrecen «Colores de las mascotas», con un icono de línea como el de las demás opciones. Abre un diálogo con las 20 paletas, cada una con su número, su nombre y la mascota de cada agente dibujada en ella, con la actual marcada. Las mascotas de cada paleta se ven enteras dentro de su recuadro, también en un móvil estrecho. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
 
+### Una elección para todas las máquinas
+<!-- capability: agent-mascots; requirement: a-palette-is-chosen-for-every-machine-at-once -->
+
+La paleta elegida en «Colores de las mascotas» vale para los espacios de ese nombre en todas las máquinas, sea cual sea la máquina desde cuyo menú se elija. Así, con un espacio «web» en dos máquinas, elegir la paleta 7 en el de una pone los dos en «Limón», y elegir después la 1 en el de la otra devuelve a los dos los colores originales. Cuando el panel enseña varias máquinas, el diálogo lo avisa bajo su título, como «web · en todas las máquinas»; con una sola, ahí solo pone el nombre del espacio.
+
 ### La paleta sigue al espacio
-<!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-machine-and-name -->
+<!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-its-name -->
 
-El servidor central guarda la paleta de cada espacio en sus ajustes, por máquina y nombre del espacio, de modo que un espacio que vuelve con el mismo nombre después de reiniciar la máquina recupera su paleta. Un espacio que se renombra mientras el servidor central está en marcha, desde el panel o con la tecla de tmux, se lleva su paleta, también si la máquina estaba desconectada en ese momento y el servidor central ve el nombre nuevo al reconectar.
+El servidor central guarda cada paleta en sus ajustes por el nombre del espacio, de modo que un espacio que vuelve con el mismo nombre después de reiniciar la máquina recupera la suya. Un espacio que se renombra mientras el servidor central está en marcha, desde el panel o con la tecla de tmux, se lleva su paleta, también si la máquina estaba desconectada en ese momento y el servidor central ve el nombre nuevo al reconectar.
 
-Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio conserva la suya: si «blog» pasa a llamarse «notas» y «web» pasa a «blog», o si «web» y «blog» se intercambian el nombre, cada paleta sigue con su espacio, sea cual sea el orden en que tmux los liste. Volver a la paleta 1 devuelve los colores originales y borra lo guardado para ese espacio. Una petición con una paleta fuera del 1 al 20, una máquina que el servidor central no conoce o un espacio sin nombre no cambia nada.
+Con espacios del mismo nombre en varias máquinas:
+
+- los que conservan el nombre antiguo conservan también su paleta: si «web» está en dos máquinas con la paleta 7 y el de una pasa a llamarse «tienda», los dos siguen con la 7;
+- si el nombre nuevo ya lo tiene un espacio de otra máquina con su paleta elegida, el renombrado toma esa: un «web» con la paleta 7, o sin ninguna, que pasa a llamarse «tienda» toma la 3 del «tienda» de la otra máquina, aunque esa máquina esté apagada o recién reiniciada y sin sus espacios restaurados. Si el «tienda» de la otra máquina no tenía paleta elegida, los dos quedan con la 7;
+- quitar una máquina del panel no borra las paletas de sus espacios: el «web» de otra máquina conserva la suya, aunque se eligiera desde la que se ha quitado.
+
+Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio conserva la suya: si «blog» pasa a llamarse «notas» y «web» pasa a «blog», o si «web» y «blog» se intercambian el nombre, cada paleta sigue con su espacio, sea cual sea el orden en que tmux los liste. Volver a la paleta 1 devuelve los colores originales y borra lo guardado para ese nombre. Una petición con una paleta fuera del 1 al 20 o un espacio sin nombre no cambia nada.
+
+### Las paletas elegidas antes, por máquina
+<!-- capability: agent-mascots; requirement: the-palettes-chosen-by-machine-pass-to-the-names -->
+
+Un servidor central que se actualiza desde una versión que guardaba las paletas por máquina y espacio conserva las ya elegidas, ahora para el nombre del espacio: si solo el «shop» de una máquina tenía la paleta 7, al arrancar la tienen los «shop» de todas. Si dos máquinas tenían paletas distintas para el mismo nombre, queda la de la máquina cuyas paletas cambiaron por última vez; una máquina cuyo identificador es un número entero cuenta como cambiada antes que las demás. Lo que se elija después de actualizar manda sobre lo que hubiera en la versión anterior, también al reiniciar.
 
 ## Agente de cada lanzamiento
 

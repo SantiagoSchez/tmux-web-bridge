@@ -17,15 +17,15 @@ An agent in Doing with a message that waits for the owner's decision SHALL be in
 
 #### Scenario: An agent of a team
 
-- **GIVEN** «plan» opened «api» and «tests», which work
+- **GIVEN** «plan», at work, opened «api» and «tests», which work
 - **WHEN** a message of «tests» starts to wait
 - **THEN** «tests» has a card in «Te esperan», and the team of «plan» shows its gap, which says «quiere enviar un mensaje», and counts «1 te espera, 1 trabajando»
 
 #### Scenario: An orchestrator
 
-- **GIVEN** «plan» in «Trabajando» with two agents in its team
+- **GIVEN** «plan» in «Trabajando» with «api» at work and «docs» at rest in its team
 - **WHEN** a message of «plan» starts to wait
-- **THEN** its card goes to «Te esperan» with its team inside
+- **THEN** its card goes to «Te esperan» with the row of «docs» and a gap for «api», which has a card in «Trabajando»
 
 #### Scenario: Several messages
 
@@ -289,7 +289,7 @@ A message sent as the answer to another one of the conversation SHALL say «Resp
 
 ### Requirement: A message finds the cards of its two agents
 
-Each end of a message SHALL be the card of the window it names. When no card has it, or its card is done or lost its window and tmux started again, it SHALL be the only card in use on its machine with the same space and window names, and with none the card it had. An end with no card SHALL still have its name in the message and its part in the conversation. Two agents of one window share its card, where their messages SHALL show with no envelope.
+Each end of a message SHALL be the card of the window it names. When no card has it, or its card is done or lost its window and tmux started again, it SHALL be the only card in use on its machine with the same space and window names, unless it may be another agent's, and with none the card it had. An end with no card SHALL still have its name in the message and its part in the conversation. Two agents of one window share its card, where their messages SHALL show with no envelope.
 
 #### Scenario: A sender that is gone
 
@@ -363,3 +363,25 @@ The hub SHALL send each panel the messages accepted and not delivered yet and th
 
 - **WHEN** a request with a machine's agent token asks for the messages of a card
 - **THEN** the hub refuses it
+
+### Requirement: Another agent of the same name is not an end of the message
+
+The card of a window that was open beside the one a message names, on the same tmux server, is another agent's, and SHALL never be the card of that end, whatever their names. After tmux starts again, no card SHALL be the one of that end by its names when another agent of those names was open beside it.
+
+#### Scenario: Another agent of the same name with no card for the sender
+
+- **GIVEN** two windows «tests» ran an agent each, a message of the first waits, and the first closed and its card was removed from the board
+- **WHEN** the owner looks at the board
+- **THEN** the card of the second does not show the message, which is in «Pendientes»
+
+#### Scenario: tmux started again with two agents of the same name
+
+- **GIVEN** two windows «tests» ran an agent each, the first received a message, and tmux started again and brought back one «tests»
+- **WHEN** the board has the card of the restored window
+- **THEN** that card does not show the message
+
+#### Scenario: twb could not start the agent it opened again
+
+- **GIVEN** two windows «tests» ran an agent each, the first closed, and twb opened it again for a message and could not start its agent
+- **WHEN** the owner looks at the card of the second
+- **THEN** that card does not show the message

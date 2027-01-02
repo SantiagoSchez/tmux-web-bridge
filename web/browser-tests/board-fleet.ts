@@ -23,8 +23,8 @@ export type Name = keyof typeof AGENTS;
 /** What an agent does: its pane's state; `done` for a card in «Hechas» whose window is a shell now; `queued` for one not launched yet. */
 export type Does = PaneState | 'done' | 'queued';
 
-/** The agents of the usual board: an orchestrator at rest, two it opened at work and one that one of those opened. */
-const USUAL: Partial<Record<Name, Does>> = { plan: 'idle', tests: 'busy', endpoints: 'busy', review: 'busy' };
+/** The agents of the usual board: an orchestrator at work, two it opened and one that one of those opened, all at work. */
+const USUAL: Partial<Record<Name, Does>> = { plan: 'busy', tests: 'busy', endpoints: 'busy', review: 'busy' };
 
 /** How long each agent has been as it is. */
 const FOR_MS = 4 * 60_000;
@@ -85,6 +85,14 @@ export function beside(fleet: Fleet & { tasks: BoardTask[] }, name: Name, agent:
   const window = host.sessions.flatMap((s) => s.windows).find((w) => w.id === t.window!.window)!;
   const index = window.panes.length;
   window.panes.push({ ...window.panes[0]!, id: `%9${index}`, index, active: false, command: agent, agent, state, changes: undefined });
+  return fleet;
+}
+
+/** `fleet` with the turn of `name` finished and not seen, which takes it to «Te esperan». */
+export function finished(fleet: Fleet & { tasks: BoardTask[] }, name: Name): typeof fleet {
+  const t = fleet.tasks.find((x) => x.id === name)!;
+  const host = fleet.hosts.find((h) => h.id === t.host)!;
+  host.sessions.flatMap((s) => s.windows).find((w) => w.id === t.window!.window)!.panes[0]!.state = 'done';
   return fleet;
 }
 

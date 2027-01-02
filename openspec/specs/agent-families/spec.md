@@ -55,13 +55,13 @@ The card of an agent that opened others SHALL hold them as its team: a row per a
 
 #### Scenario: Agents on two machines
 
-- **GIVEN** «plan» opened five agents on `linux-box` and `mac`: three work, one asks for permission and one finished
+- **GIVEN** «plan», at work, opened five agents on `linux-box` and `mac`: three work, one asks for permission and one finished
 - **WHEN** the owner looks at the card of «plan»
 - **THEN** it shows «5 agentes: 1 te espera, 1 ha terminado, 3 trabajando», a row for each one that works and a gap for each of the other two
 
 #### Scenario: An agent opened by one of its agents
 
-- **GIVEN** «plan» opened «api», and «api» opened «api-tests»
+- **GIVEN** «plan», at work, opened «api», and «api» opened «api-tests»
 - **WHEN** the owner looks at the card of «plan»
 - **THEN** it counts two agents, with the row of «api-tests» under the one of «api»
 
@@ -73,13 +73,13 @@ The card of an agent that opened others SHALL hold them as its team: a row per a
 
 #### Scenario: An orchestrator at rest
 
-- **GIVEN** «plan» in «En reposo» opened «tests», which works
+- **GIVEN** «plan» in «En reposo» opened «tests», at rest too
 - **WHEN** the owner looks at the board
-- **THEN** the card of «plan» in «En reposo» has the row of «tests», at work, and «Trabajando» has no card for it
+- **THEN** the card of «plan» in «En reposo» has the row of «tests», at rest, and «En reposo» has no card for it
 
 #### Scenario: A row on the card
 
-- **GIVEN** the team of «plan» on its card
+- **GIVEN** the row of «tests» in the team of «plan», on its card
 - **WHEN** the owner presses the row of «tests»
 - **THEN** the detail of «tests» opens, not the one of «plan»
 
@@ -102,8 +102,8 @@ The detail of an agent that another one opened, and its card while it has one, S
 #### Scenario: A child that works
 
 - **GIVEN** «plan», in «En reposo», opened «tests», which works
-- **WHEN** the owner opens the detail of «tests» from its row
-- **THEN** it says «Abierto por plan»
+- **WHEN** the owner looks at the board and opens the detail of «tests»
+- **THEN** its card in «Trabajando» says «Del equipo de plan», and its detail says «Abierto por plan»
 
 #### Scenario: A child that asks
 
@@ -184,13 +184,13 @@ While the machine of an agent does not answer, its row SHALL be dimmed and say �
 
 #### Scenario: A machine that sleeps
 
-- **GIVEN** «plan» opened «tests» on `mac` and «api» on `linux-box`, both working
+- **GIVEN** «plan», at work, opened «tests» on `mac` and «api» on `linux-box`, both working
 - **WHEN** `mac` stops answering
 - **THEN** the card of «plan» shows «2 agentes: 1 trabajando, 1 sin conexión», with the row of «tests» dimmed and saying «sin conexión»
 
 #### Scenario: A folded team
 
-- **GIVEN** the team of «plan», on `linux-box`, folded, with «review» at work on `mac`
+- **GIVEN** the team of «plan», at work on `linux-box`, folded, with «review» at work on `mac`
 - **WHEN** `linux-box` stops answering
 - **THEN** the card of «plan» is dimmed, and the mascot of «review» is not
 
@@ -366,7 +366,7 @@ An agent of a team whose column is «Te esperan» SHALL have a card of its own t
 
 #### Scenario: It asks
 
-- **GIVEN** «plan» opened «api», «tests» and «docs», which work
+- **GIVEN** «plan», at work, opened «api», «tests» and «docs», which work
 - **WHEN** «tests» asks a question
 - **THEN** «tests» has a card in «Te esperan» with the question
 - **AND** the team of «plan» shows, between «api» and «docs», a gap that says that «tests» is in «Te esperan» and asks
@@ -380,7 +380,7 @@ An agent of a team whose column is «Te esperan» SHALL have a card of its own t
 
 #### Scenario: One that opened others
 
-- **GIVEN** «plan» opened «api», and «api» opened «api-tests», which works
+- **GIVEN** «plan», at work, opened «api», and «api» opened «api-tests», which works
 - **WHEN** «api» asks for a permission
 - **THEN** the card of «api» is in «Te esperan» without a team
 - **AND** «api-tests» stays in the team of «plan», under the gap of «api»
@@ -393,9 +393,9 @@ An agent of a team whose column is «Te esperan» SHALL have a card of its own t
 
 #### Scenario: The orchestrator waits too
 
-- **GIVEN** «plan» in «Te esperan» with its turn finished, and «tests» at work in its team
+- **GIVEN** «plan» in «Te esperan» with its turn finished, and «tests», which it opened, with a card in «Trabajando»
 - **WHEN** «tests» asks a question
-- **THEN** both have a card in «Te esperan», and the one of «plan» shows the gap of «tests»
+- **THEN** both have a card in «Te esperan», and the gap of «tests» in the one of «plan» says that it asks
 
 ### Requirement: The gap of an agent and its card lead to each other
 
@@ -442,13 +442,13 @@ The rows of the agents of a team that are done SHALL be behind a button that say
 
 #### Scenario: Two are done
 
-- **GIVEN** a team with three agents at work and two done
+- **GIVEN** the team of an orchestrator at work, with three agents at work and two done
 - **WHEN** the owner looks at it
 - **THEN** it shows three rows and «Ver 2 hechos», which shows the other two when pressed
 
 #### Scenario: A done one with agents at work
 
-- **GIVEN** «plan» opened «api», and «api» opened «api-tests», which works
+- **GIVEN** «plan», at work, opened «api», and «api» opened «api-tests», which works
 - **WHEN** the window of «api» closes
 - **THEN** the team of «plan» shows «api», as done, with «api-tests» under it
 
@@ -462,3 +462,58 @@ An agent SHALL be a row of its team only while the card of its orchestrator is o
 - **WHEN** the owner chooses «acme/shop»
 - **THEN** «api» has a card in «Trabajando» that says «Abierto por plan»
 - **AND** pressing that name leaves the team of «plan» alone on the board
+
+### Requirement: An agent at work leaves the team of a card that is not in «Trabajando»
+
+An agent of a team whose column is «Trabajando» SHALL have a card of its own there while the card that would hold it is in another column. In its team its row SHALL become a gap that keeps its place and says that it is in «Trabajando». The agents it opened SHALL go with its card, as its team. Its row SHALL come back once the card that holds it is in «Trabajando» too, or once the agent is at rest.
+
+#### Scenario: The orchestrator rests
+
+- **GIVEN** «plan» in «En reposo» opened «api», which works, and «docs», at rest
+- **WHEN** the owner looks at the board
+- **THEN** «api» has a card in «Trabajando» that says «Del equipo de plan»
+- **AND** the card of «plan» counts «2 agentes: 1 trabajando, 1 en reposo», with a gap that says that «api» is in «Trabajando» and the row of «docs»
+
+#### Scenario: The orchestrator waits for the owner
+
+- **GIVEN** «plan» in «Trabajando» with «api» and «tests» at work in its team
+- **WHEN** «plan» finishes its turn and nobody has seen it
+- **THEN** the card of «plan» is in «Te esperan» with two gaps, and «api» and «tests» have a card each in «Trabajando»
+
+#### Scenario: The orchestrator goes back to work
+
+- **GIVEN** «plan» in «En reposo», and «api», which it opened, with a card in «Trabajando»
+- **WHEN** «plan» starts to work
+- **THEN** the card of «plan» is in «Trabajando» with the row of «api», which has no card any more
+
+#### Scenario: One that opened others
+
+- **GIVEN** «plan» in «En reposo» opened «api», which works, and «api» opened «api-tests», which works, and «api-docs», at rest
+- **WHEN** the owner looks at the board
+- **THEN** the card of «api» in «Trabajando» holds the rows of «api-tests» and «api-docs»
+- **AND** the card of «plan» has the gap of «api» with nothing under it
+
+#### Scenario: Under an agent at rest
+
+- **GIVEN** «plan» in «En reposo» opened «api», at rest, and «api» opened «api-tests», which works
+- **WHEN** the owner looks at the board
+- **THEN** «api-tests» has a card in «Trabajando» that says «Del equipo de api»
+- **AND** the card of «plan» shows the row of «api» with the gap of «api-tests» under it
+
+#### Scenario: Under an agent that asks
+
+- **GIVEN** «plan» in «En reposo» opened «api», which asks for a permission, and «api» opened «api-tests», which works
+- **WHEN** the owner looks at the board
+- **THEN** «api» has a card in «Te esperan» and «api-tests» one in «Trabajando», each with its gap in the card of «plan»
+
+#### Scenario: It stops
+
+- **GIVEN** «plan» in «En reposo», and «api», which it opened, with a card in «Trabajando»
+- **WHEN** «api» finishes its turn and the owner sees it
+- **THEN** its card goes to «Te esperan», and then its row is back in the team of «plan», at rest
+
+#### Scenario: Folded
+
+- **GIVEN** «plan» in «En reposo» with its team folded, and «api», which it opened, at work
+- **WHEN** the owner looks at the board
+- **THEN** «api» has its card in «Trabajando», and the folded team shows its gap

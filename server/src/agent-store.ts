@@ -78,12 +78,16 @@ export class AgentMessageStore extends EventEmitter {
     return added;
   }
 
-  /** Replaces the message of the same id. */
-  update(m: AgentMessage): void {
-    const i = this.messages.findIndex((x) => x.id === m.id);
-    if (i < 0) return;
-    this.messages[i] = m;
-    this.changed();
+  /** Replaces the messages of the same ids, in one write. */
+  update(...messages: AgentMessage[]): void {
+    let found = false;
+    for (const m of messages) {
+      const i = this.messages.findIndex((x) => x.id === m.id);
+      if (i < 0) continue;
+      this.messages[i] = m;
+      found = true;
+    }
+    if (found) this.changed();
   }
 
   private changed(): void {
@@ -145,12 +149,16 @@ export class AgentLaunchStore extends EventEmitter {
     return added;
   }
 
-  /** Replaces the launch of the same id. */
-  update(launch: AgentLaunch): void {
-    const i = this.launches.findIndex((x) => x.id === launch.id);
-    if (i < 0) return;
-    this.launches[i] = launch;
-    this.changed();
+  /** Replaces the launches of the same ids, in one write. */
+  update(...launches: AgentLaunch[]): void {
+    let found = false;
+    for (const launch of launches) {
+      const i = this.launches.findIndex((x) => x.id === launch.id);
+      if (i < 0) continue;
+      this.launches[i] = launch;
+      found = true;
+    }
+    if (found) this.changed();
   }
 
   private changed(): void {
