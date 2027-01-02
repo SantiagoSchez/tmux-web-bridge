@@ -4,7 +4,7 @@
 
 ### Requirement: An answer a machine leaves unfinished takes nothing away
 
-When a loaded machine leaves its list of windows unfinished, the hub SHALL keep what that machine had in its last whole list, and SHALL neither take a window out of the panel nor end a task because that list lacks it. After a minute in which no list comes whole, the hub SHALL treat the machine as one that does not answer, and the panel SHALL say why, until a whole list comes.
+When a loaded machine leaves its list of windows unfinished, the hub SHALL keep what that machine had in its last whole list, and SHALL neither take a window out of the panel nor end a task because that list lacks it. After a minute in which no list comes whole, the hub SHALL treat the machine as one that does not answer, and the panel SHALL give the reason where it gives that of any other failure, until a whole list comes.
 
 #### Scenario: A list cut short with a task at work
 
@@ -22,7 +22,7 @@ When a loaded machine leaves its list of windows unfinished, the hub SHALL keep 
 
 - **GIVEN** «linux-box» has left every list unfinished for more than a minute
 - **WHEN** the owner looks at the panel
-- **THEN** «linux-box» shows as not connected, its row says that it takes too long to answer, and its tasks stay where they were
+- **THEN** «linux-box» shows as not connected, the reason given with it is that it takes too long to answer, and no task ends
 
 #### Scenario: The lists come whole again
 

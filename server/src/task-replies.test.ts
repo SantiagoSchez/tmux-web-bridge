@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -129,9 +130,9 @@ const resizes = (name: Name) => {
 };
 const size = (name: Name) => tmux('display-message', '-p', '-t', paneIds[name], '#{window_width}x#{window_height}').trim();
 
-async function until(what: () => boolean, message: string): Promise<void> {
+async function until(what: () => boolean | Promise<boolean>, message: string): Promise<void> {
   for (let i = 0; i < 100; i++) {
-    if (what()) return;
+    if (await what()) return;
     await new Promise((r) => setTimeout(r, 50));
   }
   assert.fail(message);
@@ -187,9 +188,15 @@ before(async () => {
   writeFileSync(calls, '');
   // One poll, at the start: what the hub captures afterwards is the routes' own.
   hub = await startHub({ tasks: { limits: {}, paused: true } }, { tmux: wrapper, tasks, pollIntervalMs: 600_000 });
-  await until(() => hubCalls().some((line) => line.includes('list-panes')), 'the hub never polled');
-  await new Promise((r) => setTimeout(r, 500));
-  for (const task of (await request('/api/tasks')).body as BoardTask[]) if (task.origin.kind === 'session') sessions[task.window!.space] = task.id;
+  // Until the hub has its reading, which gives those windows their sessions' tasks: the routes answer
+  // from the last one. A poll may come late or cut short, so each look asks for another: a turn
+  // marked as seen makes one, and changes nothing where no turn has finished.
+  await until(async () => {
+    await request('/api/tasks/idle/seen', {});
+    for (const task of (await request('/api/tasks')).body as BoardTask[]) if (task.origin.kind === 'session') sessions[task.window!.space] = task.id;
+    return ['own', 'restarted', 'both', 'mixed'].every((name) => sessions[name]);
+  }, 'the hub never read its machine');
+  writeFileSync(calls, '');
 });
 
 after(async () => {
@@ -222,6 +229,29 @@ const press = (name: Name, key: string) => tmux('send-keys', '-t', paneIds[name]
 const toSession = (to: 'answer' | 'message', name: string, pane: string, body: object) => request(`/api/tasks/${sessions[name]}/${to}`, { pane, ...body });
 const read = async () => (await request('/api/tasks/questions')).body as TaskQuestionsResponse;
 const questions = async () => (await read()).questions;
+/**
+ * The questions as two devices that ask together get them. Both requests go in one write, so the hub
+ * has them at once however loaded the machine is: two fetches can land further apart than a reading is kept.
+ */
+async function together(): Promise<[TaskQuestionsResponse, TaskQuestionsResponse]> {
+  const { hostname, port, host } = new URL(hub.url);
+  const ask = (connection: string) => `GET /api/tasks/questions HTTP/1.1\r\nHost: ${host}\r\nOrigin: ${hub.url}\r\nConnection: ${connection}\r\n\r\n`;
+  const socket = connect(Number(port), hostname);
+  socket.write(ask('keep-alive') + ask('close'));
+  const chunks: Buffer[] = [];
+  for await (const chunk of socket) chunks.push(chunk as Buffer);
+  let rest = Buffer.concat(chunks);
+  const next = () => {
+    const start = rest.indexOf('\r\n\r\n') + 4;
+    const head = rest.subarray(0, start).toString();
+    assert.match(head, /^HTTP\/1\.1 200 /);
+    const end = start + Number(/content-length: (\d+)/i.exec(head)![1]);
+    const body = rest.subarray(start, end).toString();
+    rest = rest.subarray(end);
+    return JSON.parse(body) as TaskQuestionsResponse;
+  };
+  return [next(), next()];
+}
 /** The panes (paneKey) whose mark asks nothing any more, as the board's tasks say. */
 const unasked = async () => ((await request('/api/tasks')).body as BoardTask[]).flatMap((t) => (t.unasked ?? []).map((pane) => paneKey(t.id, pane)));
 /** The question the card of a task shows. */
@@ -233,7 +263,7 @@ async function question(name: Name): Promise<TaskQuestion> {
 
 test('the questions of the tasks that wait are read, one capture for the devices that ask together, and no other pane', { skip }, async () => {
   writeFileSync(calls, '');
-  const [first, second] = await Promise.all([questions(), questions()]);
+  const [first, second] = (await together()).map((r) => r.questions) as [TaskQuestionsResponse['questions'], TaskQuestionsResponse['questions']];
   // `own`, `both` and `mixed` have no task and `restarted` one of another server: their windows have a
   // session, whose every agent that waits is read. A launched task's window is read in its own pane only.
   const tasks: Name[] = ['changed', 'free', 'halfway', 'low', 'option', 'paged', 'scrolled', 'several', 'slow', 'taken', 'two', 'wordy'];
@@ -367,14 +397,11 @@ test('an option, a free answer and several answers with a text reach the agent',
 });
 
 test('a question too tall for its pane is read whole and answered, and its window has its size again', { skip }, async () => {
-  writeFileSync(calls, '');
   const asked = await question('low');
   assert.deepEqual(asked.options.map((o) => o.label), ['PostgreSQL', 'SQLite']);
   assert.equal(size('low'), '100x15');
-  // Read again while its screen is the same: as it is.
-  await new Promise((r) => setTimeout(r, 1600));
-  await question('low');
-  assert.ok(resizes('low').length <= 2, `resized ${resizes('low')}`);
+  // That it is not made tall again while its screen is the same is tested in answers.test.ts, on a
+  // clock of its own: here a look that comes late takes the reading anew, as one nobody watched.
 
   assert.deepEqual(await answer('low', { fingerprint: asked.fingerprint, options: ['2'] }), { status: 200, body: { ok: true } });
   await until(() => given('low').length > 0, 'the option never arrived');
@@ -549,10 +576,13 @@ test('after a refused permission the pane, still marked, takes a text, and its t
   assert.equal(questions[key('refused')], null);
   // Which panes ask nothing travels with the tasks alone.
   assert.deepEqual(Object.keys(await read()), ['questions']);
-  // Past the time a reading is kept: the two devices that ask now share one.
-  await new Promise((r) => setTimeout(r, 1600));
-  writeFileSync(calls, '');
-  await Promise.all([read(), read()]);
+  // Past the time a reading is kept: the two devices that ask now share one. Until a read says it of the
+  // pane: one that comes too long after the last takes it for one nobody watches, and starts over.
+  await until(async () => {
+    await new Promise((r) => setTimeout(r, 1600));
+    writeFileSync(calls, '');
+    return (await together()).every((found) => key('refused') in found.questions);
+  }, 'the pane was never read again as asking nothing');
   // The capture of the question and the two looks that tell nothing is asked, besides the two of
   // each time its window is made tall to try the reading again: that may fall here or not.
   assert.equal(captures('refused') - resizes('refused').length, 3);

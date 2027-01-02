@@ -10,7 +10,11 @@ Each failure was reproduced before any change, or its cause confirmed by forcing
 | `gemini-accounts.test.ts` (#237) | 0 of 20 runs pass with load | a reading older than the switch's write; fixed 200 ms waits in the tests | product and tests |
 | `files.test.ts` (#261) | 12 of 12 pass with load: not reproduced | the log of a fake tool is read between its creation and its writing, which the issue's empty input shows | test |
 | `task-replies.test.ts`, texts to the task `idle` | 2 tests fail in 1 run of the whole suite with the machine loaded; not seen again in the file alone | past 100 ms on a line, tmux 3.8 stops expanding its format; the hub dropped the line (22 of 36,600 in a probe with load) and took its window as closed | product |
-| `task-replies.test.ts`, tests 1, 2, 13 and 14 | fail with load | the test starts 500 ms after the hub's first `list-panes`, not once the hub has its reading | test |
+| `task-replies.test.ts`, tests 2, 13 and 14 | fail with load | the test starts 500 ms after the hub's first `list-panes`, not once the hub has its reading | test |
+| `task-replies.test.ts`, tests 1 and 23 | 5 captures of a pane instead of 3, with load | a reading still running was shared only for its first 1.5 s, so the second device read every pane again; and the two requests of the test could arrive far apart | product and test |
+| `task-replies.test.ts`, test 9 | the window made tall once more, with load | the test takes the tries the hub makes on a loaded machine for a window made tall at every reading | test |
+| `host-refresh.test.ts`, reads asked for soon | 4 of 10 fail with load, 2 of 5 without | waits of 50 and 100 ms against a pause of 150 ms | test |
+| `test-window-title.sh`, lock of a dead process | the state is not recorded, with load | the lock is broken only every 100 attempts, which take longer than the 10 s the wait lasts | product |
 | `board-messages.spec.ts`, text sent to a finished turn (#281) | 169 of 169 pass; fails in Chromium and WebKit with effects delayed 500 ms | the detail takes the focus after the paint | product |
 | `vocabulary.spec.ts`, menus and search (WebKit) | 40 of 40 pass; fails in 3 of 4 with effects delayed 500 ms | the sheet listens to Escape after the paint | product |
 | `board-messages.spec.ts`, rows of a message (Firefox) | 140 of 140 pass; a probe read a detached button in 1 of 12 | the card moves to another column about a second later and is mounted again | test |
@@ -89,11 +93,21 @@ Fakes of `claude` and `agy` are first in the `PATH` of every pane from the start
 
 ### D9. A list of panes that tmux left unfinished is not applied
 
-tmux 3.8 stops expanding the format of a line once it has spent 100 ms on it (`FORMAT_TIME_LIMIT`), so the line comes out up to some field, or empty, and the command still ends well. `parse` dropped it, its window disappeared with the same server pid, and the board took a task at work as done. `poll` now looks for such a line before it parses: a line that starts as a row does, or is empty, with fewer fields than asked for, and that is not one broken by a line break inside a field. That reading changes nothing, and the permission notices it carried go to the next one.
+tmux 3.8 stops expanding the format of a line once it has spent 100 ms on it (`FORMAT_TIME_LIMIT`), so the line comes out up to some field, or empty, and the command still ends well. `parse` dropped it, its window disappeared with the same server pid, and the board took a task at work as done. `poll` now looks for such a line before it parses: a row with fewer fields than asked for, or an empty one. A folder can have line breaks in its name, so a row is not a line: it ends at the server's pid, the last field, and the next one starts after it with a session id. Over SSH, what the machine's shell prints before the list is not a row and is left out. That reading changes nothing, and the permission notices it carried go to the next one.
 
 Readings cut for longer than the minute the hub gives a machine that stops answering (`OFFLINE_GRACE_MS`) count as a failed poll, with the reason as its error. Without that limit, a machine that always cut them would show its last tree for ever with no sign of it.
 
 **Alternatives.** Taking only the whole lines and keeping the previous state of the missing ones would mix two moments of the machine. Asking for fewer fields would make the cut rarer without ending it.
+
+### D10. A reading of a question that is still running is shared however long it takes
+
+`QuestionReader` shared a reading for 1.5 s from its start. On a loaded machine the capture alone takes longer, so a second device that asked meanwhile started another, with more load for the same answer. A reading still running is now shared whatever its age; one that has ended is kept for 1.5 s from its start, as before. `TmuxExec` ends a command at 10 seconds, so none is shared for ever, and an answer sent to the agent still drops the reading of its pane.
+
+### D11. The kit breaks a dead process's lock by attempts or at half of its wait
+
+`lock` broke the lock of a dead process every 100 attempts, about 2 s, and gave up at 10 s. On a loaded machine 100 attempts take longer than 10 s, so nobody ever broke it: every hook of the server waited 10 s and lost its state. It is now also broken once the wait has lasted 5 s. The attempts stay, as they stretch with the load like the work of a live process that holds the lock.
+
+**Alternatives.** A limit of 2 s by the clock alone would break, on a loaded machine, the lock of a process that is still working. Writing the pid in the lock would tell for certain, but the lock would no longer be one atomic `mkdir`, and the kits of two versions share it.
 
 ## Risks / Trade-offs
 

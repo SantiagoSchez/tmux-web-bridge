@@ -50,18 +50,22 @@
 
 ## 6. Host kit: the scripts that test the spaces
 
-- [x] 6.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 6.2 to 6.5 and `design.md` (D8)
+- [x] 6.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 6.2 to 6.6 and `design.md` (D8 and D11)
 - [ ] 6.2 Force the folder that vanishes while `find` walks and see the script stop; then count the marks without depending on it, in `test-spaces.sh` and `test-window-title.sh`, and see the checks of «nothing ran» fail with a mark left on purpose
 - [ ] 6.3 Put fakes of `claude` and `agy` first in the `PATH` of every pane of `test-spaces.sh`, and verify no real agent starts
 - [ ] 6.4 Replace each fixed wait that stands for a condition by the wait for it, and verify the script passes with load
 - [ ] 6.5 In `test-window-title.sh`, check that the hook returns before the hub answers with a fake hub that holds its answer until the hook is back, count the watchers of a pane without the subshells of each one, and give the input of a hook that may leave without reading it in a way that cannot end in SIGPIPE, in every script of the kit's tests with that pattern; see each check fail with its behaviour broken
-- [ ] 6.6 Commit the group with `/ka:commit` once its test files pass
+- [ ] 6.6 Test first, in `test-window-title.sh` with the slow `mkdir` of the lock's spy, that the lock of a dead process is taken before the wait ends; then write D11
+- [ ] 6.7 Commit the group with `/ka:commit` once its test files pass
 
 ## 7. Repeat every test, with and without load
 
 - [ ] 7.1 Run each test of the table of `design.md` many times, without load and with the load that made it fail, and write the counts under this task
 - [ ] 7.2 Run the whole suites of `server`, `web` and `host-kit` with load, and fix in this change any other flaky test that shows up, with its cause in `design.md`
-- [ ] 7.3 Delegate to `ka-developer`, layer `server`, D9 and the spec delta of `space-list`: test first, in `host-refresh.test.ts`, `host-permission.test.ts` and `host-offline.test.ts`, that a list cut short changes nothing, keeps the permission notices, and counts as a failed poll after a minute; then write D9. In `task-replies.test.ts`, start once the hub has its reading, and make the tests that count readings of a pane hold whatever the machine takes
+- [x] 7.3 Delegate to `ka-developer`, layer `server`, D9 and the spec delta of `space-list`: test first, in `host-refresh.test.ts`, `host-permission.test.ts` and `host-offline.test.ts`, that a list cut short changes nothing, keeps the permission notices, and counts as a failed poll after a minute; then write D9. In `task-replies.test.ts`, start once the hub has its reading, and make the tests that count readings of a pane hold whatever the machine takes; share a reading of a question while it runs, test first in `answers.test.ts` (D10). In `host-refresh.test.ts`, move the clock in the test of the reads asked for soon
+  - Seen failing: a cut line («up to some field», «empty», the first and the last one) ended the window; `['ok', undefined]` instead of the error after a minute; two line breaks in a folder's name, and the shell's text before the list, stopped the readings; `task-replies` read 5 and 4 times instead of 3; a running question was read twice
+  - `host-offline`, `host-refresh` and `host-permission`: 5/5 with load and 3/3 without, before the shell's text was left out. `task-replies`: 5/5 without load. With `answers` and `host`, 266 pass on the final code
+  - Left as it was: a machine whose shell prints only empty lines reads as one that cuts its lists, since nothing tells them apart
 - [ ] 7.4 Commit what 7.2 and 7.3 change with `/ka:commit` once its test files pass
 
 ## 8. Run tests, typecheck and lint

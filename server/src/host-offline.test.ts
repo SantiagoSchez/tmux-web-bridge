@@ -25,6 +25,8 @@ const realTmux = findTmux();
 // In /tmp and not in $TMPDIR: a tmux socket path holds about 100 characters.
 const dir = realTmux ? realpathSync(mkdtempSync('/tmp/twb-offline-')) : '';
 const down = join(dir, 'down');
+/** While it exists, `list-panes` answers an empty line, as tmux does for one it had no time to write. */
+const cut = join(dir, 'cut');
 let machine: HostConfig;
 let exec: TmuxExec;
 
@@ -36,7 +38,7 @@ before(async () => {
   const wrapper = join(dir, 'tmux');
   writeFileSync(
     wrapper,
-    `#!/bin/sh\nif [ -e ${down} ]; then echo "ssh: connect to host bot-box port 22: No route to host" >&2; exit 255; fi\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir}\nexec ${realTmux} -f /dev/null "$@"\n`,
+    `#!/bin/sh\nif [ -e ${down} ]; then echo "ssh: connect to host bot-box port 22: No route to host" >&2; exit 255; fi\nif [ -e ${cut} ]; then case " $* " in *" list-panes "*) echo; exit 0 ;; esac; fi\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir}\nexec ${realTmux} -f /dev/null "$@"\n`,
     { mode: 0o755 },
   );
   machine = { id: 'bot-box', name: 'bot-box', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] };
@@ -50,6 +52,7 @@ before(async () => {
 afterEach(() => {
   mock.timers.reset();
   rmSync(down, { force: true });
+  rmSync(cut, { force: true });
 });
 
 after(async () => {
@@ -155,6 +158,49 @@ test('the readings count again from the first poll that reaches the machine', { 
 
   assert.equal(host.snapshot.status, 'ok');
   assert.deepEqual(accounts(host), ['s1@example.com']);
+});
+
+test('a machine that cuts every list short for more than a minute does not answer, saying why, until a whole one comes', { skip: !realTmux && 'no tmux here' }, async () => {
+  const host = monitor();
+  await host.refresh();
+  mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  writeFileSync(cut, '');
+  await host.refresh();
+  mock.timers.tick(59_000);
+  await host.refresh();
+  assert.deepEqual([host.snapshot.status, accounts(host)], ['ok', ['s1@example.com']]);
+
+  mock.timers.tick(2_000);
+  await host.refresh();
+  assert.deepEqual([host.snapshot.status, host.snapshot.error, host.snapshot.offlineSince], ['error', 'Tarda demasiado en responder: tmux deja a medias la lista de ventanas', Date.now()]);
+  // A failed poll like any other: what it had is held for a minute more.
+  assert.deepEqual(accounts(host), ['s1@example.com']);
+  mock.timers.tick(61_000);
+  await host.refresh();
+  assert.deepEqual(accounts(host), []);
+
+  rmSync(cut);
+  await host.refresh();
+  assert.deepEqual([host.snapshot.status, accounts(host)], ['ok', ['s1@example.com']]);
+  assert.equal('offlineSince' in host.snapshot, false);
+});
+
+test('the minute of lists cut short starts over at every whole one', { skip: !realTmux && 'no tmux here' }, async () => {
+  const host = monitor();
+  await host.refresh();
+  mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  writeFileSync(cut, '');
+  await host.refresh();
+  mock.timers.tick(50_000);
+  rmSync(cut);
+  await host.refresh();
+
+  writeFileSync(cut, '');
+  await host.refresh();
+  mock.timers.tick(50_000);
+  await host.refresh();
+
+  assert.equal(host.snapshot.status, 'ok');
 });
 
 test('a machine with no tmux server running is reachable, with no reading', { skip: !realTmux && 'no tmux here' }, async () => {

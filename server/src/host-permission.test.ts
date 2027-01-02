@@ -302,7 +302,7 @@ before(async () => {
   // A server of its own: never the developer's (TMUX unset, its own TMUX_TMPDIR and socket), and
   // never their ~/.tmux.conf.
   const wrapper = join(dir, 'tmux');
-  writeFileSync(wrapper, `#!/bin/sh\n[ -e ${join(dir, 'down')} ] && { echo 'ssh: connect to host dev-box: timed out' >&2; exit 255; }\n[ -e ${join(dir, 'blind')} ] && case " $* " in *" capture-pane "*) exit 1 ;; esac\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir} HOME=${dir} SHELL=/bin/sh LANG=C.UTF-8\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
+  writeFileSync(wrapper, `#!/bin/sh\n[ -e ${join(dir, 'down')} ] && { echo 'ssh: connect to host dev-box: timed out' >&2; exit 255; }\n[ -e ${join(dir, 'cut')} ] && case " $* " in *" list-panes "*) echo; exit 0 ;; esac\n[ -e ${join(dir, 'blind')} ] && case " $* " in *" capture-pane "*) exit 1 ;; esac\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir} HOME=${dir} SHELL=/bin/sh LANG=C.UTF-8\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
   writeFileSync(join(dir, 'menu'), MENU);
   writeFileSync(join(dir, 'after'), NO_MENU);
   machine = { id: 'dev-box', name: 'dev-box', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] };
@@ -429,6 +429,18 @@ test('a reading that fails keeps the request for the next one', { skip }, async 
   await host.refresh();
   assert.equal(host.snapshot.status, 'error');
   rmSync(join(dir, 'down'));
+  await host.refresh();
+
+  assert.deepEqual(seen(host), ASKING);
+});
+
+test('a reading tmux cut short keeps the request for the next one', { skip }, async () => {
+  const { host } = await sawItWorking();
+  host.permissionAsked(paneId(host));
+
+  writeFileSync(join(dir, 'cut'), '');
+  await host.refresh();
+  rmSync(join(dir, 'cut'));
   await host.refresh();
 
   assert.deepEqual(seen(host), ASKING);

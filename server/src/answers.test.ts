@@ -493,6 +493,21 @@ test('the screen of a pane is read once for the devices that ask at once, and ag
   assert.equal(reads, 3);
 });
 
+test('a reading still running is shared with whoever asks meanwhile, however long it has taken', async () => {
+  let reads = 0;
+  let now = 0;
+  let answer = () => {};
+  const slow = new Promise<void>((resolve) => (answer = resolve));
+  const exec = { run: async (args: string[]) => (args.includes('capture-pane') && reads++, await slow, withWritten(args, CLAUDE_ONE)) } as unknown as TmuxExec;
+  const reader = new QuestionReader(new TallWindows(), () => now);
+  const first = reader.read('mac', exec, CLAUDE);
+  now = 5000;
+  const second = reader.read('mac', exec, CLAUDE);
+  answer();
+  assert.deepEqual(await second, await first);
+  assert.equal(reads, 1);
+});
+
 /** A reader, the clock it looks at and the screen of the pane it reads, which the test changes. */
 function reading(screen: string) {
   const pane = { screen, reads: 0, now: 0 };
@@ -722,7 +737,10 @@ test('a question too tall for its pane is read whole, its window made tall once 
   const { pane, reader, at } = lowReading(CUT, WHOLE);
   assert.equal((await at(0))?.options.length, 4);
   assert.deepEqual([pane.resizes, pane.rows], [['200', '15'], 15]);
+  // Its window drawn again: a look at one still settling gives the kept reading whatever it shows.
+  await settled();
   assert.equal((await at(2000))?.options.length, 4);
+  await settled();
   assert.equal((await at(4000))?.options.length, 4);
   assert.deepEqual(pane.resizes, ['200', '15']);
   // Another question in the same mark, then the pane marked again, then an answer typed.

@@ -235,6 +235,36 @@ export const AGENT_KIT = '1.48.0';
  */
 export const QUOTA_KIT = '1.51.0';
 
+/** Why a machine that has cut its lists short for OFFLINE_GRACE_MS does not answer (see cutShort). */
+const CUT_SHORT = 'Tarda demasiado en responder: tmux deja a medias la lista de ventanas';
+
+/** Where a row of the poll's list-panes ends and the next starts: a server's pid, the last field, before a session id. */
+const NEXT_ROW = new RegExp(`(?<=${SEP}\\d+)\\n(?=\\$\\d+${SEP})`);
+
+/** A row with all of FIELDS, from its session id to the server's pid. A field can hold line breaks. */
+const WHOLE_ROW = new RegExp(`^\\$\\d+(${SEP}[^${SEP}]*){${FIELDS.length - 2}}${SEP}\\d+$`);
+
+/** Where the first row starts. */
+const FIRST_ROW = new RegExp(`^\\$\\d+${SEP}`, 'm');
+
+/**
+ * Whether tmux left a line of the poll's list-panes unfinished: past 100 ms on one line, which a
+ * loaded machine reaches, tmux 3.8 stops expanding its format, so the line ends before some field,
+ * or is empty. Rows are not taken by lines, and one starts only after a pid, which no path holds
+ * before a line break, as each starts with «/»: a folder's name never passes for a cut.
+ *
+ * Text before the first row is not tmux's: over SSH, a machine's shell may write before its command
+ * runs. Behind such text, a first row left empty is not seen.
+ */
+function cutShort(output: string): boolean {
+  const first = output.search(FIRST_ROW);
+  // Empty lines and nothing else where the first row should be: tmux's.
+  if (/^\n+$/.test(first < 0 ? output : output.slice(0, first))) return true;
+  if (first < 0) return false;
+  // The last line break ends the output, it opens no line.
+  return output.slice(first).replace(/\n$/, '').split(NEXT_ROW).some((row) => !WHOLE_ROW.test(row));
+}
+
 /** Reads the poll's list-panes output (one line per pane, the fields of FIELDS) into the host's tree. */
 export function parse(output: string): Parsed {
   let limits: RateLimits[] | null = null;
@@ -360,6 +390,8 @@ export class HostMonitor extends EventEmitter {
   private stopped = false;
   private failures = 0;
   private offlineSince: number | null = null;
+  /** Since when the machine's lists have come cut short (see cutShort), with no whole one between. */
+  private cutSince: number | null = null;
   private polling: Promise<void> | null = null;
   /** The poll that follows the running one, shared by every read asked for meanwhile (see refresh). */
   private nextPoll: Promise<void> | null = null;
@@ -517,6 +549,14 @@ export class HostMonitor extends EventEmitter {
     this.toldAsking = new Set();
     try {
       const out = await this.exec.runFormat(['list-panes', '-a', '-F', FORMAT]);
+      // What such a reading lacks is not gone: the last whole one stands until the next.
+      if (cutShort(out)) {
+        this.cutSince ??= Date.now();
+        // Not for ever: a machine that always cut them would show that tree with no sign of it.
+        if (Date.now() - this.cutSince > OFFLINE_GRACE_MS) throw new Error(CUT_SHORT);
+        for (const pane of asked) this.toldAsking.add(pane);
+        return;
+      }
       const parsed = parse(out);
       ({ sessions, mixed, webSessions, limits, quota, kit, serverPid } = parsed);
       const writes = globalOptionWrites({ limitsInStatusLine: this.limitsInStatusLine, windowTitles: this.windowTitles }, parsed);
@@ -547,6 +587,7 @@ export class HostMonitor extends EventEmitter {
     }
     this.failures = 0;
     this.offlineSince = null;
+    this.cutSince = null;
     this.mixed = mixed;
     // The kit's version comes with the panes: with none (tmux not started there), from its clone.
     if (!kit && !sessions.length && !webSessions.length) kit = await this.kitFromClone();

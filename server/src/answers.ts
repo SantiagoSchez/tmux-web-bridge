@@ -836,7 +836,7 @@ async function screenAndWritten(exec: TmuxExec, pane: string): Promise<[screen: 
 
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
 export class QuestionReader {
-  private readonly entries = new Map<string, { at: number; question: Promise<Omit<TaskQuestion, 'pane'> | null | undefined> }>();
+  private readonly entries = new Map<string, { at: number; done: boolean; question: Promise<Omit<TaskQuestion, 'pane'> | null | undefined> }>();
   /** Whether each pane asks nothing, kept as long as its question. */
   private readonly nothing = new Map<string, { at: number; answer: Promise<boolean | undefined> }>();
   /** Since when each pane has shown no menu that can be read, and the mark it had then. */
@@ -855,7 +855,8 @@ export class QuestionReader {
   read(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Omit<TaskQuestion, 'pane'> | null | undefined> {
     const key = `${host} ${pane.id}`;
     const held = this.entries.get(key);
-    if (held && this.now() - held.at < FRESH_MS) return held.question;
+    // One still running is shared however old: on a loaded machine the others ask long after it began.
+    if (held && (!held.done || this.now() - held.at < FRESH_MS)) return held.question;
     const question: Promise<Omit<TaskQuestion, 'pane'> | null | undefined> = this.menu(host, exec, pane)
       .then(
         (seen) => seen && boardQuestion(seen, pane),
@@ -878,7 +879,9 @@ export class QuestionReader {
         if (this.entries.get(key)?.question === question) this.entries.delete(key);
         return undefined;
       });
-    this.entries.set(key, { at: this.now(), question });
+    const entry = { at: this.now(), done: false, question };
+    this.entries.set(key, entry);
+    void question.then(() => (entry.done = true));
     return question;
   }
 
