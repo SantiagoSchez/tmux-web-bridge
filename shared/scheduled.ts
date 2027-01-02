@@ -4,7 +4,7 @@ import { branchNameProblem, runWorktreeName, worktreeNameProblem } from './workt
 
 // Scheduled messages: a prompt the hub launches once, at a fixed date and time (the right
 // panel's «Programados»). The checks the panel runs before sending and the hub runs again
-// when it saves one, and the times the form suggests from the account's limits.
+// when it saves one.
 
 export const MAX_SCHEDULED_PROMPT = 10_000;
 const MAX_NAME = 60;
@@ -56,33 +56,4 @@ export function parseScheduled(raw: unknown, now: Date): ScheduledMessageInput |
 export function scheduledProblem(raw: unknown, now: Date): string | null {
   const r = parseScheduled(raw, now);
   return typeof r === 'string' ? r : null;
-}
-
-/** A time the form offers, from the limits of the machine's account. */
-export interface LimitSuggestion {
-  label: string;
-  /** Epoch milliseconds, on the whole minute. */
-  at: number;
-}
-
-const HOUR = 3_600_000;
-const minute = (ms: number) => Math.floor(ms / 60_000) * 60_000;
-
-/**
- * The times to spend what is left of the limits: 1 day, 12 h and 3 h before the weekly
- * limit resets, and when the 5-hour one does (epoch ms, null when unknown). Only those still
- * to come. «1 día antes» is the same clock time the day before, so a change of daylight
- * saving time in between does not move it by an hour.
- */
-export function limitSuggestions(now: number, fiveHourReset: number | null, weeklyReset: number | null): LimitSuggestion[] {
-  const out: LimitSuggestion[] = [];
-  if (weeklyReset) {
-    const dayBefore = new Date(weeklyReset);
-    dayBefore.setDate(dayBefore.getDate() - 1);
-    out.push({ label: '1 día antes del reinicio semanal', at: dayBefore.getTime() });
-    out.push({ label: '12 h antes del reinicio semanal', at: weeklyReset - 12 * HOUR });
-    out.push({ label: '3 h antes del reinicio semanal', at: weeklyReset - 3 * HOUR });
-  }
-  if (fiveHourReset) out.push({ label: 'Cuando se reinicie el límite de 5 h', at: fiveHourReset });
-  return out.map((s) => ({ ...s, at: minute(s.at) })).filter((s) => s.at > now);
 }

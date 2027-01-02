@@ -16,7 +16,7 @@ import {
   type LaunchStart,
   type SavedPlace,
 } from '../../../shared/launch-choices';
-import type { Automation, ScheduledMessage, ExtHostTargets, TaskTarget } from '../../../shared/types';
+import type { LaunchAutomation, ScheduledMessage, ExtHostTargets, TaskTarget } from '../../../shared/types';
 import type { LaunchSource } from '../launchSource';
 import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
@@ -53,7 +53,7 @@ export interface LaunchInit extends LaunchStart {
 }
 
 /** What the form of an automation or a scheduled message starts from: the saved one, or nothing for a new one. */
-export function launchInit(item: Partial<Automation> | ScheduledMessage = {}): LaunchInit {
+export function launchInit(item: Partial<LaunchAutomation> | ScheduledMessage = {}): LaunchInit {
   const { name, host, target, prompt, worktree, base, skipPermissions, agent } = item;
   const saved: SavedPlace | undefined = host && target ? { host, target } : undefined;
   return { name, saved, prompt, worktree, base, skipPermissions, agent };

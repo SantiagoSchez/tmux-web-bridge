@@ -1,0 +1,146 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create the branch `feature/unify-automations` in its own worktree with `/ka:git-worktree create`; `git branch --show-current` prints it. There is no issue number: the owner asked for it in the chat
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the server tests of the modules this change touches and note, one line per module, whether they describe the intended behaviour: `automations`, `scheduled`, `scheduled-rules`, `rotation`, `agent-messages`, `agent-messenger`, `agent-store`, `board-messages`, `worktree-remove`, `activity`, `activity-groups`, `push`, `push-presence`, `settings-sections` and `launch-choices`
+  - `automations`: up to date for the schedules that repeat, the skip while an earlier run works, the history and the interrupted run; gains the cases of `once`, `limits`, the messages and the migration
+  - `scheduled`: its cases describe behaviour that stays for `once`; they move to `automations` and the file goes
+  - `scheduled-rules`: the suggested times stay and move with `limitSuggestions()`; the checks of a message move to what an automation is checked for
+  - `rotation`: up to date; `machineAccountPast()` keeps its cases and gains `machineAccountUsage()` below it
+  - `agent-messages`: up to date; its header cases gain the automation as sender
+  - `agent-messenger`, `agent-store` and `board-messages`: up to date; every sender in them is an agent, which stays as it is
+  - `worktree-remove`: up to date; not touched, the cleanup uses it as it is
+  - `activity`, `activity-groups` and `push`: up to date; the old source `scheduled` is still read
+  - `push-presence`: names `reportScheduledRun`, which goes; updated in this change
+  - `settings-sections`: its second block names «Automatizaciones»; updated in this change
+  - `launch-choices`: up to date
+  - `ext`: one case launches an automation and a scheduled message that do not start; updated in this change
+- [x] 2.2 Read the browser tests that draw the right column, the head of the side list, the launch forms, the palette and Ajustes, `launch-runs.spec.ts`, `side-list-sections.spec.ts` and the fake hub of `panel.ts` among them, with the same note
+  - `launch-runs.spec.ts`: opens Ajustes › Automatizaciones and «Programados»; its three cases move to the tab, in this change
+  - `side-list-sections.spec.ts`: names the button «Programar mensaje»; updated in this change
+  - `panel.ts`: sends the message `scheduled`; sends `automations` in this change
+  - The other specs name neither; no spec covers the tabs of the right column nor the palette's automations, which get theirs
+- [x] 2.3 List the cases the deltas contradict and the cases of `scheduled` and `scheduled-rules` that move to `automations`, and update them in the group that makes them pass; see each one fail first
+  - Group 4: the cases of `scheduled.test.ts` (late, once, interrupted, moved while another launches, 7 days, edit and removal locks, 50, unknown ids) and of `scheduled-rules.test.ts` (name, place, prompt, past time, base, agent) in `automations.test.ts`; `ext.test.ts:1003` and `push-presence.test.ts:163`
+  - Group 3: the suggested times of `scheduled-rules.test.ts`, in the tests of `shared/schedule.ts`
+  - Group 8: `settings-sections.test.ts:18` and `:62`, `side-list-sections.spec.ts:40` and the three cases of `launch-runs.spec.ts`
+
+## 3. The schedules and the types
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 3.2 to 3.7, `design.md` and the spec deltas
+- [x] 3.2 Test-first, in the tests of `shared/schedule.ts`: the schedule `once` in `nextRun()`, its check when saved (a time that has passed, one that is no number) and its text; the kinds of today stay as they are (D1, D2)
+- [x] 3.3 Test-first in `rotation.test.ts`: `machineAccountUsage()`, with `machineAccountPast()` built on it and its cases unchanged
+- [x] 3.4 Test-first: `limitsDue()`, with enough left, too little left, too early, a window it already ran in, a reset read some seconds later, another account on the same machine, and no reading (D3); its ranges of hours and of what is left
+- [x] 3.5 Move `limitSuggestions()` to `shared/schedule.ts` with its tests
+- [x] 3.6 Add `AutomationSchedule`, `LaunchAutomation`, `MessageAutomation`, the new fields of `AutomationRun` and `AutomationInfo`, and `AutomationSender` to `shared/types.ts`
+- [x] 3.7 Test-first: `shared/automation-list.ts`, the order of the list and the words of a row and of a run
+- [x] 3.8 Commit the group with `/ka:commit` once the tests of `schedule`, `rotation` and `automation-list` pass
+
+## 4. The store, the one-off automations and the migration
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 4.2 to 4.7, `design.md` and the spec deltas
+- [ ] 4.2 Test-first in `automations.test.ts`: a one-off runs once, late on the first check after a stop and with the time it was due; it is finished after any run made since it was set to run once (`onceSince`), by hand included, so a nightly one with history that changes to run once is still pending; it is not skipped for an earlier run at work; a finished one is neither edited nor run; it leaves 7 days after; only the unfinished ones count for the 50
+- [ ] 4.3 Test-first: a run is saved before it launches, and one found started when the hub starts ends in the error of a restart and is not tried again, one-off or not
+- [ ] 4.4 Test-first: pausing and resuming, a one-off resumed after its time, and a removed machine that pauses its automations; refusals with their status (400, 404 and 409)
+- [ ] 4.5 Test-first: the schedule of the limits in the check of every 20 seconds. It waits with the machine away, the usage unknown or the earlier agent at work, runs once for each account and week (the keys of `ranIn`, the last 10), and leaves nothing in the history while it waits; an agent other than Claude Code is refused with that schedule
+- [ ] 4.6 Test-first, on files written by the version of today: the migration keeps every automation, turns each message into a one-off with its id, time and result, writes the two copies, and neither loses nor repeats any when it stops between each two writes or runs again (D9)
+- [ ] 4.7 Make `Automations` do it and remove `scheduled.ts`, `shared/scheduled.ts` and their tests, once each case that still applies is in `automations.test.ts`
+- [ ] 4.8 Commit the group with `/ka:commit` once `automations` passes. When the server does not build without group 7, commit the two together and say so here
+
+## 5. The messages of an automation
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 5.2 to 5.7, `design.md` and the spec deltas
+- [ ] 5.2 Test-first in `agent-messages.test.ts`: the header of an automation's message, without the reply command, for an open agent and for one opened again
+- [ ] 5.3 Test-first in `agent-messenger.test.ts`: `sendFromAutomation()` to an agent that is idle, at work or asking; to a closed one; to one whose space and folder are gone. A reply refused with 409, no notice to anybody, no tie of a team and nothing in «Actividad»
+- [ ] 5.4 Change the sender of `AgentMessage` to `MessageSender` and settle each place the compiler names as D4 says, `board-messages.ts` with its test among them
+- [ ] 5.5 Test-first in `automations.test.ts`: a message run goes from `launching` to `sending` to `sent`, or to an error; it goes on after a restart; the next run is skipped while it waits; and `to` follows the agent through `follow()` (D5, D6)
+- [ ] 5.6 Test-first: a run that fails is recorded in «Actividad» and sent as a push, for a launch and for a message, and old entries with the source `scheduled` are still read
+- [ ] 5.7 Audit the payload: list here every producer and every consumer of `AgentMessage.from`, of `Automation` and of the websocket message `scheduled`, in every layer, with what each one does now
+- [ ] 5.8 Commit the group with `/ka:commit` once `agent-messages`, `agent-messenger`, `agent-store`, `board-messages`, `activity`, `push` and `automations` pass
+
+## 6. Closing the earlier runs
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 6.2 to 6.4, `design.md` and the spec deltas
+- [ ] 6.2 Test-first in `automation-cleanup.test.ts`: it closes a run already seen, and leaves one at work, asking, finished unseen, with no state, split, shown by a device, or of another tmux server (D7)
+- [ ] 6.3 Test-first, with worktrees: a clean and pushed one goes with its window; with changes, untracked files, commits origin lacks, a block or a git that does not answer, the window and the worktree stay and the run keeps why; a change made between the two readings stops the deletion
+- [ ] 6.4 Write `server/src/automation-cleanup.ts` over `WorktreeRemovals`, called only after a launch that ended well and with `closeEarlier` on
+- [ ] 6.5 Commit the group with `/ka:commit` once `automation-cleanup`, `worktree-remove` and `automations` pass
+
+## 7. The routes and the wiring
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 7.2 to 7.4, `design.md` and the spec deltas
+- [ ] 7.2 Test-first where the module can be tested without the hub: what `POST /api/automations` takes and refuses. Then change the routes of `index.ts` as D8 says and remove those of `/api/scheduled`
+- [ ] 7.3 Wire the messenger, the cleanup and the account readings into `Automations`, and send the websocket message `automations` on each change and in the snapshot of `/ws`
+- [ ] 7.4 Boot smoke test, with a data folder, a port and a tmux socket of its own: start the hub on an empty folder and on one with the `automations.json` and `scheduled.json` of today, wait for its ready line, read `GET /api/automations`, start it again and see the same list, and stop it
+- [ ] 7.5 With that hub and `curl`: create, edit, pause, run and delete an automation, and the refusals (400, 404 and 409)
+- [ ] 7.6 Commit the group with `/ka:commit` once the test files of groups 3 to 7 pass
+
+## 8. The tab, the list and the form
+
+- [ ] 8.1 Delegate this group to `ka-developer`: layers web and server (`shared/` included), tasks 8.2 to 8.9, `design.md` and the spec deltas
+- [ ] 8.2 Test-first in a browser test of its own: the three tabs on a wide screen and in the drawer, the strip with its three buttons, and the tab kept after a reload
+- [ ] 8.3 Test-first: the list in its order, the empty state, the last run that failed in words, an automation created on another device, and the actions of a row (pause, run now with its confirmation, edit, duplicate, delete), with the keyboard and on a touch screen
+- [ ] 8.4 Test-first: the history, with a run skipped, one failed, one closed and one left open with its reason, and the button that goes to the window of a run, which closes the drawer on a phone
+- [ ] 8.5 Test-first: the form. Each «Cuándo», the next run in words, the suggestions of «Una vez», an open agent chosen among those of two machines, a closed one that is kept, the switch to close the earlier runs, no limits for Antigravity, and the errors of the hub shown in it
+- [ ] 8.6 Write `AutomationsTab.tsx` and `AutomationForm.tsx` with the signal `automations`, over `LaunchFields`, `Sheet` and `Select` (D10)
+- [ ] 8.7 Remove `Automations.tsx`, `Scheduled.tsx`, the clock button of `Tree.tsx`, «Programados» of `Scratchpads.tsx`, the section of Ajustes (`settings-sections` with its test), `prefs.scheduledFolded` and the styles and icons nobody uses any more
+- [ ] 8.8 Test-first: the palette runs an automation, opens the form of a new one and shows the tab, with the column folded too; the panel does not reload over the open form
+- [ ] 8.9 Test-first: the card of the board, the conversation of an agent and «Actividad» name the automation as the sender of its message, with nothing to reply to
+- [ ] 8.10 Commit the group with `/ka:commit` once the browser tests it touched and `settings-sections` pass
+
+## 9. Check in a browser
+
+- [ ] 9.1 With an isolated hub (its own data folder, port and tmux socket) and a fake agent, look at the tab, the form and the history with a mouse and on a touch screen, in both themes, at the narrowest width of the column and with it folded
+- [ ] 9.2 With that hub, see a one-off launch at its time, a message reach an open agent and a closed one, and a second run close the first one once it was seen, and leave it while it was not
+
+## 10. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [ ] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [ ] 10.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+
+## 11. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 11.1 Run `/ka:update-docs`: the stores and the launches of the server standards, the right column and the launch forms of the web standards, the copies of D9 in «Trying a branch before the merge» of the release standards, the README, and the Purpose of the main specs that name the scheduled messages (`launch-agent`, `launch-place`, `project-tree`)
+- [ ] 11.2 Record the changelog entry with `/ka:changelog`, saying where the two old places went
+- [ ] 11.3 Commit the group with `/ka:commit`
+
+## 12. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
+- [ ] 12.2 Run `/ka:adversarial-review unify-automations`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+
+## 13. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 13.1 Run `/ka:update-features unify-automations`
+- [ ] 13.2 `ka features-check --strict` exits 0
+- [ ] 13.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 10, and commit with `/ka:commit` once they pass
+
+## 14. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 14.1 The project has no E2E suite: this step does not apply. Record it here
+
+## 15. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies). The change alters a stored format: copy `data/` first
+- [ ] 15.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 15.3 Handle the reviewer's findings until the approval
+
+## 16. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 16.1 `ka features-check --strict` exits 0

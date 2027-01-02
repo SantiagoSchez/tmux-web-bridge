@@ -4,6 +4,7 @@ import {
   type AccountUsageNow,
   decideRotation,
   machineAccountPast,
+  machineAccountUsage,
   removalPlan,
   removalTarget,
   type RotationAccount,
@@ -73,6 +74,15 @@ test('a machine is at its limit for the board when its account passes a threshol
 test("the board reads a machine's account from the freshest reading, as the automatic switch does", () => {
   const info = { list: [account('work', { usage: hubUsage(20, 10, NOW - 600) })], hosts: { mac: 'work' } };
   assert.deepEqual(machineAccountPast('mac', info, [reading('work@example.com', 92, 10)], { fiveHour: 90, sevenDay: 95, hosts: [] }, NOW), { alias: 'work', limit: 'fiveHour', pct: 92 });
+});
+
+test("a machine's account is read with its usage and the resets of its windows, whatever the thresholds", () => {
+  const info = { list: [account('work', { usage: hubUsage(20, 30) }), account('fresh')], hosts: { mac: 'work', 'dev-box': 'fresh', 'old-box': null } };
+  assert.deepEqual(machineAccountUsage('mac', info, [], NOW), { account: 'work', alias: 'work', usage: { five: 20, seven: 30, fiveReset: FIVE_RESET, sevenReset: WEEK_RESET } });
+  assert.equal(machineAccountUsage('mac', info, [reading('work@example.com', 92, 10)], NOW)?.usage.five, 92, 'the freshest reading');
+  assert.equal(machineAccountUsage('dev-box', info, [], NOW), null, 'an account whose usage is unknown');
+  assert.equal(machineAccountUsage('old-box', info, [], NOW), null, 'a machine with no account');
+  assert.equal(machineAccountUsage('linux-box', info, [], NOW), null, 'a machine the hub has no account of');
 });
 
 const usageOf = (list: ClaudeAccount[], readings: RateLimits[], id: string): AccountUsageNow | null => rotationAccounts(list, readings, NOW).find((a) => a.id === id)!.usage;

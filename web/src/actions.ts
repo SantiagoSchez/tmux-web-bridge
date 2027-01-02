@@ -32,7 +32,7 @@ export interface ActionContext {
   automations: readonly AutomationInfo[];
 }
 
-export const RUN_LABEL: Record<AutomationRun['status'], string> = { launching: '⏳ Lanzándose', launched: '▶ Lanzada', skipped: '⏭ Saltada', error: '⚠ Falló' };
+export const RUN_LABEL: Record<AutomationRun['status'], string> = { launching: '⏳ Lanzándose', launched: '▶ Lanzada', skipped: '⏭ Saltada', error: '⚠ Falló', sending: '✉ Mensaje en espera', sent: '✓ Mensaje entregado' };
 
 /** Runs an automation now and says how it went: «Ejecutar ahora» of the settings and «Acciones» of the search. False when the hub could not be asked. */
 export async function runAutomation(a: Pick<AutomationInfo, 'id' | 'name'>): Promise<boolean> {
@@ -48,11 +48,14 @@ export async function runAutomation(a: Pick<AutomationInfo, 'id' | 'name'>): Pro
 
 const hostName = (id: string) => hosts.value.find((x) => x.id === id)?.name ?? id;
 
+/** Where an automation works: the folder it launches in, or the window of the agent it writes to. */
+const placeName = (a: AutomationInfo) => (a.does === 'message' ? a.to.windowName : (a.target.sub ?? a.target.folder));
+
 function confirmRun(a: AutomationInfo): void {
   dialog.value = {
     kind: 'confirm',
     title: `¿Ejecutar «${a.name}»?`,
-    message: `Se lanza ahora en ${hostName(a.host)} › ${a.target.sub ?? a.target.folder}.`,
+    message: `Se lanza ahora en ${hostName(a.host)} › ${placeName(a)}.`,
     confirm: 'Ejecutar',
     onSubmit: () => void runAutomation(a),
   };
@@ -96,6 +99,6 @@ export function panelActions({ open, automations }: ActionContext): PanelAction[
       });
   // Last: they come after the rest, once the hub answers, and must not move what is already listed.
   for (const a of automations)
-    actions.push({ id: `automation:${a.id}`, label: `Ejecutar «${a.name}»`, hint: `${hostName(a.host)} › ${a.target.sub ?? a.target.folder}`, icon: h(IconScheduled, null), run: () => confirmRun(a) });
+    actions.push({ id: `automation:${a.id}`, label: `Ejecutar «${a.name}»`, hint: `${hostName(a.host)} › ${placeName(a)}`, icon: h(IconScheduled, null), run: () => confirmRun(a) });
   return actions;
 }

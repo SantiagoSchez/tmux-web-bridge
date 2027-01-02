@@ -4,7 +4,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agentById, agentProblem } from '../../shared/agents.js';
 import { nextRun, scheduleProblem, type Schedule } from '../../shared/schedule.js';
-import type { Automation, AutomationInfo, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
+import type { Automation, AutomationInfo, AutomationRun, AutomationSchedule, ExtLaunchRequest, ExtLaunchResult, LaunchAutomation, PaneState } from '../../shared/types.js';
 import { branchNameProblem, runWorktreeName, worktreeNameProblem } from '../../shared/worktree.js';
 import type { ActivityLog } from './activity.js';
 import type { HostMonitor } from './host.js';
@@ -69,8 +69,11 @@ function trimmed(runs: AutomationRun[]): AutomationRun[] {
   return runs.filter((_, i) => i !== drop);
 }
 
+/** One of `info`: the scheduler only knows the automations that launch an agent. */
+type LaunchInfo = LaunchAutomation & Pick<AutomationInfo, 'nextRun' | 'runs'>;
+
 interface Saved {
-  list: Automation[];
+  list: LaunchAutomation[];
   runs: Record<string, AutomationRun[]>;
 }
 
@@ -79,13 +82,13 @@ interface Saved {
  */
 export class Automations extends EventEmitter {
   private readonly file: string;
-  private list: Automation[] = [];
+  private list: LaunchAutomation[] = [];
   private runs: Record<string, AutomationRun[]> = {};
   /** When each enabled one runs next (epoch ms), from when the hub started or it changed: missed runs are not caught up. */
   private next = new Map<string, number>();
   private running = new Set<string>();
   /** The runs a stopped hub left being launched, errors by now, until `start` tells them. */
-  private interrupted: [Automation, AutomationRun][] = [];
+  private interrupted: [LaunchAutomation, AutomationRun][] = [];
   private ticking = false;
   private timer: NodeJS.Timeout | null = null;
 
@@ -98,7 +101,7 @@ export class Automations extends EventEmitter {
     if (existsSync(this.file)) {
       try {
         const data = JSON.parse(readFileSync(this.file, 'utf8')) as Partial<Saved>;
-        this.list = (data.list ?? []).map((a) => sanitize(a, a.id)).filter((a): a is Automation => !!a);
+        this.list = (data.list ?? []).map((a) => sanitize(a, a.id)).filter((a): a is LaunchAutomation => !!a);
         this.runs = data.runs ?? {};
       } catch {
         console.warn('[automations] automations.json ilegible: sin automatizaciones');
@@ -133,7 +136,7 @@ export class Automations extends EventEmitter {
     this.timer = null;
   }
 
-  private plan(a: Automation): void {
+  private plan(a: LaunchAutomation): void {
     const at = a.enabled ? nextRun(a.schedule, this.now) : null;
     if (at) this.next.set(a.id, at.getTime());
     else this.next.delete(a.id);
@@ -150,12 +153,12 @@ export class Automations extends EventEmitter {
     this.emit('change', this.info);
   }
 
-  get info(): AutomationInfo[] {
+  get info(): LaunchInfo[] {
     return this.list.map((a) => ({ ...a, nextRun: this.next.get(a.id) ?? null, runs: this.runs[a.id] ?? [] }));
   }
 
   /** A new one (no id) or a change to one; returns it as kept. */
-  upsert(raw: unknown): AutomationInfo {
+  upsert(raw: unknown): LaunchInfo {
     const id = typeof (raw as { id?: unknown })?.id === 'string' && (raw as { id: string }).id ? (raw as { id: string }).id : undefined;
     if (id && !this.list.some((a) => a.id === id)) throw new Error('Esa automatización ya no existe');
     if (!id && this.list.length >= MAX_AUTOMATIONS) throw new Error(`Como mucho ${MAX_AUTOMATIONS} automatizaciones`);
@@ -208,7 +211,7 @@ export class Automations extends EventEmitter {
     }
   }
 
-  private async run(a: Automation, manual: boolean, onTyped?: () => void): Promise<AutomationRun> {
+  private async run(a: LaunchAutomation, manual: boolean, onTyped?: () => void): Promise<AutomationRun> {
     if (this.running.has(a.id)) return this.skip(a, { at: Date.now(), status: 'skipped', manual, message: 'Ya se estaba lanzando' });
     // A pane id says nothing by itself: each tmux server counts its own.
     const server = this.deps.serverPid(a.host);
@@ -247,19 +250,19 @@ export class Automations extends EventEmitter {
   }
 
   /** Puts a run at the head of the history of `a`, unless it has been deleted. */
-  private keep(a: Automation, run: AutomationRun): void {
+  private keep(a: LaunchAutomation, run: AutomationRun): void {
     if (!this.list.some((x) => x.id === a.id)) return;
     this.runs[a.id] = trimmed([run, ...(this.runs[a.id] ?? [])]);
     this.save();
   }
 
-  private skip(a: Automation, run: AutomationRun): AutomationRun {
+  private skip(a: LaunchAutomation, run: AutomationRun): AutomationRun {
     this.keep(a, run);
     return this.tell(a, run);
   }
 
   /** Tells of a run that has ended. */
-  private tell(a: Automation, run: AutomationRun): AutomationRun {
+  private tell(a: LaunchAutomation, run: AutomationRun): AutomationRun {
     console.log(`[automations] ${a.name}: ${run.status}${run.message ? ` (${run.message})` : ''}`);
     this.emit('run', a, run);
     return run;
@@ -273,8 +276,8 @@ export function reportAutomationRun(
   a: Automation,
   run: AutomationRun,
 ): void {
-  // Only a run that has ended is told.
-  if (run.status === 'launching') return;
+  // Only a run that has ended is told. The scheduler writes no messages, so it makes no run that is sending or sent.
+  if (run.status === 'launching' || run.status === 'sending' || run.status === 'sent') return;
   const hostName = host?.name ?? a.host;
   if (run.status === 'launched') {
     const win = run.pane ? host?.findPane(run.pane) : null;
@@ -287,13 +290,13 @@ export function reportAutomationRun(
 }
 
 /** An automation as kept, from what the panel sent; null (or, `strict`, an error) when it is not one. */
-function sanitize(raw: unknown, id: string, strict = false): Automation | null {
+function sanitize(raw: unknown, id: string, strict = false): LaunchAutomation | null {
   const fail = (why: string) => {
     if (strict) throw new Error(why);
     return null;
   };
   if (!raw || typeof raw !== 'object') return fail('Automatización inválida');
-  const x = raw as Partial<Automation>;
+  const x = raw as Partial<LaunchAutomation>;
   const name = typeof x.name === 'string' ? x.name.replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 60) : '';
   if (!name) return fail('Falta el nombre');
   if (typeof x.host !== 'string' || !x.host) return fail('Falta la máquina');
@@ -317,7 +320,9 @@ function sanitize(raw: unknown, id: string, strict = false): Automation | null {
     const bad = branch && branchNameProblem(branch);
     if (bad) return fail(bad);
   }
-  const s = x.schedule as Schedule;
+  const s = x.schedule as AutomationSchedule;
+  // The scheduler runs only what repeats: a one-off and the limits' schedule have no next time to plan.
+  if (s.kind === 'once' || s.kind === 'limits') return fail('Horario desconocido');
   const schedule: Schedule =
     s.kind === 'days' ? { kind: 'days', days: [...new Set(s.days)].sort(), time: s.time } : s.kind === 'every' ? { kind: 'every', hours: s.hours, minute: s.minute } : { kind: 'cron', expr: s.expr.trim().replace(/\s+/g, ' ') };
   return {

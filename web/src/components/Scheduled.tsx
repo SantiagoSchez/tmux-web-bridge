@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { agentById } from '../../../shared/agents';
-import { limitSuggestions, scheduledProblem } from '../../../shared/scheduled';
+import { limitSuggestions } from '../../../shared/schedule';
+import { scheduledProblem } from '../../../shared/scheduled';
 import type { ScheduledMessage } from '../../../shared/types';
 import { windowNoun } from '../../../shared/vocabulary';
 import { runWorktreeName } from '../../../shared/worktree';

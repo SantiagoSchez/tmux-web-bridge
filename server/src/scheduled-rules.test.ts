@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { limitSuggestions, parseScheduled, scheduledProblem } from '../../shared/scheduled.js';
+import { parseScheduled, scheduledProblem } from '../../shared/scheduled.js';
 import type { ScheduledMessageInput } from '../../shared/types.js';
 
 /** 2026-11-17 is a Tuesday; the times are the local clock, as the panel shows them. */
 const at = (day: number, hh: number, mm = 0, ss = 0) => new Date(2026, 10, day, hh, mm, ss).getTime();
 const TUE = 17;
-const WED = 18;
-const THU = 19;
 
 const now = new Date(at(TUE, 11));
 
@@ -60,36 +58,4 @@ test('a known agent is kept and an unknown one is refused; none stays none for t
   assert.equal(parseScheduled({ ...valid, agent: 'gemini' }, now), 'Agente desconocido: gemini');
   assert.equal(scheduledProblem({ ...valid, agent: 'gemini' }, now), 'Agente desconocido: gemini');
   assert.deepEqual(parseScheduled(valid, now), valid);
-});
-
-// ---------------------------------------------------------------- suggested times
-
-test('suggests 1 day, 12 h and 3 h before the weekly reset, then the 5-hour reset', () => {
-  const s = limitSuggestions(now.getTime(), at(TUE, 15, 40), at(THU, 12));
-  assert.deepEqual(
-    s.map((x) => x.at),
-    [at(WED, 12), at(THU, 0), at(THU, 9), at(TUE, 15, 40)],
-  );
-  assert.deepEqual(
-    s.map((x) => x.label),
-    ['1 día antes del reinicio semanal', '12 h antes del reinicio semanal', '3 h antes del reinicio semanal', 'Cuando se reinicie el límite de 5 h'],
-  );
-});
-
-test('only the times still to come are suggested', () => {
-  const s = limitSuggestions(now.getTime(), at(TUE, 9), at(TUE, 13));
-  assert.deepEqual(s, []);
-  assert.deepEqual(
-    limitSuggestions(now.getTime(), null, at(TUE, 16)).map((x) => x.at),
-    [at(TUE, 13)],
-  );
-});
-
-test('with no reset known there is nothing to suggest', () => {
-  assert.deepEqual(limitSuggestions(now.getTime(), null, null), []);
-});
-
-test('suggested times fall on the whole minute, as a date and time field holds them', () => {
-  const s = limitSuggestions(now.getTime(), at(TUE, 15, 40, 37), null);
-  assert.deepEqual(s.map((x) => x.at), [at(TUE, 15, 40)]);
 });

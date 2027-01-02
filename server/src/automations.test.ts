@@ -3,50 +3,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { describeSchedule, nextRun, parseCron, scheduleProblem, type Schedule } from '../../shared/schedule.js';
+import type { Schedule } from '../../shared/schedule.js';
 import type { Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
 import { reporting } from './fixtures/activity-report.js';
 import { Automations, reportAutomationRun } from './automations.js';
 import type { LaunchedAt } from './tasks.js';
 
 const at = (s: string) => new Date(s);
-const next = (s: Schedule, from: string) => nextRun(s, at(from))?.toString().slice(0, 21);
-
-test('days: the next of those days at that time, today if it is still to come', () => {
-  const workdays: Schedule = { kind: 'days', days: [1, 2, 3, 4, 5], time: '09:30' };
-  // 2026-11-12 is a Thursday.
-  assert.equal(next(workdays, '2026-11-12T08:00:00'), at('2026-11-12T09:30:00').toString().slice(0, 21));
-  assert.equal(next(workdays, '2026-11-12T09:30:00'), at('2026-11-13T09:30:00').toString().slice(0, 21));
-  assert.equal(next(workdays, '2026-11-13T10:00:00'), at('2026-11-16T09:30:00').toString().slice(0, 21));
-});
-
-test('every n hours: from midnight, at the minute chosen', () => {
-  const s: Schedule = { kind: 'every', hours: 6, minute: 15 };
-  assert.equal(next(s, '2026-11-12T06:15:00'), at('2026-11-12T12:15:00').toString().slice(0, 21));
-  assert.equal(next(s, '2026-11-12T19:00:00'), at('2026-11-13T00:15:00').toString().slice(0, 21));
-});
-
-test('cron: lists, ranges, steps, Sunday as 0 or 7, and either day field when both are set', () => {
-  assert.equal(next({ kind: 'cron', expr: '0 18 * * 1-5' }, '2026-11-14T10:00:00'), at('2026-11-16T18:00:00').toString().slice(0, 21));
-  assert.equal(next({ kind: 'cron', expr: '*/20 * * * *' }, '2026-11-12T10:41:00'), at('2026-11-12T11:00:00').toString().slice(0, 21));
-  assert.equal(next({ kind: 'cron', expr: '0 3 * * 7' }, '2026-11-12T00:00:00'), at('2026-11-15T03:00:00').toString().slice(0, 21));
-  // The 1st of the month, or any Monday: Monday the 16th comes first.
-  assert.equal(next({ kind: 'cron', expr: '0 8 1 * 1' }, '2026-11-13T00:00:00'), at('2026-11-16T08:00:00').toString().slice(0, 21));
-  assert.equal(nextRun({ kind: 'cron', expr: '0 0 31 2 *' }, at('2026-11-12T00:00:00')), null);
-  assert.throws(() => parseCron('0 18 * *'), /5 campos/);
-  assert.throws(() => parseCron('61 * * * *'), /se sale/);
-});
-
-test('schedules are checked and described in words', () => {
-  assert.equal(scheduleProblem({ kind: 'days', days: [], time: '09:00' }), 'Elige al menos un día');
-  assert.equal(scheduleProblem({ kind: 'days', days: [1], time: '9:00' }), 'La hora tiene que ser HH:MM');
-  assert.ok(scheduleProblem({ kind: 'every', hours: 5, minute: 0 }));
-  assert.ok(scheduleProblem({ kind: 'cron', expr: 'x' }));
-  assert.equal(describeSchedule({ kind: 'days', days: [0, 1, 2, 3, 4, 5, 6], time: '18:00' }), 'Cada día a las 18:00');
-  assert.equal(describeSchedule({ kind: 'days', days: [5, 1, 2, 3, 4], time: '09:30' }), 'Laborables a las 09:30');
-  assert.equal(describeSchedule({ kind: 'days', days: [0, 1, 4], time: '08:00' }), 'Lunes, jueves y domingo a las 08:00');
-  assert.equal(describeSchedule({ kind: 'every', hours: 6, minute: 0 }), 'Cada 6 h, en punto');
-});
 
 // ---------------------------------------------------------------- the scheduler
 
@@ -155,6 +118,10 @@ test(
     // The temporary folder is a target of the board's tasks only: an automation is in a folder.
     assert.throws(() => again.auto.upsert({ ...base, target: { temp: true } } as never), /Falta la carpeta/);
     assert.throws(() => again.auto.upsert({ ...base, schedule: { kind: 'cron', expr: 'nada' } }), /5 campos/);
+    // The scheduler runs only what repeats: neither a one-off nor the limits' schedule is taken yet.
+    for (const schedule of [{ kind: 'once', at: clock.now.getTime() + 60_000 }, { kind: 'limits', hours: 6, left: 20 }]) {
+      assert.throws(() => again.auto.upsert({ ...base, schedule }), /^Error: Horario desconocido$/);
+    }
     again.auto.remove(id);
     assert.equal(again.auto.info.length, 0);
   }),

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { describeSchedule, EVERY_HOURS, nextRun, scheduleProblem, type Schedule } from '../../../shared/schedule';
 import { agentById } from '../../../shared/agents';
-import type { Automation, AutomationInfo } from '../../../shared/types';
+import type { AutomationInfo, LaunchAutomation } from '../../../shared/types';
 import { runWorktreeName } from '../../../shared/worktree';
 import { RUN_LABEL, runAutomation } from '../actions';
 import { api } from '../api';
@@ -18,19 +18,26 @@ import { dialog, findWindow, hosts, sheet, toast } from '../state';
 const when = (t: number) =>
   new Date(t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+/** One of the list: these settings only show the automations that launch an agent. */
+type LaunchInfo = LaunchAutomation & Pick<AutomationInfo, 'nextRun' | 'runs'>;
+
 export function AutomationSettings() {
-  const [list, setList] = useState<AutomationInfo[] | null>(null);
-  const [editing, setEditing] = useState<Partial<Automation> | null>(null);
+  const [list, setList] = useState<LaunchInfo[] | null>(null);
+  const [editing, setEditing] = useState<Partial<LaunchAutomation> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const load = () => api<AutomationInfo[]>('/api/automations').then(setList, (err: Error) => toast(err.message, 'error'));
+  const load = () =>
+    api<AutomationInfo[]>('/api/automations').then(
+      (all) => setList(all.filter((a) => a.does !== 'message')),
+      (err: Error) => toast(err.message, 'error'),
+    );
   useEffect(() => void load(), []);
 
-  const save = async (a: Partial<Automation>) => {
+  const save = async (a: Partial<LaunchAutomation>) => {
     await api<AutomationInfo>('/api/automations', a);
     setEditing(null);
     await load();
   };
-  const toggle = async (a: AutomationInfo) => {
+  const toggle = async (a: LaunchInfo) => {
     try {
       await api('/api/automations', { ...a, enabled: !a.enabled });
       await load();
@@ -137,10 +144,11 @@ export function AutomationSettings() {
 
 type Mode = Schedule['kind'];
 
-function AutomationForm(props: { initial: Partial<Automation>; onSave: (a: Partial<Automation>) => Promise<void>; onCancel: () => void; onDelete?: () => void }) {
+function AutomationForm(props: { initial: Partial<LaunchAutomation>; onSave: (a: Partial<LaunchAutomation>) => Promise<void>; onCancel: () => void; onDelete?: () => void }) {
   const init = props.initial;
   const f = useLaunchFields(launchInit(init), panelLaunchSource);
-  const s = init.schedule;
+  // The form has the kinds that repeat only.
+  const s = init.schedule?.kind === 'once' || init.schedule?.kind === 'limits' ? undefined : init.schedule;
   const [mode, setMode] = useState<Mode>(s?.kind ?? 'days');
   const [days, setDays] = useState<number[]>(s?.kind === 'days' ? s.days : [1, 2, 3, 4, 5]);
   const [time, setTime] = useState(s?.kind === 'days' ? s.time : '18:00');

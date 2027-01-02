@@ -1980,15 +1980,29 @@ export interface RespondRequest {
   fingerprint: string;
 }
 
-/** A prompt the hub launches on its own on a schedule (Settings › Automatizaciones). */
-export interface Automation {
+/**
+ * When an automation runs: at times of its own that repeat (shared/schedule.ts), `once` at a moment
+ * (epoch milliseconds), or `limits`: `hours` before the weekly limit of its machine's Claude account
+ * resets, while more than `left` % of it remains.
+ */
+export type AutomationSchedule = Schedule | { kind: 'once'; at: number } | { kind: 'limits'; hours: number; left: number };
+
+/** What every automation has, whatever it does. */
+interface AutomationBase {
   id: string;
   name: string;
   enabled: boolean;
   host: string;
+  /** What is launched or written. */
+  prompt: string;
+  schedule: AutomationSchedule;
+}
+
+/** A prompt the hub launches as a new agent, on a schedule. One stored with no `does` is one of these. */
+export interface LaunchAutomation extends AutomationBase {
+  does?: 'launch';
   /** An added folder (or `sub`, one inside a folder with subfolders): a new window in its space. */
   target: { folder: string; sub?: string };
-  prompt: string;
   /** Each run in a new worktree, «<name>-<date>». */
   worktree: boolean;
   /** The branch of `origin` each run's worktree starts from; missing: each run launches without one (ExtLaunchRequest.base). */
@@ -1996,21 +2010,50 @@ export interface Automation {
   skipPermissions: boolean;
   /** The agent each run launches: an automation saved before agents were chosen launches Claude Code. */
   agent: AgentId;
-  schedule: Schedule;
+  /** Once a run has launched, the windows of the earlier ones that have nothing left to see are closed. Missing: no. */
+  closeEarlier?: boolean;
+}
+
+/** A text the hub writes to an agent that is already open, on a schedule. */
+export interface MessageAutomation extends AutomationBase {
+  does: 'message';
+  /** The agent it writes to, followed as its window is renamed, moved or closed; `host` is its machine. */
+  to: AgentRef;
+}
+
+export type Automation = LaunchAutomation | MessageAutomation;
+
+/** The sender of the message an automation writes to an agent, in place of an `AgentRef`. */
+export interface AutomationSender {
+  /** The automation's id. */
+  automation: string;
+  name: string;
 }
 
 /** One run of an automation. */
 export interface AutomationRun {
   /** Epoch milliseconds. */
   at: number;
-  /** launching: its agent is starting; launched; skipped: the previous run was still at it; error: it could not launch. */
-  status: 'launching' | 'launched' | 'skipped' | 'error';
+  /**
+   * launching: its agent is starting, or its message is being handed over; launched; sending: the
+   * message waits for its agent to take it; sent; skipped: the previous run was still at it;
+   * error: it could not launch or deliver.
+   */
+  status: 'launching' | 'launched' | 'skipped' | 'error' | 'sending' | 'sent';
   /** Ran from «Ejecutar ahora». */
   manual?: boolean;
+  /** A one-off that ran after its time, because the hub was stopped then. */
+  late?: boolean;
   /** skipped or error: why. */
   message?: string;
   /** launched: what to tell of its launch, such as that twb has not recognised the agent (ExtLaunchResult.notice). */
   notice?: string;
+  /** sending, sent or error of a message: the id of its AgentMessage. */
+  messageId?: number;
+  /** A later run closed its window. */
+  closed?: true;
+  /** A later run left its window open: why, in Spanish. */
+  kept?: string;
   /** The machine its window was opened on, kept once the line that starts the agent is typed there. */
   host?: string;
   /** The pid of that machine's tmux server then, since each server counts its own windows and panes; null when tmux did not say. */
@@ -2058,12 +2101,31 @@ export interface ScheduledMessage {
 /** POST /api/scheduled: a new one (no id), or a change to a pending one. */
 export type ScheduledMessageInput = Pick<ScheduledMessage, 'name' | 'host' | 'target' | 'prompt' | 'worktree' | 'base' | 'skipPermissions' | 'at'> & { id?: string; agent?: AgentId };
 
+/**
+ * Why an automation of the limits does not run yet: its machine is not connected (away), the agent
+ * of its earlier run is at work (working), the account's limit is not known (unknown), its reset
+ * is still too far (early), too little is left (spent), or it already ran in this window (ran).
+ */
+export type LimitsWait = 'away' | 'working' | 'unknown' | 'early' | 'spent' | 'ran';
+
+/** What the panel shows of an automation of the limits. */
+export interface AutomationLimits {
+  /** When the weekly limit of its account resets, epoch milliseconds; missing when not known. */
+  reset?: number;
+  /** The % of it that is left; missing when not known. */
+  left?: number;
+  /** Missing when nothing holds it back. */
+  waiting?: LimitsWait;
+}
+
 /** GET /api/automations: each one, with its next run and its last ones (newest first). */
-export interface AutomationInfo extends Automation {
-  /** Epoch milliseconds; null when disabled (or a cron that never matches). */
+export type AutomationInfo = Automation & {
+  /** Epoch milliseconds; null when disabled, with no time to come, or waiting for the limits. */
   nextRun: number | null;
   runs: AutomationRun[];
-}
+  /** Only with the schedule of the limits. */
+  limits?: AutomationLimits;
+};
 
 /** «Ficheros cambiados»: since HEAD (what has no commit yet), or since the branch left the one it started from (else the main one). */
 export type GitDiffMode = 'head' | 'branch';
