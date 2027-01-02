@@ -72,18 +72,20 @@
   - Two REQUIRED findings, R1-01 and R1-02, fixed in group 5; no suggestion and no question
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - Round 2, on 51ddc0b: approved, R1-01 and R1-02 fixed, no suggestion and no question; one nitpick, in the server standards, fixed with the catalogue
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features clear-done-column`
-- [ ] 9.2 `ka features-check --strict` exits 0
-- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+- [x] 9.1 Run `/ka:update-features clear-done-column`
+- [x] 9.2 `ka features-check --strict` exits 0
+- [x] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+  - On the tree merged with `master`, whose only conflict was in the web standards: server 3864 of 3864, web 1267 pass and 32 skipped, every typecheck passes
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite: this step does not apply. Record it here
+- [x] 10.1 The project has no E2E suite: this step does not apply. Record it here
 
 ## 11. Human review
 <!-- ka-step: 9 -->
