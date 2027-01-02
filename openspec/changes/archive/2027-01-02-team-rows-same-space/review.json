@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "c14f01ef94f2b06cc7ef0404de590abb49d002af",
+      "counted": false,
+      "source": "conflict",
+      "at": "2027-01-02T11:40:48.357Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -126,5 +142,10 @@
   ],
   "escapes": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "c14f01ef94f2b06cc7ef0404de590abb49d002af",
+    "at": "2027-01-02T11:40:53.238Z"
+  }
 }

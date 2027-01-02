@@ -101,6 +101,7 @@ The owner tried the change on the hub: a row in another space of the machine of 
 - [x] 8.5 Rewrite the description of PR #280 to the new scope with `gh pr edit 280 --body-file <file>`
 - [x] 8.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
   - After the change of scope, round 1 of the new budget, full, at `20cf7730`: no findings of any severity. The gate passes.
+  - The merge of `master` at `c14f01ef` (a conflict in one line of `README.md`): a round of `--source conflict`, no findings.
   - Round 1 on PR #280, full, at `ea48fb1a`: no new finding, R1-01 to R1-03 closed. No suggestions and no questions. The gate passes.
 
 ## 9. Update the feature catalogue
@@ -127,11 +128,15 @@ The owner tried the change on the hub: a row in another space of the machine of 
   - at 5078382e: the owner declined it: they will try PR #276, PR #279 and PR #280 together in a single deploy, which another agent coordinates.
   - at a59becc2: deployed by that agent in the joint trial. The owner found that a row in another space of the same machine still repeats the machine: see «Change of scope: the machine and the space, each on its own».
   - at 20cf7730: not run from here: the agent that coordinates the joint trial deploys it again for the owner.
-- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
+  - at b3faea2b: deployed by that agent in `6b4e5463`, with PR #284 and PR #285. The owner tried the three and said yes to merging them.
+  - at c14f01ef: not deployed again: it is the merge of `master`, asked for after that yes, and the code of this change is the one the owner tried.
+- [x] 11.2 Ask the owner who reviews the pull request, and record the answer here
+  - Answer: the owner takes it as good without a manual review, after trying PR #280, PR #284 and PR #285 together on the hub. The agent that coordinated the trial passed the answer on.
   - The human review is that joint trial: no archive and no merge until the owner says yes after it.
-- [ ] 11.3 Handle the reviewer's findings until the approval
+- [x] 11.3 Handle the reviewer's findings until the approval
+  - The joint trial found one, the machine repeated in another space, fixed by the change of scope; the second trial left none.
 
 ## 12. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 `ka features-check --strict` exits 0
+- [x] 12.1 `ka features-check --strict` exits 0
