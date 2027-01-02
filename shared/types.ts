@@ -1996,6 +1996,10 @@ interface AutomationBase {
   /** What is launched or written. */
   prompt: string;
   schedule: AutomationSchedule;
+  /** Set by the hub as a repeating automation is saved to run once (epoch ms): only a run since then finishes it. */
+  onceSince?: number;
+  /** Set by the hub: the keys of the last 10 weekly windows the schedule of the limits ran in (windowKey). */
+  ranIn?: string[];
 }
 
 /** A prompt the hub launches as a new agent, on a schedule. One stored with no `does` is one of these. */

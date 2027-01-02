@@ -77,6 +77,18 @@ test('a paused one of the limits is a paused one, and one with no time to come g
   assert.deepEqual(sortAutomations(list).map((a) => a.id), ['waits', 'never', 'paused']);
 });
 
+test('only a run since it was set to run once finishes a one-off that repeated before', () => {
+  const changed = (runs: AutomationRun[]) => launch({ schedule: once(at(19, 10)), onceSince: at(18, 12), nextRun: at(19, 10), runs });
+  const before = changed([ran({ at: at(18, 1) })]);
+  assert.equal(isFinished(before), false);
+  assert.equal(isFinished(changed([ran({ at: at(18, 12) }), ran({ at: at(18, 1) })])), true);
+  assert.equal(isFinished(changed([ran({ at: at(19, 10), status: 'error' }), ran({ at: at(18, 1) })])), true);
+  const row = rowWords(before, 'mac');
+  assert.deepEqual([row.next, row.last?.text], ['Próxima: jue, 19 nov, 10:00', 'Lanzada mié, 18 nov, 01:00']);
+  const nightly = launch({ id: 'nightly', nextRun: at(20, 1) });
+  assert.deepEqual(sortAutomations([nightly, { ...before, id: 'changed' }]).map((a) => a.id), ['changed', 'nightly']);
+});
+
 // ---------------------------------------------------------------- the words of a row
 
 test('a row says when it runs, when next, and what it launches and where', () => {

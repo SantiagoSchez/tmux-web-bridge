@@ -9,7 +9,7 @@ import { test, type TestContext } from 'node:test';
 import webpush from 'web-push';
 import { DEFAULT_GEMINI_WARNING } from '../../shared/gemini.js';
 import { listSpaces } from '../../shared/space-order.js';
-import type { ActivityEvent, Automation, GeminiAccount, HostInfo, HostStatus, PaneState, ScheduledMessage } from '../../shared/types.js';
+import type { ActivityEvent, Automation, GeminiAccount, HostInfo, HostStatus, PaneState } from '../../shared/types.js';
 import { AgentLauncher, type LauncherDeps } from './agent-launcher.js';
 import { AgentMessenger } from './agent-messenger.js';
 import { AgentLaunchStore, AgentMessageStore, AgentRuleStore } from './agent-store.js';
@@ -24,7 +24,6 @@ import type { HostMonitor } from './host.js';
 import { Notifier } from './notifications.js';
 import { PushService } from './push.js';
 import { reportRotation } from './rotation.js';
-import { reportScheduledRun } from './scheduled.js';
 import { TallWindows } from './tall-window.js';
 import { reportRemoval } from './worktree-remove.js';
 
@@ -158,11 +157,6 @@ const ORIGINS: { name: string; inApp: boolean; notify: (w: World) => unknown }[]
     name: 'an automation that could not launch',
     inApp: true,
     notify: ({ push }) => reportAutomationRun({ activity, push }, undefined, { id: 'a1', name: 'Nocturna', host: 'dev-box' } as Automation, { at: 1, status: 'error', manual: false, message: 'sin conexión' }),
-  },
-  {
-    name: 'a scheduled message that could not be sent',
-    inApp: true,
-    notify: ({ push }) => reportScheduledRun({ activity, push }, undefined, { id: 's1', name: 'Repasar tests', host: 'dev-box', status: 'error', message: 'sin conexión' } as ScheduledMessage),
   },
   { name: 'an account switch', inApp: true, notify: ({ push }) => reportRotation({ activity, push }, DEV_BOX, { from: 'personal', to: 'trabajo', limit: 'fiveHour', pct: 96 }) },
   { name: 'a Copilot threshold, sent once across later readings', inApp: false, notify: copilotThreshold },

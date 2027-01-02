@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { Automations } from './automations.js';
-import { ScheduledMessages } from './scheduled.js';
 import { extTargets, hostTargets, launchTask as startTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
@@ -1000,7 +999,7 @@ function noAgentHost(home: string): HostMonitor {
 }
 
 test(
-  'an agent that does not start is reported to whoever asked: the panel, an automation and a scheduled message',
+  'an agent that does not start is reported to whoever asked: the panel and an automation',
   withHome(async (home) => {
     const host = noAgentHost(home);
     const machine = { folders: [{ name: 'twb', path: '~/twb' }], command: 'claude' };
@@ -1010,16 +1009,10 @@ test(
     // «Nuevo worktree» and the panel's action wait for no hook, and for an agent as anyone.
     await assert.rejects(launchTask(host, machine, { target: { folder: '~/twb' }, prompt: 'hola' }, { attended: true }), { message: reason });
 
-    const automations = new Automations(home, { paneState: () => undefined, serverPid: () => undefined, launch });
+    const hub = { check: () => null, connected: () => true, usage: () => null, write: async () => 0 };
+    const automations = new Automations(home, { ...hub, paneState: () => undefined, serverPid: () => undefined, launch });
     const { id } = automations.upsert({ name: 'Nocturna', host: 'mac', target: { folder: '~/twb' }, prompt: 'hola', worktree: false, skipPermissions: false, schedule: { kind: 'every', hours: 6, minute: 0 } });
     const run = await automations.runNow(id);
     assert.deepEqual([run.status, run.message], ['error', reason]);
-
-    let now = Date.parse('2026-11-20T09:00:00Z');
-    const scheduled = new ScheduledMessages(home, { now: () => new Date(now), check: () => null, launch });
-    scheduled.upsert({ name: 'Repaso', host: 'mac', target: { folder: '~/twb' }, prompt: 'hola', worktree: false, skipPermissions: false, at: now + 60_000 });
-    now += 60_000;
-    await scheduled.tick();
-    assert.deepEqual([scheduled.list[0]!.status, scheduled.list[0]!.message], ['error', reason]);
   }),
 );

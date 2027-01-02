@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import type { MachineAccountUsage } from '../../shared/rotation.js';
 import type { Schedule } from '../../shared/schedule.js';
-import type { Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
+import type { AgentRef, Automation, AutomationInfo, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState, ScheduledMessage } from '../../shared/types.js';
 import { reporting } from './fixtures/activity-report.js';
-import { Automations, reportAutomationRun } from './automations.js';
+import { AutomationError, Automations, reportAutomationRun, type AutomationDeps } from './automations.js';
 import type { LaunchedAt } from './tasks.js';
 
 const at = (s: string) => new Date(s);
@@ -23,7 +24,23 @@ const base = {
   schedule: { kind: 'days', days: [0, 1, 2, 3, 4, 5, 6], time: '18:00' } as Schedule,
 };
 
-function setup(dir: string, clock: { now: Date }, panes: Map<string, PaneState | null>, fail?: string) {
+/** What a test that is not about it needs of the hub: every machine and folder is there and connected, with no account read, and no messenger. */
+const hub: Pick<AutomationDeps, 'check' | 'connected' | 'usage' | 'write'> = {
+  check: () => null,
+  connected: () => true,
+  usage: () => null,
+  write: async () => {
+    throw new Error('sin mensajero');
+  },
+};
+
+/** `a`, known to be one that launches an agent. */
+function launching(a: AutomationInfo) {
+  assert.ok(a.does !== 'message', 'an automation that launches');
+  return a;
+}
+
+function setup(dir: string, clock: { now: Date }, panes: Map<string, PaneState | null>, fail?: string, over: Partial<AutomationDeps> = {}) {
   const launched: Omit<ExtLaunchRequest, 'host'>[] = [];
   let n = 0;
   const auto = new Automations(dir, {
@@ -38,6 +55,8 @@ function setup(dir: string, clock: { now: Date }, panes: Map<string, PaneState |
       onTyped?.({ session: '$1', window: `@${n}`, pane, serverPid: 100 });
       return { host: 'mac', hostName: 'Mac', session: '$1', space: 'twb', window: `@${n}`, windowName: 'x', pane, createdSpace: false } satisfies ExtLaunchResult;
     },
+    ...hub,
+    ...over,
   });
   return { auto, launched };
 }
@@ -118,10 +137,6 @@ test(
     // The temporary folder is a target of the board's tasks only: an automation is in a folder.
     assert.throws(() => again.auto.upsert({ ...base, target: { temp: true } } as never), /Falta la carpeta/);
     assert.throws(() => again.auto.upsert({ ...base, schedule: { kind: 'cron', expr: 'nada' } }), /5 campos/);
-    // The scheduler runs only what repeats: neither a one-off nor the limits' schedule is taken yet.
-    for (const schedule of [{ kind: 'once', at: clock.now.getTime() + 60_000 }, { kind: 'limits', hours: 6, left: 20 }]) {
-      assert.throws(() => again.auto.upsert({ ...base, schedule }), /^Error: Horario desconocido$/);
-    }
     again.auto.remove(id);
     assert.equal(again.auto.info.length, 0);
   }),
@@ -137,15 +152,15 @@ test(
     await auto.runNow(id);
     const worktree = 'deps-nocturnas-20261112-1000';
     assert.deepEqual(launched[0], { target: base.target, prompt: base.prompt, name: worktree, worktree, base: 'release/2.0', skipPermissions: false, agent: 'claude' });
-    assert.equal(setup(dir, clock, new Map()).auto.info[0].base, 'release/2.0');
+    assert.equal(launching(setup(dir, clock, new Map()).auto.info[0]).base, 'release/2.0');
     panes.set('%1', null);
     auto.upsert({ ...base, id, worktree: false, skipPermissions: true });
     await auto.runNow(id);
     assert.deepEqual(launched[1], { target: base.target, prompt: base.prompt, name: base.name, skipPermissions: true, agent: 'claude' });
     assert.throws(() => auto.upsert({ ...base, id, base: 'no vale' }), /no es un nombre de rama válido/);
-    assert.equal(auto.upsert({ ...base, id, base: ' ' }).base, undefined);
-    assert.equal(auto.upsert({ ...base, id, base: 'release/2.0', worktree: false }).base, undefined);
-    assert.equal(auto.upsert({ ...base, id }).base, undefined);
+    assert.equal(launching(auto.upsert({ ...base, id, base: ' ' })).base, undefined);
+    assert.equal(launching(auto.upsert({ ...base, id, base: 'release/2.0', worktree: false })).base, undefined);
+    assert.equal(launching(auto.upsert({ ...base, id })).base, undefined);
   }),
 );
 
@@ -155,20 +170,21 @@ test(
     const clock = { now: at('2026-11-12T17:00:00') };
     const panes = new Map<string, PaneState | null>();
     const { auto, launched } = setup(dir, clock, panes);
-    const { id, agent } = auto.upsert({ ...base, agent: 'agy' });
-    assert.equal(agent, 'agy');
-    assert.equal(setup(dir, clock, new Map()).auto.info[0].agent, 'agy');
+    const saved = launching(auto.upsert({ ...base, agent: 'agy' }));
+    const { id } = saved;
+    assert.equal(saved.agent, 'agy');
+    assert.equal(launching(setup(dir, clock, new Map()).auto.info[0]).agent, 'agy');
     clock.now = at('2026-11-12T18:00:10');
     await auto.tick();
     panes.set('%1', null);
     await auto.runNow(id);
     assert.deepEqual(launched.map((r) => r.agent), ['agy', 'agy']);
     // A change that names another agent is kept; a typo is refused and the automation stays as it was.
-    assert.equal(auto.upsert({ ...base, id, agent: 'claude' }).agent, 'claude');
+    assert.equal(launching(auto.upsert({ ...base, id, agent: 'claude' })).agent, 'claude');
     assert.throws(() => auto.upsert({ ...base, id, agent: 'gemini' }), /^Error: Agente desconocido: gemini$/);
     assert.throws(() => auto.upsert({ ...base, agent: 'gemini' }), /^Error: Agente desconocido: gemini$/);
     assert.equal(auto.info.length, 1);
-    assert.equal(auto.info[0].agent, 'claude');
+    assert.equal(launching(auto.info[0]).agent, 'claude');
   }),
 );
 
@@ -184,7 +200,7 @@ test(
     writeFileSync(join(dir, 'automations.json'), JSON.stringify(saved));
     const clock = { now: at('2026-11-12T17:00:00') };
     const { auto, launched } = setup(dir, clock, new Map());
-    assert.deepEqual(auto.info.map((a) => a.agent), ['claude', 'claude']);
+    assert.deepEqual(auto.info.map((a) => launching(a).agent), ['claude', 'claude']);
     for (const a of auto.info) await auto.runNow(a.id);
     assert.deepEqual(launched.map((r) => r.agent), ['claude', 'claude']);
   }),
@@ -227,7 +243,7 @@ test(
   withDir(async (dir) => {
     const clock = { now: at('2026-11-12T17:59:00') };
     const { launches, launch, names } = manualLaunches();
-    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
+    const auto = new Automations(dir, { ...hub, now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
     const first = auto.upsert({ ...base, name: 'Primera' });
     auto.upsert({ ...base, name: 'Segunda' });
     const statuses = () => auto.info.map((a) => a.runs.map((r) => r.status));
@@ -256,7 +272,7 @@ test(
   withDir(async (dir) => {
     const clock = { now: at('2026-11-12T17:59:00') };
     const { launches, launch, names } = manualLaunches();
-    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
+    const auto = new Automations(dir, { ...hub, now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
     auto.upsert({ ...base, name: 'Primera' });
     auto.upsert({ ...base, name: 'Segunda', schedule: { ...base.schedule, time: '18:01' } });
     clock.now = at('2026-11-12T18:00:05');
@@ -280,7 +296,7 @@ const UNKNOWN = 'twb no ha reconocido el agente en el terminal: comprueba en él
 /** A scheduler over `dir` whose launches the test moves on by hand, and the runs it tells. */
 function byHand(dir: string, panes = new Map<string, PaneState | null>()) {
   const { launches, launch } = manualLaunches();
-  const auto = new Automations(dir, { now: () => at('2026-11-12T10:00:00'), paneState: (_h, pane) => panes.get(pane), serverPid: () => 100, launch });
+  const auto = new Automations(dir, { ...hub, now: () => at('2026-11-12T10:00:00'), paneState: (_h, pane) => panes.get(pane), serverPid: () => 100, launch });
   const told: AutomationRun[] = [];
   auto.on('run', (_a, r: AutomationRun) => told.push({ ...r }));
   return { auto, launches, told, panes };
@@ -537,7 +553,7 @@ test(
   withDir(async (dir) => {
     const clock = { now: at('2026-11-12T17:59:00') };
     const { launches, launch } = manualLaunches();
-    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
+    const auto = new Automations(dir, { ...hub, now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
     const first = auto.upsert({ ...base, name: 'Primera' });
     const second = auto.upsert({ ...base, name: 'Segunda' });
     clock.now = at('2026-11-12T18:00:05');
@@ -610,6 +626,7 @@ function machines(dir: string) {
   const panes = new Map<string, PaneState | null>();
   const opened: string[] = [];
   const auto = new Automations(dir, {
+    ...hub,
     now: () => at('2026-11-12T10:00:00'),
     paneState: (host, pane) => panes.get(`${host} ${pane}`),
     serverPid: (host) => pids.get(host),
@@ -711,5 +728,781 @@ test(
     second.panes.set('dev-box %1', 'busy');
     assert.equal((await second.auto.runNow(id)).status, 'launched');
     assert.deepEqual(second.opened, ['dev-box']);
+  }),
+);
+
+// ---------------------------------------------------------------- one-offs
+
+const DAY = 86_400_000;
+const ms = (s: string) => at(s).getTime();
+const once = (when: string) => ({ ...base, schedule: { kind: 'once' as const, at: ms(when) } });
+const ALREADY = { message: 'Esa automatización ya se ha ejecutado', status: 409 };
+const BEING = { message: 'Esa automatización se está lanzando', status: 409 };
+
+test(
+  'a one-off runs once when its time comes, with its choices, in a worktree named after the time it was due',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto, launched } = setup(dir, clock, new Map());
+    const saved = auto.upsert({ ...once('2026-11-12T18:30:00'), base: 'main', skipPermissions: true, agent: 'agy' });
+    assert.equal(saved.nextRun, ms('2026-11-12T18:30:00'));
+    await auto.tick();
+    assert.equal(launched.length, 0);
+    clock.now = at('2026-11-12T18:30:15');
+    await auto.tick();
+    await auto.tick();
+    const worktree = 'deps-nocturnas-20261112-1830';
+    assert.deepEqual(launched, [{ target: base.target, prompt: base.prompt, name: worktree, worktree, base: 'main', skipPermissions: true, agent: 'agy' }]);
+    const [info] = auto.info;
+    assert.equal(info.nextRun, null);
+    assert.deepEqual(info.runs.map((r) => [r.at, r.status, r.manual, r.late, r.pane, r.worktree]), [[clock.now.getTime(), 'launched', false, undefined, '%1', worktree]]);
+  }),
+);
+
+test(
+  'a one-off whose time passed while the hub was stopped runs on the first check, late and with the time it was due',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T02:00:00') };
+    setup(dir, clock, new Map()).auto.upsert(once('2026-11-12T03:00:00'));
+    clock.now = at('2026-11-12T08:00:00');
+    const { auto, launched } = setup(dir, clock, new Map());
+    assert.equal(auto.info[0].nextRun, ms('2026-11-12T03:00:00'));
+    await auto.tick();
+    assert.equal(launched[0].worktree, 'deps-nocturnas-20261112-0300');
+    assert.deepEqual([auto.info[0].runs[0].status, auto.info[0].runs[0].late], ['launched', true]);
+    assert.deepEqual(auto.info[0].schedule, { kind: 'once', at: ms('2026-11-12T03:00:00') });
+  }),
+);
+
+test(
+  'a one-off run by hand before its time is finished and does not run again',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto, launched } = setup(dir, clock, new Map());
+    const { id } = auto.upsert(once('2026-11-13T09:00:00'));
+    const run = await auto.runNow(id);
+    assert.deepEqual([run.status, run.manual, run.late, run.worktree], ['launched', true, undefined, 'deps-nocturnas-20261112-0900']);
+    assert.equal(auto.info[0].nextRun, null);
+    clock.now = at('2026-11-13T09:00:05');
+    await auto.tick();
+    assert.equal(launched.length, 1);
+  }),
+);
+
+test(
+  'a nightly automation changed to run once is pending until its time, is not skipped for the agent still at work, and is finished then',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T17:59:00') };
+    const panes = new Map<string, PaneState | null>();
+    const { auto, launched } = setup(dir, clock, panes);
+    const { id } = auto.upsert(base);
+    clock.now = at('2026-11-12T18:00:05');
+    await auto.tick();
+    clock.now = at('2026-11-12T19:00:00');
+    const changed = auto.upsert({ ...once('2026-11-13T10:00:00'), id });
+    assert.deepEqual([changed.onceSince, changed.nextRun, changed.runs.length], [clock.now.getTime(), ms('2026-11-13T10:00:00'), 1]);
+    await auto.tick();
+    assert.equal(launched.length, 1);
+    // Edited again before its time: it was set to run once when it stopped repeating.
+    clock.now = at('2026-11-12T20:00:00');
+    assert.equal(auto.upsert({ ...once('2026-11-13T10:00:00'), id, prompt: 'Otro' }).onceSince, changed.onceSince);
+    assert.equal(panes.get('%1'), 'busy');
+    clock.now = at('2026-11-13T10:00:05');
+    await auto.tick();
+    assert.equal(launched.length, 2);
+    assert.deepEqual(auto.info[0].runs.map((r) => r.status), ['launched', 'launched']);
+    assert.throws(() => auto.upsert({ ...base, id }), ALREADY);
+  }),
+);
+
+test(
+  'one saved to repeat again forgets when it was set to run once',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto } = setup(dir, clock, new Map());
+    const { id } = auto.upsert(base);
+    assert.equal(auto.upsert({ ...once('2026-11-13T10:00:00'), id }).onceSince, clock.now.getTime());
+    assert.equal(auto.upsert({ ...base, id }).onceSince, undefined);
+    // A new one-off has no earlier runs to leave out.
+    assert.equal(auto.upsert(once('2026-11-13T10:00:00')).onceSince, undefined);
+  }),
+);
+
+test(
+  'what the hub keeps of an automation is never taken from the panel, and is kept across its edits and a restart',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto } = setup(dir, clock, new Map());
+    const sent = auto.upsert({ ...base, onceSince: 5, ranIn: ['personal:sevenDay:1'] });
+    assert.deepEqual([sent.onceSince, sent.ranIn], [undefined, undefined]);
+    const file = join(dir, 'automations.json');
+    const stored = JSON.parse(readFileSync(file, 'utf8')) as { list: Record<string, unknown>[] };
+    stored.list[0].ranIn = ['personal:sevenDay:1'];
+    stored.list[0].onceSince = 7;
+    stored.list[0].schedule = { kind: 'once', at: ms('2026-11-13T10:00:00') };
+    writeFileSync(file, JSON.stringify(stored));
+    const again = setup(dir, clock, new Map()).auto;
+    const edited = again.upsert({ ...once('2026-11-14T10:00:00'), id: sent.id, onceSince: 9, ranIn: [] });
+    assert.deepEqual([edited.onceSince, edited.ranIn], [7, ['personal:sevenDay:1']]);
+    assert.deepEqual(setup(dir, clock, new Map()).auto.info[0].ranIn, ['personal:sevenDay:1']);
+  }),
+);
+
+test(
+  'a finished one-off is neither edited, paused nor run again, and can be removed',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto, launched } = setup(dir, clock, new Map(), 'Mac no está conectada');
+    const { id } = auto.upsert(once('2026-11-12T10:00:00'));
+    clock.now = at('2026-11-12T10:00:05');
+    await auto.tick();
+    // Finished whatever became of its run.
+    assert.equal(auto.info[0].runs[0].status, 'error');
+    assert.throws(() => auto.upsert({ ...once('2026-11-13T10:00:00'), id }), ALREADY);
+    assert.throws(() => auto.setEnabled(id, false), ALREADY);
+    await assert.rejects(auto.runNow(id), ALREADY);
+    assert.equal(auto.info[0].runs.length, 1);
+    assert.equal(launched.length, 0);
+    auto.remove(id);
+    assert.deepEqual(auto.info, []);
+  }),
+);
+
+test(
+  'a finished one-off leaves the list 7 days after its run; a pending one and one that repeats stay',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const panes = new Map<string, PaneState | null>();
+    const { auto } = setup(dir, clock, panes);
+    const done = auto.upsert({ ...once('2026-11-12T10:00:00'), name: 'Hecha' });
+    const young = auto.upsert({ ...once('2026-11-13T10:00:00'), name: 'Joven' });
+    const pending = auto.upsert({ ...once('2026-12-20T10:00:00'), name: 'Pendiente' });
+    const nightlyOne = auto.upsert({ ...base, name: 'Repite' });
+    await auto.runNow(nightlyOne.id);
+    clock.now = at('2026-11-12T10:00:00');
+    await auto.tick();
+    clock.now = at('2026-11-13T10:00:00');
+    await auto.tick();
+    const changes: number[] = [];
+    auto.on('change', (list: AutomationInfo[]) => changes.push(list.length));
+    // Just 7 days after the run it is still there.
+    clock.now = new Date(ms('2026-11-12T10:00:00') + 7 * DAY);
+    await auto.tick();
+    assert.equal(auto.info.some((a) => a.id === done.id), true);
+    clock.now = new Date(ms('2026-11-12T10:00:00') + 7 * DAY + 20_000);
+    await auto.tick();
+    const left = [young.id, pending.id, nightlyOne.id];
+    assert.deepEqual(auto.info.map((a) => a.id), left);
+    assert.ok(changes.includes(3), 'its leaving is told');
+    assert.deepEqual(setup(dir, clock, new Map()).auto.info.map((a) => a.id), left);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'automations.json'), 'utf8')).runs[done.id], undefined);
+  }),
+);
+
+test(
+  'only the automations that are not finished count for the 50',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto } = setup(dir, clock, new Map());
+    const first = auto.upsert(once('2026-11-13T10:00:00'));
+    for (let i = 1; i < 50; i++) auto.upsert(base);
+    const full = { message: 'Como mucho 50 automatizaciones', status: 400 };
+    assert.throws(() => auto.upsert(base), full);
+    // One of the 50 can still be edited, and a finished one makes room.
+    auto.upsert({ ...once('2026-11-13T11:00:00'), id: first.id });
+    await auto.runNow(first.id);
+    auto.upsert(base);
+    assert.equal(auto.info.length, 51);
+    assert.throws(() => auto.upsert(base), full);
+  }),
+);
+
+// ---------------------------------------------------------------- a launch under way
+
+test(
+  'a check that runs while a one-off is still starting does not launch it again, and it holds no other',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { launches, launch, names } = manualLaunches();
+    const auto = new Automations(dir, { ...hub, now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
+    const first = auto.upsert({ ...once('2026-11-12T10:00:00'), name: 'Primera' });
+    auto.upsert({ ...once('2026-11-12T10:00:00'), name: 'Segunda' });
+    clock.now = at('2026-11-12T10:00:05');
+    const looked = auto.tick();
+    assert.deepEqual(names(), ['Primera']);
+    launches[0].typed();
+    await flush();
+    launches[1].typed();
+    await looked;
+    clock.now = at('2026-11-12T10:00:25');
+    await auto.tick();
+    assert.equal(launches.length, 2);
+    await assert.rejects(auto.runNow(first.id), BEING);
+    for (const l of launches) l.end();
+    await flush();
+    assert.deepEqual(auto.info.map((a) => a.runs.map((r) => r.status)), [['launched'], ['launched']]);
+  }),
+);
+
+test(
+  'an automation being launched cannot be edited, but can be paused',
+  withDir(async (dir) => {
+    const { auto, launches } = byHand(dir);
+    const { id } = auto.upsert(base);
+    const run = auto.runNow(id);
+    assert.throws(() => auto.upsert({ ...base, id, prompt: 'Otro' }), BEING);
+    assert.equal(auto.info[0].prompt, base.prompt);
+    assert.equal(auto.setEnabled(id, false).enabled, false);
+    launches[0].end();
+    await run;
+    assert.equal(auto.upsert({ ...base, id, prompt: 'Otro' }).prompt, 'Otro');
+  }),
+);
+
+test(
+  'a one-off moved, paused or removed while another launches is not run at its old time',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { launches, launch, names } = manualLaunches();
+    const auto = new Automations(dir, { ...hub, now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
+    const add = (name: string) => auto.upsert({ ...once('2026-11-12T10:00:00'), name }).id;
+    add('Primera');
+    const moved = add('Movida');
+    const paused = add('Pausada');
+    const removed = add('Quitada');
+    const byHandToo = add('A mano');
+    clock.now = at('2026-11-12T10:00:05');
+    const looked = auto.tick();
+    auto.upsert({ ...once('2026-11-12T12:00:00'), name: 'Movida', id: moved });
+    auto.setEnabled(paused, false);
+    auto.remove(removed);
+    const run = auto.runNow(byHandToo);
+    launches[0].typed();
+    await looked;
+    assert.deepEqual(names(), ['Primera', 'A mano']);
+    for (const l of launches) l.end();
+    await run;
+    assert.equal(auto.info.find((a) => a.id === moved)?.nextRun, ms('2026-11-12T12:00:00'));
+    assert.deepEqual(auto.info.find((a) => a.id === byHandToo)?.runs.map((r) => [r.manual, r.status]), [[true, 'launched']]);
+  }),
+);
+
+test(
+  'a one-off the hub was launching when it stopped ends in the error of a restart, is told and is not launched again',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { launches, launch } = manualLaunches();
+    const deps: AutomationDeps = { ...hub, now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch };
+    const first = new Automations(dir, deps);
+    first.upsert(once('2026-11-12T10:00:00'));
+    clock.now = at('2026-11-12T10:00:05');
+    void first.tick();
+    assert.equal(saved(dir)[first.info[0].id][0].status, 'launching');
+    clock.now = at('2026-11-12T10:05:00');
+    const again = new Automations(dir, deps);
+    const told: (string | undefined)[][] = [];
+    again.on('run', (_a, r: AutomationRun) => told.push([r.status, r.message]));
+    again.start();
+    again.stop();
+    await again.tick();
+    assert.equal(launches.length, 1);
+    assert.deepEqual(told, [['error', 'El hub se reinició mientras lo lanzaba']]);
+    assert.deepEqual([again.info[0].nextRun, again.info[0].runs.map((r) => r.status)], [null, ['error']]);
+  }),
+);
+
+// ---------------------------------------------------------------- pausing, and refusals
+
+test(
+  'a paused automation does not run on its own, can be run by hand, and resumed waits for its next time',
+  withDir(async (dir) => {
+    // 2026-11-16 is a Monday.
+    const clock = { now: at('2026-11-16T10:00:00') };
+    const panes = new Map<string, PaneState | null>();
+    const { auto, launched } = setup(dir, clock, panes);
+    const { id } = auto.upsert(base);
+    const changes: boolean[] = [];
+    auto.on('change', (list: AutomationInfo[]) => changes.push(list[0].enabled));
+    const paused = auto.setEnabled(id, false);
+    assert.deepEqual([paused.enabled, paused.nextRun, changes], [false, null, [false]]);
+    assert.equal(setup(dir, clock, new Map()).auto.info[0].enabled, false);
+    clock.now = at('2026-11-17T18:00:10');
+    await auto.tick();
+    assert.equal(launched.length, 0);
+    assert.equal((await auto.runNow(id)).status, 'launched');
+    clock.now = at('2026-11-19T10:00:00');
+    assert.equal(auto.setEnabled(id, true).nextRun, at('2026-11-19T18:00:00').getTime());
+    await auto.tick();
+    assert.equal(launched.length, 1);
+  }),
+);
+
+test(
+  'a one-off resumed before its time runs at it; after it, it is refused until it has a new time',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-16T10:00:00') };
+    const { auto, launched } = setup(dir, clock, new Map());
+    const { id } = auto.upsert(once('2026-11-16T18:00:00'));
+    auto.setEnabled(id, false);
+    assert.equal(auto.setEnabled(id, true).nextRun, ms('2026-11-16T18:00:00'));
+    auto.setEnabled(id, false);
+    clock.now = at('2026-11-17T10:00:00');
+    await auto.tick();
+    assert.throws(() => auto.setEnabled(id, true), { message: 'Esa hora ya ha pasado', status: 400 });
+    assert.equal(auto.info[0].enabled, false);
+    await auto.tick();
+    assert.equal(launched.length, 0);
+    auto.upsert({ ...once('2026-11-18T18:00:00'), id });
+    clock.now = at('2026-11-18T18:00:05');
+    await auto.tick();
+    assert.equal(launched.length, 1);
+  }),
+);
+
+const tests: AgentRef = { host: 'mac', hostName: 'Mac', space: 'api', window: '@3', windowName: 'tests', pane: '%7', agent: 'claude', serverPid: 100 };
+const message = { does: 'message' as const, name: 'Sigue', to: tests, prompt: 'Sigue con la siguiente tarea', schedule: { kind: 'every' as const, hours: 1, minute: 0 } };
+
+test(
+  'a removed machine pauses its automations, those that write to its agents too, and no others',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    // The machine is no longer one of the hub's by then.
+    let gone = false;
+    const { auto } = setup(dir, clock, new Map(), undefined, { check: (host) => (gone && host === 'mac' ? 'No existe la máquina «mac»' : null) });
+    const done = auto.upsert(once('2026-11-13T10:00:00'));
+    await auto.runNow(done.id);
+    auto.upsert(base);
+    auto.upsert(once('2026-11-13T10:00:00'));
+    auto.upsert(message);
+    auto.upsert({ ...base, host: 'dev-box' });
+    gone = true;
+    let changes = 0;
+    auto.on('change', () => changes++);
+    auto.pauseHost('mac');
+    assert.deepEqual(auto.info.map((a) => [a.host, a.enabled, a.nextRun === null]), [
+      ['mac', true, true],
+      ['mac', false, true],
+      ['mac', false, true],
+      ['mac', false, true],
+      ['dev-box', true, false],
+    ]);
+    assert.equal(changes, 1);
+    assert.deepEqual(setup(dir, clock, new Map()).auto.info.map((a) => a.enabled), [true, false, false, false, true]);
+  }),
+);
+
+test(
+  'an automation that cannot be saved is refused saying why, with the status of the refusal',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto } = setup(dir, clock, new Map(), undefined, {
+      check: (host, target) => (host !== 'mac' ? `No existe la máquina «${host}»` : target && target.folder !== base.target.folder ? 'Esa carpeta no está entre las de Mac' : null),
+    });
+    const gone = { message: 'Esa automatización ya no existe', status: 404 };
+    assert.throws(() => auto.upsert({ ...base, id: 'nada' }), gone);
+    assert.throws(() => auto.remove('nada'), gone);
+    assert.throws(() => auto.setEnabled('nada', true), gone);
+    await assert.rejects(auto.runNow('nada'), gone);
+    const bad = (raw: unknown, why: string) => assert.throws(() => auto.upsert(raw), { message: why, status: 400 });
+    bad(null, 'Automatización inválida');
+    bad({ ...base, name: '  \n ' }, 'Falta el nombre');
+    bad({ ...base, host: '' }, 'Falta la máquina');
+    bad({ ...base, host: 'linux-box' }, 'No existe la máquina «linux-box»');
+    bad({ ...base, target: { folder: '~/otra' } }, 'Esa carpeta no está entre las de Mac');
+    bad({ ...base, target: { temp: true } }, 'Falta la carpeta');
+    bad({ ...base, prompt: '   ' }, 'Falta el prompt');
+    bad({ ...base, prompt: 'x'.repeat(10_001) }, 'El prompt es demasiado largo');
+    bad(once('2026-11-12T08:00:00'), 'Esa hora ya ha pasado');
+    bad({ ...base, schedule: { kind: 'once' } }, 'Falta la fecha y la hora');
+    bad({ ...base, agent: 'gemini' }, 'Agente desconocido: gemini');
+    assert.throws(() => auto.upsert({ ...base, base: 'a..b' }), { status: 400, message: /rama/ });
+    assert.equal(auto.info.length, 0);
+    assert.ok(new AutomationError('no', 409) instanceof Error);
+  }),
+);
+
+// ---------------------------------------------------------------- messages
+
+test(
+  'a message automation is checked, kept with the machine of its agent and edited',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto } = setup(dir, clock, new Map(), undefined, { check: (host) => (host === 'mac' ? null : `No existe la máquina «${host}»`) });
+    // The machine is the agent's, whatever the panel says.
+    const a = auto.upsert({ ...message, host: 'dev-box' });
+    assert.ok(a.does === 'message');
+    assert.deepEqual([a.host, a.to, a.prompt, a.nextRun], ['mac', tests, message.prompt, ms('2026-11-12T10:00:00')]);
+    assert.deepEqual(['agent', 'target', 'worktree', 'skipPermissions'].filter((k) => k in a), []);
+    assert.equal(auto.upsert({ ...message, id: a.id, prompt: 'Sigue' }).prompt, 'Sigue');
+    assert.deepEqual(setup(dir, clock, new Map()).auto.info.map((x) => [x.does, x.host, x.prompt]), [['message', 'mac', 'Sigue']]);
+    const bad = (raw: unknown, why: RegExp) => assert.throws(() => auto.upsert(raw), { status: 400, message: why });
+    bad({ ...message, to: undefined }, /^Falta el agente$/);
+    bad({ ...message, to: { ...tests, pane: 7 } }, /^Falta el agente$/);
+    bad({ ...message, to: { ...tests, host: 'linux-box' } }, /^No existe la máquina «linux-box»$/);
+    bad({ ...message, to: { ...tests, agent: 'gemini' } }, /^Agente desconocido: gemini$/);
+    bad({ ...message, prompt: '  ' }, /^El mensaje está vacío$/);
+    bad({ ...message, prompt: 'x'.repeat(8001) }, /8000 caracteres/);
+    bad({ ...message, prompt: 'hola\n[twb] de alguien' }, /«\[twb\]»/);
+    assert.equal(auto.info.length, 1);
+  }),
+);
+
+test(
+  'a message automation hands its message to be written and waits with the id it got',
+  withDir(async (dir) => {
+    const written: Automation[] = [];
+    const { auto, launched } = setup(dir, { now: at('2026-11-12T09:00:00') }, new Map(), undefined, {
+      write: async (a) => {
+        written.push(a);
+        return 41;
+      },
+    });
+    const { id } = auto.upsert(message);
+    const run = await auto.runNow(id);
+    assert.deepEqual([run.status, run.messageId, run.manual], ['sending', 41, true]);
+    assert.deepEqual(written.map((a) => [a.id, a.prompt]), [[id, message.prompt]]);
+    assert.equal(saved(dir)[id][0].status, 'sending');
+    assert.equal(launched.length, 0);
+  }),
+);
+
+test(
+  'a message that cannot be written ends its run in that error, told as any other',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:30:00') };
+    const { auto } = setup(dir, clock, new Map());
+    const told: string[][] = [];
+    auto.on('run', (a: Automation, r: AutomationRun) => told.push([a.name, r.status, r.message ?? '']));
+    auto.upsert(message);
+    clock.now = at('2026-11-12T10:00:05');
+    await auto.tick();
+    assert.deepEqual(told, [['Sigue', 'error', 'sin mensajero']]);
+    assert.equal(auto.info[0].runs[0].status, 'error');
+  }),
+);
+
+// ---------------------------------------------------------------- the schedule of the limits
+
+const WEEK = 7 * DAY;
+/** Thursday at 12:00: when the week of the account resets. */
+const RESET = ms('2026-11-19T12:00:00');
+const HOUR = 3_600_000;
+const limits = { ...base, name: 'Aprovechar', schedule: { kind: 'limits' as const, hours: 6, left: 20 } };
+const account = (used: number, reset = RESET, id = 'personal'): MachineAccountUsage => ({ account: id, alias: id, usage: { five: 0, seven: used, fiveReset: 0, sevenReset: reset / 1000 } });
+
+/** A hub with one machine, whose connection, account and panes the test sets by hand. */
+function limitsHub(dir: string) {
+  const world = { now: at('2026-11-18T18:00:00'), connected: true, usage: account(65) as MachineAccountUsage | null, panes: new Map<string, PaneState | null>() };
+  const build = () => setup(dir, world, world.panes, undefined, { connected: () => world.connected, usage: () => world.usage });
+  return { world, build, ...build() };
+}
+
+test(
+  'an automation of the limits runs once in each week, within its hours of the reset',
+  withDir(async (dir) => {
+    const { world, auto, launched, build } = limitsHub(dir);
+    const { id, nextRun } = auto.upsert(limits);
+    assert.equal(nextRun, null);
+    await auto.tick();
+    assert.deepEqual([launched.length, auto.info[0].limits], [0, { reset: RESET, left: 35, waiting: 'early' }]);
+    world.now = at('2026-11-19T06:00:20');
+    await auto.tick();
+    world.panes.set('%1', 'done');
+    world.now = at('2026-11-19T06:00:40');
+    await auto.tick();
+    assert.equal(launched.length, 1);
+    assert.deepEqual(auto.info[0].runs.map((r) => [r.status, r.manual, r.late, r.worktree]), [['launched', false, undefined, 'aprovechar-20261119-0600']]);
+    assert.deepEqual(auto.info[0].limits, { reset: RESET, left: 35, waiting: 'ran' });
+    // A hub that starts again knows it ran.
+    const again = build();
+    await again.auto.tick();
+    assert.equal(again.launched.length, 0);
+    // The next week it runs again.
+    world.usage = account(65, RESET + WEEK);
+    world.now = new Date(RESET + WEEK - 5 * HOUR);
+    await again.auto.tick();
+    assert.equal(again.launched.length, 1);
+    assert.equal(again.auto.info.find((a) => a.id === id)?.ranIn?.length, 2);
+  }),
+);
+
+test(
+  'an automation of the limits waits with the machine away, its limit unknown, too little left or its agent at work, and leaves nothing in the history',
+  withDir(async (dir) => {
+    const { world, auto, launched } = limitsHub(dir);
+    auto.upsert(limits);
+    const told: string[] = [];
+    auto.on('run', (_a, r: AutomationRun) => told.push(r.status));
+    world.now = at('2026-11-19T07:00:00');
+    const waits = async (waiting: string) => {
+      await auto.tick();
+      assert.equal(auto.info[0].limits?.waiting, waiting);
+      assert.deepEqual([launched.length, auto.info[0].runs.length, auto.info[0].ranIn], [0, 0, undefined]);
+    };
+    world.connected = false;
+    await waits('away');
+    world.connected = true;
+    world.usage = null;
+    await waits('unknown');
+    assert.deepEqual(auto.info[0].limits, { waiting: 'unknown' });
+    // A reading whose reset has passed says nothing of the week under way.
+    world.usage = account(10, ms('2026-11-19T06:00:00'));
+    await waits('unknown');
+    world.usage = account(88);
+    await waits('spent');
+    assert.deepEqual(auto.info[0].limits, { reset: RESET, left: 12, waiting: 'spent' });
+    assert.deepEqual(told, []);
+    // All of it ends before the reset: it runs.
+    world.usage = account(65);
+    await auto.tick();
+    assert.equal(launched.length, 1);
+    // The next week, with the agent of that run still at work.
+    world.usage = account(65, RESET + WEEK);
+    world.now = new Date(RESET + WEEK - 5 * HOUR);
+    await auto.tick();
+    assert.deepEqual([launched.length, auto.info[0].runs.length, auto.info[0].limits?.waiting], [1, 1, 'working']);
+    assert.deepEqual(told, ['launched']);
+    world.panes.set('%1', 'done');
+    assert.equal(auto.info[0].limits?.waiting, undefined);
+    await auto.tick();
+    assert.equal(launched.length, 2);
+  }),
+);
+
+test(
+  'two accounts that take turns on a machine count apart, and a reading a few seconds off is the same week',
+  withDir(async (dir) => {
+    const { world, auto, launched } = limitsHub(dir);
+    auto.upsert(limits);
+    world.now = at('2026-11-19T07:00:00');
+    const look = async (usage: MachineAccountUsage) => {
+      world.usage = usage;
+      await auto.tick();
+      for (const pane of world.panes.keys()) world.panes.set(pane, 'done');
+      return launched.length;
+    };
+    assert.equal(await look(account(65)), 1);
+    assert.equal(await look(account(65, RESET, 'trabajo')), 2);
+    assert.equal(await look(account(65, RESET + 40_000)), 2);
+    assert.equal(await look(account(65, RESET - 40_000, 'trabajo')), 2);
+  }),
+);
+
+test(
+  'it keeps the last 10 weeks it ran in, saved before it launches',
+  withDir(async (dir) => {
+    const { world, auto, launched } = limitsHub(dir);
+    auto.upsert(limits);
+    for (let week = 0; week < 12; week++) {
+      world.usage = account(65, RESET + week * WEEK);
+      world.now = new Date(RESET + week * WEEK - 5 * HOUR);
+      await auto.tick();
+      for (const pane of world.panes.keys()) world.panes.set(pane, 'done');
+    }
+    assert.deepEqual([launched.length, auto.info[0].ranIn?.length], [12, 10]);
+    const { launches, launch } = manualLaunches();
+    const deps: AutomationDeps = { ...hub, now: () => world.now, usage: () => world.usage, paneState: () => undefined, serverPid: () => 100, launch };
+    world.usage = account(65, RESET + 12 * WEEK);
+    world.now = new Date(RESET + 12 * WEEK - 5 * HOUR);
+    void new Automations(dir, deps).tick();
+    assert.equal(launches.length, 1);
+    // The hub stops in the middle: the week is used, and the run is the error of the restart.
+    const again = new Automations(dir, deps);
+    await again.tick();
+    assert.equal(launches.length, 1);
+    assert.equal(again.info[0].runs[0].status, 'error');
+  }),
+);
+
+test(
+  'a run by hand of an automation of the limits does not use up the week, and a paused one does not run',
+  withDir(async (dir) => {
+    const { world, auto, launched } = limitsHub(dir);
+    const { id } = auto.upsert(limits);
+    await auto.runNow(id);
+    assert.equal(auto.info[0].ranIn, undefined);
+    world.panes.set('%1', 'done');
+    world.now = at('2026-11-19T07:00:00');
+    auto.setEnabled(id, false);
+    await auto.tick();
+    assert.equal(launched.length, 1);
+    auto.setEnabled(id, true);
+    await auto.tick();
+    assert.equal(launched.length, 2);
+  }),
+);
+
+test(
+  'the schedule of the limits is refused for an agent other than Claude Code',
+  withDir(async (dir) => {
+    const { auto } = setup(dir, { now: at('2026-11-12T09:00:00') }, new Map());
+    const only = { message: 'El horario del límite semanal solo vale para Claude Code', status: 400 };
+    assert.throws(() => auto.upsert({ ...limits, agent: 'agy' }), only);
+    assert.throws(() => auto.upsert({ ...limits, agent: 'copilot' }), only);
+    assert.throws(() => auto.upsert({ ...message, schedule: limits.schedule, to: { ...tests, agent: 'agy' } }), only);
+    assert.equal(auto.upsert({ ...limits, agent: 'claude' }).schedule.kind, 'limits');
+    assert.equal(auto.upsert({ ...message, schedule: limits.schedule }).schedule.kind, 'limits');
+    assert.throws(() => auto.upsert({ ...limits, schedule: { kind: 'limits', hours: 100, left: 20 } }), { status: 400, message: /van de 1 a 96/ });
+  }),
+);
+
+// ---------------------------------------------------------------- the files of before
+
+const oldAutomations = {
+  list: [
+    { id: 'aaa111', name: 'Deps', enabled: true, host: 'mac', target: { folder: '~/Proyectos', sub: 'twb' }, prompt: 'Sube las dependencias', worktree: true, base: 'main', skipPermissions: false, agent: 'claude', schedule: { kind: 'days', days: [1, 2, 3, 4, 5], time: '01:00' } },
+    { id: 'bbb222', name: 'Pausada', enabled: false, host: 'dev-box', target: { folder: '~/shop' }, prompt: 'Repasa', worktree: false, skipPermissions: true, agent: 'agy', schedule: { kind: 'every', hours: 6, minute: 0 } },
+  ],
+  runs: { aaa111: [{ at: ms('2026-11-12T01:00:00'), status: 'launched', manual: false, host: 'mac', serverPid: 100, session: '$1', window: '@2', pane: '%2', worktree: 'deps-20261112-0100' }] },
+};
+
+const oldBase = { host: 'mac', target: { folder: '~/Proyectos' }, prompt: 'Migra', worktree: false, skipPermissions: false, agent: 'claude' as const };
+const oldMessages: { list: (Omit<ScheduledMessage, 'agent'> & { agent?: ScheduledMessage['agent'] })[] } = {
+  list: [
+    { ...oldBase, id: 'm-pending', name: 'Migrar', worktree: true, base: 'main', skipPermissions: true, agent: 'agy', at: ms('2026-11-13T03:00:00'), status: 'pending' },
+    { ...oldBase, id: 'm-launched', name: 'Informe', at: ms('2026-11-09T10:00:00'), status: 'launched', ranAt: ms('2026-11-09T11:30:00'), late: true, notice: 'sin reconocer', session: '$1', window: '@4', pane: '%4', worktreeName: 'informe-20261109-1000', worktree: true },
+    { ...oldBase, id: 'm-error', name: 'Fallida', at: ms('2026-11-10T10:00:00'), status: 'error', ranAt: ms('2026-11-10T10:00:05'), message: 'Mac no está conectada' },
+    { ...oldBase, id: 'm-launching', name: 'A medias', agent: undefined, at: ms('2026-11-12T08:59:00'), status: 'launching' },
+  ],
+};
+
+const ALL = ['aaa111', 'bbb222', 'm-pending', 'm-launched', 'm-error', 'm-launching'];
+const MIGRATED_AT = '2026-11-12T09:00:00';
+
+/** The files a hub of the earlier version leaves, as their text. */
+function oldFiles(dir: string) {
+  const automations = JSON.stringify(oldAutomations, null, 2);
+  const scheduled = JSON.stringify(oldMessages, null, 2);
+  writeFileSync(join(dir, 'automations.json'), automations);
+  writeFileSync(join(dir, 'scheduled.json'), scheduled);
+  return { automations, scheduled };
+}
+
+const text = (dir: string, name: string) => readFileSync(join(dir, name), 'utf8');
+
+/** Each automation listed once, the two copies as the files were, and no `scheduled.json` left. */
+function assertMigrated(dir: string, auto: Automations, before: { automations: string; scheduled: string }) {
+  assert.deepEqual(auto.info.map((a) => a.id), ALL);
+  assert.equal(text(dir, 'automations.v1.json'), before.automations);
+  assert.equal(text(dir, 'scheduled.v1.json'), before.scheduled);
+  assert.equal(existsSync(join(dir, 'scheduled.json')), false);
+  assert.equal(JSON.parse(text(dir, 'automations.json')).version, 2);
+}
+
+test(
+  'the first start keeps every automation and turns each scheduled message into a one-off with its id, time and result',
+  withDir(async (dir) => {
+    const before = oldFiles(dir);
+    const clock = { now: at(MIGRATED_AT) };
+    const { auto, launched } = setup(dir, clock, new Map());
+    assertMigrated(dir, auto, before);
+    const [deps, paused, pending, done, failed, halfway] = auto.info;
+    assert.deepEqual(deps, { ...oldAutomations.list[0], nextRun: ms('2026-11-13T01:00:00'), runs: oldAutomations.runs.aaa111 });
+    assert.deepEqual(paused, { ...oldAutomations.list[1], nextRun: null, runs: [] });
+    assert.deepEqual(pending, {
+      id: 'm-pending', name: 'Migrar', enabled: true, host: 'mac', target: { folder: '~/Proyectos' }, prompt: 'Migra', worktree: true, base: 'main', skipPermissions: true, agent: 'agy',
+      schedule: { kind: 'once', at: ms('2026-11-13T03:00:00') }, nextRun: ms('2026-11-13T03:00:00'), runs: [],
+    });
+    assert.deepEqual(done.runs, [{ at: ms('2026-11-09T11:30:00'), status: 'launched', late: true, notice: 'sin reconocer', session: '$1', window: '@4', pane: '%4', worktree: 'informe-20261109-1000', host: 'mac' }]);
+    assert.deepEqual(done.schedule, { kind: 'once', at: ms('2026-11-09T10:00:00') });
+    assert.deepEqual(failed.runs, [{ at: ms('2026-11-10T10:00:05'), status: 'error', message: 'Mac no está conectada', host: 'mac' }]);
+    assert.deepEqual(halfway.runs, [{ at: clock.now.getTime(), status: 'error', message: 'El hub se reinició mientras lo lanzaba', host: 'mac' }]);
+    assert.equal(launching(halfway).agent, 'claude');
+    const told: string[] = [];
+    auto.on('run', (a: Automation) => told.push(a.id));
+    auto.start();
+    auto.stop();
+    assert.deepEqual(told, ['m-launching']);
+    await auto.tick();
+    assert.equal(launched.length, 0);
+    clock.now = at('2026-11-13T03:00:05');
+    await auto.tick();
+    assert.equal(launched.filter((r) => r.name === 'migrar-20261113-0300').length, 1);
+    assert.equal(auto.info.find((a) => a.id === 'm-pending')?.runs[0].status, 'launched');
+    // The result of three days before leaves the list four days after the change.
+    clock.now = new Date(ms('2026-11-09T11:30:00') + 7 * DAY + 20_000);
+    await auto.tick();
+    assert.equal(auto.info.some((a) => a.id === 'm-launched'), false);
+  }),
+);
+
+test(
+  'a second start converts nothing again',
+  withDir(async (dir) => {
+    const before = oldFiles(dir);
+    const clock = { now: at(MIGRATED_AT) };
+    setup(dir, clock, new Map()).auto.remove('m-error');
+    const again = setup(dir, clock, new Map()).auto;
+    assert.deepEqual(again.info.map((a) => a.id), ALL.filter((id) => id !== 'm-error'));
+    assert.equal(text(dir, 'automations.v1.json'), before.automations);
+    assert.equal(text(dir, 'scheduled.v1.json'), before.scheduled);
+  }),
+);
+
+// A directory where a file is about to be written stops the change there, as a hub that dies at that point would.
+for (const [when, obstacle] of [
+  ['before the copy of the automations', 'automations.v1.json'],
+  ['between the copy and the new file', 'automations.json.tmp'],
+] as const) {
+  test(
+    `a change stopped ${when} is done whole on the next start`,
+    withDir(async (dir) => {
+      const before = oldFiles(dir);
+      const clock = { now: at(MIGRATED_AT) };
+      mkdirSync(join(dir, obstacle, 'x'), { recursive: true });
+      assert.throws(() => setup(dir, clock, new Map()), /EISDIR|ENOTEMPTY|EEXIST/);
+      assert.equal(text(dir, 'automations.json'), before.automations);
+      assert.equal(text(dir, 'scheduled.json'), before.scheduled);
+      rmSync(join(dir, obstacle), { recursive: true });
+      assertMigrated(dir, setup(dir, clock, new Map()).auto, before);
+    }),
+  );
+}
+
+test(
+  'a change stopped after the new file is written only sets the old messages aside on the next start',
+  withDir(async (dir) => {
+    const before = oldFiles(dir);
+    const clock = { now: at(MIGRATED_AT) };
+    mkdirSync(join(dir, 'scheduled.v1.json', 'x'), { recursive: true });
+    assert.throws(() => setup(dir, clock, new Map()), /EISDIR|ENOTEMPTY|EEXIST/);
+    assert.equal(JSON.parse(text(dir, 'automations.json')).version, 2);
+    assert.equal(text(dir, 'scheduled.json'), before.scheduled);
+    rmSync(join(dir, 'scheduled.v1.json'), { recursive: true });
+    // Never read again: a message that only the old file has is not listed.
+    const left = JSON.stringify({ list: [...oldMessages.list, { ...oldMessages.list[0], id: 'm-extra' }] });
+    writeFileSync(join(dir, 'scheduled.json'), left);
+    assertMigrated(dir, setup(dir, clock, new Map()).auto, { ...before, scheduled: left });
+  }),
+);
+
+test(
+  'a hub with only one of the two files, or none, changes what it has',
+  withDir(async (dir) => {
+    const clock = { now: at(MIGRATED_AT) };
+    const none = join(dir, 'none');
+    const onlyOld = join(dir, 'messages');
+    const onlyNew = join(dir, 'automations');
+    for (const d of [none, onlyOld, onlyNew]) mkdirSync(d);
+    assert.deepEqual(setup(none, clock, new Map()).auto.info, []);
+    assert.equal(existsSync(join(none, 'automations.json')), false);
+    writeFileSync(join(onlyOld, 'scheduled.json'), JSON.stringify(oldMessages));
+    assert.deepEqual(setup(onlyOld, clock, new Map()).auto.info.map((a) => a.id), ALL.slice(2));
+    assert.equal(existsSync(join(onlyOld, 'scheduled.v1.json')), true);
+    writeFileSync(join(onlyNew, 'automations.json'), JSON.stringify(oldAutomations));
+    assert.deepEqual(setup(onlyNew, clock, new Map()).auto.info.map((a) => a.id), ALL.slice(0, 2));
+    assert.equal(JSON.parse(text(onlyNew, 'automations.json')).version, 2);
+    assert.equal(existsSync(join(onlyNew, 'automations.v1.json')), true);
+  }),
+);
+
+test(
+  'an old file that cannot be read is set aside as it was',
+  withDir(async (dir) => {
+    writeFileSync(join(dir, 'automations.json'), '{ roto');
+    writeFileSync(join(dir, 'scheduled.json'), '{ roto también');
+    assert.deepEqual(setup(dir, { now: at(MIGRATED_AT) }, new Map()).auto.info, []);
+    assert.equal(text(dir, 'automations.v1.json'), '{ roto');
+    assert.equal(text(dir, 'scheduled.v1.json'), '{ roto también');
   }),
 );

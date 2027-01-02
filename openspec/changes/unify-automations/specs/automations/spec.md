@@ -28,7 +28,7 @@ An automation SHALL run on one of these schedules, in the hub's time zone: once,
 
 ### Requirement: An automation can use what is left of the week
 
-An automation MAY run H hours before the weekly limit of the Claude account of its machine resets, only while more than N % of that limit is left. It SHALL run at most once for each account and week. While its machine is not connected, its usage is unknown or the agent of its earlier run is at work, it SHALL wait, and run if that ends before the reset. It SHALL be offered only for Claude Code.
+An automation MAY run H hours before the weekly limit of the Claude account of its machine resets, only while more than N % of that limit is left. On its own it SHALL run at most once for each account and week. While its machine is not connected, its usage is unknown or the agent of its earlier run is at work, it SHALL wait, and run if that ends before the reset. It SHALL be offered only for Claude Code.
 
 #### Scenario: Enough is left
 

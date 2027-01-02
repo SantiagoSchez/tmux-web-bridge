@@ -44,14 +44,15 @@
 
 ## 4. The store, the one-off automations and the migration
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 4.2 to 4.7, `design.md` and the spec deltas
-- [ ] 4.2 Test-first in `automations.test.ts`: a one-off runs once, late on the first check after a stop and with the time it was due; it is finished after any run made since it was set to run once (`onceSince`), by hand included, so a nightly one with history that changes to run once is still pending; it is not skipped for an earlier run at work; a finished one is neither edited nor run; it leaves 7 days after; only the unfinished ones count for the 50
-- [ ] 4.3 Test-first: a run is saved before it launches, and one found started when the hub starts ends in the error of a restart and is not tried again, one-off or not
-- [ ] 4.4 Test-first: pausing and resuming, a one-off resumed after its time, and a removed machine that pauses its automations; refusals with their status (400, 404 and 409)
-- [ ] 4.5 Test-first: the schedule of the limits in the check of every 20 seconds. It waits with the machine away, the usage unknown or the earlier agent at work, runs once for each account and week (the keys of `ranIn`, the last 10), and leaves nothing in the history while it waits; an agent other than Claude Code is refused with that schedule
-- [ ] 4.6 Test-first, on files written by the version of today: the migration keeps every automation, turns each message into a one-off with its id, time and result, writes the two copies, and neither loses nor repeats any when it stops between each two writes or runs again (D9)
-- [ ] 4.7 Make `Automations` do it and remove `scheduled.ts`, `shared/scheduled.ts` and their tests, once each case that still applies is in `automations.test.ts`
-- [ ] 4.8 Commit the group with `/ka:commit` once `automations` passes. When the server does not build without group 7, commit the two together and say so here
+- [x] 4.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 4.2 to 4.7, `design.md` and the spec deltas
+- [x] 4.2 Test-first in `automations.test.ts`: a one-off runs once, late on the first check after a stop and with the time it was due; it is finished after any run made since it was set to run once (`onceSince`), by hand included, so a nightly one with history that changes to run once is still pending; it is not skipped for an earlier run at work; a finished one is neither edited nor run; it leaves 7 days after; only the unfinished ones count for the 50
+- [x] 4.3 Test-first: a run is saved before it launches, and one found started when the hub starts ends in the error of a restart and is not tried again, one-off or not
+- [x] 4.4 Test-first: pausing and resuming, a one-off resumed after its time, and a removed machine that pauses its automations; refusals with their status (400, 404 and 409)
+- [x] 4.5 Test-first: the schedule of the limits in the check of every 20 seconds. It waits with the machine away, the usage unknown or the earlier agent at work, runs once for each account and week (the keys of `ranIn`, the last 10), and leaves nothing in the history while it waits; an agent other than Claude Code is refused with that schedule
+- [x] 4.6 Test-first, on files written by the version of today: the migration keeps every automation, turns each message into a one-off with its id, time and result, writes the two copies, and neither loses nor repeats any when it stops between each two writes or runs again (D9)
+- [x] 4.7 Make `Automations` do it and remove `scheduled.ts` and its tests, once each case that still applies is in `automations.test.ts`. `index.ts` stops using it, so the server builds; `shared/scheduled.ts`, its tests and its types go in group 8 with the form that uses them
+  - «Ejecutar ahora» does not use up the week of an automation of the limits, and removing one while it launches stays allowed: its window opens and leaves nothing in the list
+- [x] 4.8 Commit the group with `/ka:commit` once `automations` passes and the server and the web typecheck
 
 ## 5. The messages of an automation
 
@@ -89,7 +90,7 @@
 - [ ] 8.4 Test-first: the history, with a run skipped, one failed, one closed and one left open with its reason, and the button that goes to the window of a run, which closes the drawer on a phone
 - [ ] 8.5 Test-first: the form. Each «Cuándo», the next run in words, the suggestions of «Una vez», an open agent chosen among those of two machines, a closed one that is kept, the switch to close the earlier runs, no limits for Antigravity, and the errors of the hub shown in it
 - [ ] 8.6 Write `AutomationsTab.tsx` and `AutomationForm.tsx` with the signal `automations`, over `LaunchFields`, `Sheet` and `Select` (D10)
-- [ ] 8.7 Remove `Automations.tsx`, `Scheduled.tsx`, the clock button of `Tree.tsx`, «Programados» of `Scratchpads.tsx`, the section of Ajustes (`settings-sections` with its test), `prefs.scheduledFolded` and the styles and icons nobody uses any more
+- [ ] 8.7 Remove `Automations.tsx`, `Scheduled.tsx`, `shared/scheduled.ts` with its tests and its types, the clock button of `Tree.tsx`, «Programados» of `Scratchpads.tsx`, the section of Ajustes (`settings-sections` with its test), `prefs.scheduledFolded` and the styles and icons nobody uses any more
 - [ ] 8.8 Test-first: the palette runs an automation, opens the form of a new one and shows the tab, with the column folded too; the panel does not reload over the open form
 - [ ] 8.9 Test-first: the card of the board, the conversation of an agent and «Actividad» name the automation as the sender of its message, with nothing to reply to
 - [ ] 8.10 Commit the group with `/ka:commit` once the browser tests it touched and `settings-sections` pass

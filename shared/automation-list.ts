@@ -8,9 +8,12 @@ import type { AutomationInfo, AutomationRun } from './types.js';
 
 const HOUR = 3_600_000;
 
-/** A one-off that has had its run, whatever became of it: it is neither edited nor run again. */
-export function isFinished(a: Pick<AutomationInfo, 'schedule' | 'runs'>): boolean {
-  return a.schedule.kind === 'once' && a.runs.length > 0;
+/**
+ * A one-off that has had its run since it was set to run once, whatever became of it: it is neither
+ * edited nor run again.
+ */
+export function isFinished(a: Pick<AutomationInfo, 'schedule' | 'runs' | 'onceSince'>): boolean {
+  return a.schedule.kind === 'once' && a.runs.some((run) => run.at >= (a.onceSince ?? 0));
 }
 
 /** Where an automation goes in the list: with a next run, waiting for a limit, with none, or finished. */

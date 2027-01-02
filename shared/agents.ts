@@ -270,6 +270,14 @@ export function agentProblem(agent: unknown): string | null {
   return `Agente desconocido: ${typeof agent === 'string' ? agent : JSON.stringify(agent) ?? String(agent)}`;
 }
 
+/**
+ * Whether an automation of the limits can be of `agent`: the weekly limit the schedule waits for is
+ * that of a Claude account, the only one twb knows per machine.
+ */
+export function allowsLimitsSchedule(agent: AgentId): boolean {
+  return agent === 'claude';
+}
+
 /** The agent running in a pane, from the command tmux reports there, or null. */
 export function agentByProcess(command: string, title = ''): AgentProvider | null {
   return AGENTS.find((a) => a.runs(command, title)) ?? null;
