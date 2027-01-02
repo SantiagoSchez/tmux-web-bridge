@@ -32,7 +32,8 @@
   - Previous code: the message, once accepted, is still `accepted` after 25 s and is not on the agent's screen
   - Branch: `delivered` at the first look, 0.5 s after it was accepted, and on the agent's screen
 - [x] 4.3 Ask an agent on a Mac of the owner, when one is available, to run `scripts/test-window-title.sh` of the branch without `install.sh`, and write the result under this task, or that it could not be tried
-  - At 9fbc5496, on macOS 27.2.1 with tmux 3.8 and `/bin/bash` 3.2.57: exit 0, 887 ✓ and no ✗, the three late ends among them
+  - At 9fbc5496, on macOS 27.2.1 with tmux 3.8: exit 0, 887 ✓ and no ✗, the three late ends among them. At f943c425: exit 0, 897 ✓ and no ✗. The kit runs there with `/bin/bash` 3.2.57 and the test script, by its shebang, with Bash 5.2
+  - The test script run with Bash 3.2 itself: 9 ✗, all in the cases of teammates. Its line 1112 writes a default value with `\}`, which Bash 3.2 keeps as it is, so the JSON is not valid. The line is older than this change
 
 ## Fix of the review before the pull request
 
@@ -44,6 +45,17 @@
 - [x] F.6 Bring the bullet of `host-kit-standards.md` to D2
 - [x] F.7 Commit the group with `/ka:commit` once the test command of `host-kit` passes
   - The six scripts exit 0, 1461 ✓ and no ✗. The checks of 4.1 and 4.2 repeated with this code give the same results as before
+
+## Fix of round 2
+
+- [x] G.1 Delegate this group to `ka-developer`: layer `host-kit`, finding R2-01, tasks G.2 to G.4, `design.md` (D5) and the spec delta
+- [x] G.2 Test first: a Copilot CLI replaced with `respawn-pane -k` by one whose program opens late, with the old title up, ends idle with the new `--resume` once it sets its title. Verify it fails with the code of f943c425
+- [x] G.3 Test: a node program that replaces a Copilot CLI, with the old title up, is left with no mark by the old end
+  - It passes with the code of f943c425 too: the repaint of the same run drops a Copilot CLI mark with no Copilot CLI running (`state_of_pane`). With that drop taken out in a copy, it fails without the check of `cmd_clear` and passes with it
+- [x] G.4 Change `cmd_clear`, `cmd_title_changed` and the way out of `title-changed` before the lock as D5 says. A title with a session known changes nothing, and the one that completes it keeps the state. Verify the cases pass
+- [x] G.5 Commit the group with `/ka:commit` once the test command of `host-kit` passes
+  - The six scripts exit 0, 1475 ✓ and no ✗. The check of 4.1 repeated with this code gives the same results
+  - The commit also takes the `\}` of 4.3 out of the test script, so it runs with Bash 3.2
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

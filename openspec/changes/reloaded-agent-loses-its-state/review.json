@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 288,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "f943c4252df2acfdec4c25c6ecc5dace1afad57f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-02T12:07:31.953Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "73de22b9250c7794ea74cf8b2050b76c6eff641c",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -84,11 +100,31 @@
       "origin": "introduced",
       "round": 1,
       "sha": "73de22b9250c7794ea74cf8b2050b76c6eff641c",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "cmd_clear",
+      "line": 1254,
+      "title": "A late end can mark the new Copilot CLI with no session, by the old one's title",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "f943c4252df2acfdec4c25c6ecc5dace1afad57f",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "route": "fix",
+      "triage": null,
+      "route": null,
       "followUp": null
     }
   ],

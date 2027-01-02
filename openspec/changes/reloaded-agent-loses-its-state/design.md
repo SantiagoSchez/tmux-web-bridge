@@ -56,6 +56,15 @@ A late end is the hook run from outside the pane's process while an agent runs i
 
 The title is what marks a Copilot CLI before its first message, and `title-changed` does nothing while the pane has a state. When the new Copilot CLI sets its title before the old end arrives, clearing the pane would leave it with no mark. So after an end from outside clears the pane, `cmd_clear` runs `cmd_title_changed` for it, which marks a Copilot CLI with its title and nothing else.
 
+That title can be the old agent's, since `respawn-pane` keeps it. Two things follow:
+
+- `cmd_clear` marks only when a Copilot CLI runs in the pane's tree (`agent_gone copilot` says no). tmux calls any program of node `node`, which with the old title passes for Copilot CLI.
+- The new Copilot CLI may be only its launcher yet, whose arguments do not show `--resume`. The pane is then marked with no session, and `title-changed` completes it: on a pane marked with Copilot CLI that has no session, a Copilot CLI title writes the one `copilot_session` finds and leaves the rest of the state alone. Copilot CLI always sets its title once its program runs, and tmux reports it even when it is the same text. With a session known, or none in the arguments, `title-changed` leaves without the lock, as before.
+
+Until that title the session is not known, as in any Copilot CLI that is opening.
+
+Alternative: mark only once the program runs, by its arguments. The launcher and a Copilot CLI with no options can look the same in `ps`.
+
 ## Earlier decisions
 
 All of these stay:
