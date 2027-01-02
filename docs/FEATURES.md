@@ -4985,7 +4985,7 @@ Al aceptar un mensaje para un agente que no está abierto, twb lo abre con ese n
 
 #### Dónde se abre
 
-En el espacio de ese nombre si está abierto. Si no, twb abre un espacio nuevo, con ese único agente, en la carpeta añadida que se llama así. Con un permiso de equipo, esa carpeta tiene que seguir entre las tuyas, aunque el espacio esté abierto: si la has quitado, no se abre nada y el mensaje queda como no entregable.
+En el espacio de ese nombre si está abierto. Si no, twb abre un espacio nuevo, con ese único agente, en la carpeta añadida que se llama así. Un agente que se cerró y se vuelve a abrir empieza [en su worktree](#el-agente-que-se-vuelve-a-abrir-empieza-en-su-worktree), si trabajaba en uno y sigue ahí. Con un permiso de equipo, esa carpeta tiene que seguir entre las tuyas, aunque el espacio esté abierto: si la has quitado, no se abre nada y el mensaje queda como no entregable.
 
 #### Un solo agente por nombre
 
@@ -5022,12 +5022,63 @@ Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja
 
 Un aviso de twb, como el de que rechazaste un mensaje, no vuelve a abrir el agente que lo envió: si ya está cerrado, el aviso se descarta.
 
+### El agente que se vuelve a abrir empieza en su worktree
+<!-- capability: agent-messaging; requirement: an-agent-opened-again-starts-in-its-worktree -->
+
+Si el agente que se cerró trabajaba en un worktree de git, twb lo vuelve a abrir en la carpeta principal de ese worktree, aunque estuviera en una subcarpeta. Así sigue donde está su trabajo y no cambia ficheros en la rama principal por error. Vale también si su espacio ya no está abierto: twb abre el espacio desde su carpeta añadida, con el agente en el worktree. Que otro agente trabaje ya en ese worktree no lo impide.
+
+| Qué encuentra twb en la máquina | Dónde empieza el agente |
+|---|---|
+| El worktree sigue ahí | En la carpeta principal del worktree |
+| El worktree se borró | En la carpeta de su espacio |
+| La carpeta existe, pero ya no es un worktree de ese repositorio | En la carpeta de su espacio |
+| La máquina no contesta, o su git falla | No se abre: el mensaje queda como no entregable y quien lo envió recibe el aviso |
+
+Si el agente pregunta si te fías del worktree, el mensaje espera tu respuesta y twb no escribe nada en él.
+
+### twb recuerda el worktree de cada agente
+<!-- capability: agent-messaging; requirement: the-hub-keeps-the-worktree-of-each-end-of-a-message -->
+
+Con cada mensaje y cada lanzamiento, el servidor central guarda el último worktree en el que vio trabajar al agente que lo envía y al que lo recibe. Lo conserva cuando el agente se cierra y cuando se reinician tmux o el propio servidor central. Si dos agentes con el mismo nombre trabajaban en worktrees distintos, la respuesta a uno de ellos abre el agente en el worktree del que envió ese mensaje.
+
+Un agente que trabajaba en la copia principal del repositorio, o que había vuelto a ella, no tiene worktree, así que se abre en la carpeta de su espacio. Pasar por una carpeta que no es de ningún repositorio, como `/tmp`, no cambia el worktree guardado. Los mensajes que guardó una versión anterior del servidor central no lo llevan: sus agentes se abren en la carpeta de su espacio.
+
+### Con permiso de equipo, solo en worktrees de tus carpetas
+<!-- capability: agent-messaging; requirement: a-team-permission-opens-an-agent-again-only-in-a-worktree-of-an-added-folder -->
+
+Cuando un mensaje pasa por un permiso de equipo, sin preguntarte, twb solo vuelve a abrir al agente en su worktree si es del repositorio de la carpeta añadida que se llama como su espacio. Da igual dónde esté el worktree, también fuera de esa carpeta. Si es de otro repositorio, el agente se abre en la carpeta añadida. Si no hay una carpeta añadida con el nombre del espacio, no se abre nada y el mensaje queda como no entregable.
+
+### El agente que se vuelve a abrir sabe dónde empieza
+<!-- capability: agent-messaging; requirement: an-agent-opened-again-is-told-where-it-starts -->
+
+La cabecera del mensaje le dice al agente en qué carpeta empieza y por qué:
+
+- es el worktree en el que trabajaba el agente que se cerró;
+- ese worktree ya no existe, y empieza en otra carpeta;
+- ese worktree no es de ninguna de tus carpetas añadidas, y empieza en otra.
+
+Si en el worktree en el que empieza hay otros agentes abiertos, la cabecera da el nombre y la dirección de cada uno y le pide que se ponga de acuerdo con ellos antes de cambiar ficheros. Cuenta también el que twb acaba de abrir ahí para otro mensaje. Si otro mensaje espera al mismo agente, su cabecera nombra la misma carpeta.
+
 ### Otro agente con el mismo nombre no recibe el mensaje
 <!-- capability: agent-messaging; requirement: only-a-window-opened-later-takes-the-place-of-a-closed-one -->
 
 Si el agente de destino se cierra y en su espacio hay otro que se llama igual, ese otro nunca recibe el mensaje: ya estaba abierto a la vez, así que es otro agente. Por ejemplo, con dos «tests» en «api», si se cierra el que iba a recibirlo, twb abre un «tests» nuevo y no escribe nada en el que queda. Tampoco lo recibe un agente que ya estaba abierto y toma ese nombre después. Lo mismo vale para las respuestas, para la tarjeta de un mensaje que espera y para los avisos de twb, y también si el agente se cerró con el servidor central parado.
 
-Solo ocupa el lugar del que se cerró un agente abierto después con ese nombre, por ti o por twb para otro mensaje: el mensaje aceptado va a él y no se abre otro.
+Solo ocupa el lugar del que se cerró un agente abierto después con ese nombre, por ti o por twb para otro mensaje: el mensaje aceptado va a él y no se abre otro. La excepción es un agente [de otro worktree](#un-agente-de-otro-worktree-tampoco-lo-recibe), que no lo recibe aunque se abriera después.
+
+### Un agente de otro worktree tampoco lo recibe
+<!-- capability: agent-messaging; requirement: an-agent-of-another-worktree-does-not-take-the-place-of-a-closed-one -->
+
+Si el agente de destino se cerró en un worktree, el mensaje nunca va a otro con su nombre que trabaje en un worktree distinto, aunque lo abrieras tú después: twb vuelve a abrir el que se cerró en el suyo. Por ejemplo, si dos «pagos» de «shop» trabajaban cada uno en su worktree y se cerraron, al contestar a los dos se abren dos agentes, cada uno en su worktree y con su respuesta.
+
+Entre un worktree y la copia principal del repositorio depende de si había otro agente con su nombre:
+
+| Caso | Qué pasa |
+|---|---|
+| Estaban abiertos a la vez dos con ese nombre, uno en la copia principal y otro en un worktree | Cada uno se abre en su carpeta y ninguno recibe la respuesta del otro. |
+| Era el único con ese nombre, y después lo abriste tú en la copia principal | El mensaje va al que abriste, y no se abre otro. |
+
+Un agente que twb ha vuelto a abrir cuenta como del worktree en el que se cerró, aunque ese worktree se haya borrado y haya empezado en la carpeta del espacio: los siguientes mensajes para él le llegan ahí.
 
 ### Dos agentes con el mismo nombre cuando tmux se reinicia
 <!-- capability: agent-messaging; requirement: a-shared-name-decides-nothing-after-tmux-restarts -->
@@ -5066,7 +5117,11 @@ Si el agente remitente se cerró, la respuesta se acepta igual: twb lo vuelve a 
 ### La orden dice de dónde sale y a dónde va
 <!-- capability: agent-messaging; requirement: the-command-says-where-a-message-comes-from-and-goes -->
 
-Al enviar un mensaje, al responder y al preguntar en qué quedó, `twb-agent.sh` enseña, además del número y el estado, la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, y si twb abre o abrió el de destino para entregarlo. También al escribir a un número, como «4.3», dice a qué agente corresponde. Con un servidor central anterior, que no manda esos datos, la orden enseña solo el número y el estado, sin dar error.
+Al enviar un mensaje, al responder y al preguntar en qué quedó, `twb-agent.sh` enseña, además del número y el estado, la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, y si twb abre o abrió el de destino para entregarlo. También al escribir a un número, como «4.3», dice a qué agente corresponde.
+
+Si el agente de destino se cerró en un worktree, la orden dice, mientras está por abrir, en qué worktree se abrirá si sigue ahí. Cuando twb ya lo ha abierto, dice en qué carpeta empezó.
+
+Con un servidor central anterior, que no manda todos esos datos, la orden enseña los que recibe, como mínimo el número y el estado, sin dar error.
 
 ### Caducidad
 <!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
@@ -5232,7 +5287,7 @@ El permiso vale en todas las máquinas y cubre solo al orquestador y a los agent
 | Pasa sin preguntarte | Sigue esperando tu decisión |
 |---|---|
 | Los lanzamientos del orquestador en una de tus carpetas | Lo que abran sus agentes |
-| Sus mensajes que abren un agente en una de tus carpetas | Los mensajes entre dos de sus agentes |
+| Sus mensajes que abren un agente en una de tus carpetas, o que vuelven a abrir uno que se cerró en un worktree del repositorio de una de ellas, aunque el worktree esté fuera | Los mensajes entre dos de sus agentes |
 | Los mensajes entre el orquestador y sus agentes, en los dos sentidos | Sus mensajes a un agente que no abrió él |
 
 Una regla entre dos espacios sigue dejando pasar los mensajes que ya permitía.

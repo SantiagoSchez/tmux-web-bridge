@@ -109,18 +109,22 @@
   - Recorded as round 1, `pre-pr`, at `1fe0dd69`: four REQUIRED (R1-01 to R1-04), no suggestion and no question. Fixed in group 6b
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
   - PR #285
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+  - PR #285, round 1 of `/ka:review-pr`, full, at `d2fcc342`: approved with one nitpick (a test title). R1-01 to R1-04 resolved. The gate passes; no suggestion to triage, no question and no follow-up to offer
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features reopen-agent-in-its-worktree` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+- [x] 10.1 Run `/ka:update-features reopen-agent-in-its-worktree` and verify `ka features-check --strict` exits 0
+  - Five new sections and four updated in `docs/FEATURES.md`; `ka features-check --strict` exits 0
+- [x] 10.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+  - Server 3848 of 3848, the six host-kit scripts and web 1174 pass, with the typechecks
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [x] 11.1 The project has no E2E suite; this step does not apply
+  - Recorded: not applicable
 
 ## 12. Human review
 <!-- ka-step: 9 -->
