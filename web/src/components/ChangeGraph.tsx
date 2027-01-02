@@ -206,7 +206,7 @@ export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; ta
     return () => void (previewLayers.value = previewLayers.value.filter((p) => p !== mine));
   }, [picking, owner]);
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!picking || !shown) return;
     // Only with nothing over the tab, as the explorer's preview: an open drop-down's list, a sheet,
     // a dialog, the search or the «Agentes» board take Escape first.

@@ -42,7 +42,8 @@ function useOpeningFocus(card: { current: HTMLElement | null }) {
 function useDialogKeys(close: () => void, run: () => void) {
   const now = useRef({ close, run });
   now.current = { close, run };
-  useEffect(() => {
+  // A layout effect: an Escape pressed as the dialog shows must be taken here, not by the client's.
+  useLayoutEffect(() => {
     let leaving = false;
     const onDown = (ev: KeyboardEvent) => {
       const list = openDropdown.peek();

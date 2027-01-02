@@ -70,6 +70,9 @@ function dragToClose(down: PointerEvent, sheet: HTMLElement, backdrop: HTMLEleme
   sheet.addEventListener('pointercancel', up);
 }
 
+/** The Escapes a sheet has taken: one under it that hears the same press leaves it alone. */
+const taken = new WeakSet<Event>();
+
 /**
  * Bottom sheet on the phone, centred card on wide screens. Escape, a tap outside
  * or (on the phone) dragging it down by its top closes it.
@@ -125,9 +128,14 @@ export function Sheet(props: {
       vv.removeEventListener('scroll', fit);
     };
   }, [picker]);
-  useEffect(() => {
+  // A layout effect: an Escape pressed as the sheet shows is heard.
+  useLayoutEffect(() => {
     // Only the one on top (the last one) closes: a dialog over the settings leaves them open.
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && [...document.querySelectorAll('.sheet-backdrop')].pop() === backdrop.current && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || taken.has(e) || [...document.querySelectorAll('.sheet-backdrop')].pop() !== backdrop.current) return;
+      taken.add(e);
+      onClose();
+    };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [onClose]);

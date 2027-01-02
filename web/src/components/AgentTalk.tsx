@@ -203,7 +203,7 @@ function useFocus(talk: TaskTalk) {
   if (talk.from) opener.current = talk.from;
   const last = useRef(talk);
   last.current = talk;
-  useEffect(() => close.current?.focus({ preventScroll: true }), [talk.from]);
+  useLayoutEffect(() => close.current?.focus({ preventScroll: true }), [talk.from]);
   useLayoutEffect(
     () => () => {
       const { gaveWay } = last.current;

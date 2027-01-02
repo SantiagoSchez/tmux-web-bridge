@@ -122,7 +122,7 @@ export function Explorer({ x, open, create, fill }: { x: ExplorerState; open?: (
   const empty = !at ? '' : query ? 'Nada coincide.' : at.dirs.length || at.files.length ? 'Solo hay carpetas y ficheros ocultos.' : 'La carpeta está vacía.';
   const root = useRef<HTMLDivElement>(null);
   const previewing = !!(at && selected);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!previewing) return;
     // Escape closes the preview, not the sheet: caught on its way down, before the
     // sheet's own listener, and only in the sheet on top (the one Escape would close).

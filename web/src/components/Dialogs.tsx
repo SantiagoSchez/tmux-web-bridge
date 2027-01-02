@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
@@ -352,7 +352,8 @@ function ConfirmDialog({ d, close }: { d: Extract<Dialog, { kind: 'confirm' }>; 
 function PromptDialog({ d, close }: { d: Extract<Dialog, { kind: 'prompt' }>; close: () => void }) {
   const [value, setValue] = useState(d.value);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // A layout effect, here and in the other fields of a dialog: what is typed as it shows goes in it.
+  useLayoutEffect(() => {
     if (d.noFocus) return;
     input.current?.focus();
     input.current?.select();
@@ -1066,7 +1067,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
   const [base, setBase] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
+  useLayoutEffect(() => input.current?.focus(), []);
   const target = useMemo(() => ({ folder: item.folder, sub: item.sub }), [item.folder, item.sub]);
   const baseKey = worktreeBaseKey(host.id, item);
   const problem = name.trim() ? worktreeNameProblem(name.trim()) : null;
@@ -1223,7 +1224,7 @@ function NewFolderForm(props: {
   const [name, setName] = useState(props.value);
   const [subfolders, setSubfolders] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!props.focus) return;
     input.current?.focus();
     input.current?.select();

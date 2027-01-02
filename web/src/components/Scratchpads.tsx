@@ -1,5 +1,5 @@
 import { computed } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { noteLength, SCRATCHPAD_COUNT, SCRATCHPAD_COUNTER_FROM, SCRATCHPAD_MAX_CHARS, SCRATCHPAD_MAX_NOTES } from '../../../shared/scratchpads';
 import type { ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadNote, ScratchpadNoteOrigin, ScratchpadPasteRequest } from '../../../shared/types';
 import { api } from '../api';
@@ -371,7 +371,8 @@ export function QuickNoteDialog({ close }: { close: () => void }) {
   const at = PADS.findIndex((p) => p.at === pad);
   const count = scratchpads.value[pad]?.length ?? 0;
 
-  useEffect(() => {
+  // A layout effect: what is typed as it shows goes in the note.
+  useLayoutEffect(() => {
     before.current = document.activeElement;
     field.current?.focus();
   }, []);

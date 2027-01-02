@@ -116,6 +116,8 @@ export class Panel {
   readonly read: string[] = [];
   /** What the hub answers to a path, `{}` to one not set: null to fail as with no connection. */
   readonly answers: Record<string, object | null> = {};
+  /** What a tree action answers with, by its `op`; one not set answers with no data. */
+  readonly results: Record<string, object> = {};
   private socket: WebSocketRoute | null = null;
 
   constructor(
@@ -147,7 +149,7 @@ export class Panel {
         const msg = JSON.parse(String(data)) as ClientMessage;
         this.sent.push(msg);
         // The id of a decision is that of what it decides: the hub answers it with the list that follows.
-        if ('id' in msg && msg.t !== 'agentDecide') socket.send(JSON.stringify({ t: 'result', id: msg.id, ok: true }));
+        if ('id' in msg && msg.t !== 'agentDecide') socket.send(JSON.stringify({ t: 'result', id: msg.id, ok: true, data: msg.t === 'action' ? this.results[msg.op] : undefined }));
       });
       socket.send(JSON.stringify({ t: 'welcome', clientId: 'test', vapidPublicKey: '' }));
       this.show(fleet);

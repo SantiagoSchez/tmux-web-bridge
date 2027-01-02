@@ -35,6 +35,27 @@ test('posts to the origin of its client alone once it has its init', async ({ cl
   await expect.poll(() => posted.jsonValue()).toEqual([{ type: 'close', to: new URL(page.url()).origin }]);
 });
 
+test('closes with Escape the moment it shows', async ({ client, page }) => {
+  // The effects that wait for the paint (a frame, or 35 ms with none) are held back a second.
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    const later = window.setTimeout.bind(window);
+    window.requestAnimationFrame = (run) => frame(() => later(run, 1000));
+    window.setTimeout = ((run: TimerHandler, wait?: number, ...args: unknown[]) => later(run, wait === 35 ? 1000 : wait, ...args)) as typeof window.setTimeout;
+  });
+  await client.load();
+  const frame = await client.open();
+  const posted = await frame.evaluateHandle(() => {
+    const out: string[] = [];
+    Object.assign(window, { parent: { postMessage: (m: { type: string }) => out.push(m.type) } });
+    return out;
+  });
+
+  await page.keyboard.press('Escape');
+
+  await expect.poll(() => posted.jsonValue()).toContain('close');
+});
+
 test('sends nothing to a window that is not the one that holds it', async ({ client, page }) => {
   await client.load();
   const frame = await client.open();

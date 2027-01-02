@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PanelShortcutId } from '../../../shared/shortcuts';
 import type { AutomationInfo, FileList, GitChanges, HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { panelActions } from '../actions';
@@ -209,7 +209,8 @@ function PaletteSheet() {
     return query || tab === 'actions' ? 'Nada coincide.' : 'No hay agentes ni terminales abiertos.';
   };
 
-  useEffect(() => input.current?.focus(), []);
+  // A layout effect, so that what is typed as it shows goes here.
+  useLayoutEffect(() => input.current?.focus(), []);
   useEffect(() => setSel(0), [query, tab]);
   useEffect(() => listRef.current?.children[sel]?.scrollIntoView({ block: 'nearest' }), [sel]);
 

@@ -96,8 +96,9 @@ export function TaskDetail({ t, under }: { t: BoardTask; under?: boolean }) {
     if (held && document.activeElement === document.body) root.current?.focus({ preventScroll: true });
   });
 
-  // Opening it, or another card's, takes the focus here; an arrow keeps it.
-  useEffect(() => {
+  // Opening it, or another card's, takes the focus here; an arrow keeps it. A layout effect, as
+  // its Escape below: later, it would take the focus from a field already written in.
+  useLayoutEffect(() => {
     if (!document.activeElement?.closest('.tb-walk')) close.current?.focus({ preventScroll: true });
   }, [t.id]);
 
@@ -113,7 +114,7 @@ export function TaskDetail({ t, under }: { t: BoardTask; under?: boolean }) {
     [],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Caught on its way down: what is over the board closes on the way up, and is still there to see.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value || taskTalk.value || dictating.value) return;
