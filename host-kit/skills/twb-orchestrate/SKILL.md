@@ -31,7 +31,7 @@ One launch per piece of work:
     ...the prompt...
     TWB_MSG
 
-- The title and the names go in single quotes, so they hold no apostrophe.
+- The title and the names go in single quotes, so they hold no apostrophe. The title is the new agent's name in the panel, which shows up to 30 characters: sum up its task in it, and give each agent a different title.
 - The new agent knows nothing of your conversation. Put in the prompt all it needs: the goal, the issue, what you found out, what not to touch, how to check it. At most 8000 characters, and no line may start with `[twb]`.
 - End the prompt asking for a short report with the `reply` command it was given: what it did, the branch, the tests, what is left. twb only tells you that its turn ended, not what it did.
 - For work on code, give each agent its own `--worktree`, named by the repository's branch convention with the issue number. Add `--base` when it does not start from the default branch, and `--agent` only when the owner asks for a particular one.

@@ -127,6 +127,7 @@ The hub SHALL record the run of an automation as being launched before it opens 
 #### Scenario: The hub stops while an automation starts
 
 - **GIVEN** an automation whose command was typed, and the hub stops before its agent is seen
+- **AND** nothing holds push notifications back
 - **WHEN** the hub starts again
 - **THEN** the run is in its history as an error that says the hub restarted while launching it, and a push says so
 

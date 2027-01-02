@@ -139,15 +139,16 @@ The hub SHALL refuse with 400 a message whose text is longer than 8,000 characte
 
 ### Requirement: A message waits for the owner's decision
 
-A message that no space rule or team permission allows SHALL wait for the owner's decision: it SHALL be in «Pendientes» on every device, on a card with both ends' machine, space and window and its text, whole or behind «Ver todo», and the hub SHALL send a push notification with both ends, the text and the buttons «Aceptar» and «Rechazar». A text too long for the notification SHALL be cut and followed by how many characters are missing. The command SHALL answer the message's id and that it waits.
+A message that no space rule or team permission allows SHALL wait for the owner's decision in «Pendientes» on every device, on a card with both ends' machine, space and window and its text, whole or behind «Ver todo», and the hub SHALL send a push notification with both ends, the text (cut when too long, with how many characters are missing) and the buttons «Aceptar» and «Rechazar». The command SHALL print the message id and that it waits. The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: A new message
 
 - **GIVEN** no rule allows the spaces of `dev-box` pane `%3` and `mac` pane `%2`
+- **AND** nothing holds push notifications back, and no device reports that the owner is at it
 - **WHEN** the agent in `dev-box` pane `%3` sends a short message to `mac:%2`
 - **THEN** the command prints the message's id and that it waits for the owner
 - **AND** «Pendientes» shows the message on every device that has it unfolded, with both panes' machine, space and window and the whole text
-- **AND** the owner's subscribed devices get a push notification with «Aceptar» and «Rechazar»
+- **AND** every device with notifications on gets a push notification with «Aceptar» and «Rechazar»
 
 #### Scenario: A text the notification cannot show whole
 
@@ -395,6 +396,12 @@ The text the receiver gets SHALL start with a header, each line marked `[twb]`, 
 - **GIVEN** message 42 from window `checkout` of `shop` on `dev-box` was delivered to `mac:%2`, and that window closed
 - **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42` with a text
 - **THEN** a new message to that window waits for the owner's decision, and the command says that twb opens the window again, with an agent that does not know the earlier conversation
+
+#### Scenario: The sender closed and another agent of its name was open beside it
+
+- **GIVEN** two windows `checkout` of `shop` on `dev-box` run an agent each, message 42 from the first was delivered to `mac:%2`, and the first closed
+- **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42` with a text
+- **THEN** the message waits for the owner's decision saying that twb opens `checkout` again, and the second `checkout` gets nothing
 
 #### Scenario: The sender's agent exited
 
@@ -652,6 +659,12 @@ The kit's hook SHALL approve `twb-agent.sh` for Copilot CLI without a permission
 - **WHEN** an agent sends a message to space `api`, agent `logs`, of `mac`
 - **THEN** the hub answers 409 with an error that calls `logs` a terminal, keeps no message and types nothing into that window
 
+#### Scenario: One agent left of the two of that name
+
+- **GIVEN** two windows `tests` of space `api` on `mac` ran an agent each, and one of them closed
+- **WHEN** an agent sends a message to space `api`, agent `tests`, of `mac`
+- **THEN** the message goes to the one that is open
+
 ### Requirement: A message to a window that is not open is taken when it can be opened
 
 The hub SHALL take a message to a window that does not exist when its space is open on the machine, or one added folder of the machine has that space's name. Otherwise it SHALL answer 404 with the machine's open spaces and folders, or 409 when several folders have that name or the folders cannot be read. A window name that is empty, longer than 100 characters or with control characters SHALL be refused with 400.
@@ -794,7 +807,7 @@ The hub SHALL open a window for a message at most once. When that window closes 
 
 ### Requirement: A closed window is opened again for its message
 
-When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. Each time the machine's tmux server stops or restarts, the hub SHALL give its windows 30 seconds to come back before it opens any.
+When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent; a window that may be another agent's takes nothing. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. Each time the machine's tmux server stops or restarts, the hub SHALL give its windows 30 seconds to come back before it opens any.
 
 #### Scenario: A receiver that closed
 
@@ -854,11 +867,24 @@ Wherever the panel or a push notification shows a message, but for the «Agentes
 - **WHEN** that window closes, before the owner decides
 - **THEN** its card says that the window closed and that accepting the message opens it again
 
+#### Scenario: The receiver closes beside another agent of its name
+
+- **GIVEN** two windows `tests` of `api` run an agent each, and a message to the first waits for the owner
+- **WHEN** the first closes, before the owner decides
+- **THEN** its card says that accepting the message opens the window again, and does not name the second as its receiver
+
 #### Scenario: The missing window appears while the message waits
 
 - **GIVEN** the card of a waiting message says that accepting it opens the window `tests` of `api`
 - **WHEN** the owner opens a window of that name with an agent
 - **THEN** the card no longer says that a window will open
+
+#### Scenario: Windows in doubt appear while the message waits
+
+- **GIVEN** two windows `tests` of `api` ran an agent each, a message to the first waits, tmux restarted on `mac`, and the card says that accepting it opens the window again
+- **WHEN** one `tests` comes back later with its agent, or both do
+- **THEN** the card no longer says that a window will open, and the owner is not offered the team permission for it
+- **AND** the card says again that accepting opens the window once no `tests` is left
 
 #### Scenario: A push for a new window
 
@@ -1029,3 +1055,65 @@ The hub SHALL start the agent of a window it opens for a message with that messa
 - **GIVEN** the agent of a window opened for a message works on it, and the hub has not looked at it yet
 - **WHEN** that agent replies to the message
 - **THEN** the message counts as delivered and its sender gets the reply
+
+### Requirement: Only a window opened later takes the place of a closed one
+
+The hub SHALL give a message whose receiver closed to another window of its name only when that window was opened after the receiver closed. A window that was open beside the receiver is another agent: the message SHALL never go to it, whatever its name is or becomes. The same SHALL hold for a reply, for the card of a message that waits and for the notices of twb.
+
+#### Scenario: Another agent of the same name was open beside the receiver
+
+- **GIVEN** two windows `tests` of `api` run an agent each, a message to the first was accepted, and the first closed before the delivery
+- **WHEN** the hub checks the receiver
+- **THEN** it opens a window `tests` in `api` for the message, and types nothing into the second one
+
+#### Scenario: A window opened after the receiver closed
+
+- **GIVEN** a message to window `tests` of `api` waits, and that window closed
+- **WHEN** a window `tests` with an agent opens in `api` later, by the owner or by twb for another message
+- **THEN** the message goes to that agent once accepted, and the hub opens no other window for it
+
+#### Scenario: A window that takes the name later
+
+- **GIVEN** windows `tests` and `docs` of `api` run an agent each, a message to `tests` was accepted, and `tests` closed before the delivery
+- **WHEN** `docs` is renamed to `tests`
+- **THEN** the message does not go to it, and the hub opens a window `tests` for it
+
+#### Scenario: The hub was stopped when the receiver closed
+
+- **GIVEN** two windows `tests` of `api` run an agent each and a message to the first waits, and the first closes while the hub is stopped
+- **WHEN** the hub starts and the owner accepts the message
+- **THEN** it opens a window `tests` for it, and types nothing into the second one
+
+#### Scenario: A notice to a sender that closed beside another of its name
+
+- **GIVEN** the owner rejected a message whose sender's window closed, and another agent of its name is open
+- **WHEN** the hub checks the sender
+- **THEN** it drops the notice and types nothing into the other one
+
+### Requirement: A shared name decides nothing after tmux restarts
+
+When the machine's tmux server restarted and another agent of the receiver's name was open beside it, the hub SHALL NOT choose between the windows of that name, even when only one is left. It SHALL answer a reply with 409 and the addresses of their agents, and SHALL end an accepted message as undeliverable, with a notice to its sender that says why. With no window of that name back, it SHALL open the closed one again.
+
+#### Scenario: tmux restarts with two agents of the same name
+
+- **GIVEN** two windows `tests` of `api` run an agent each, a message to the first was accepted, and tmux restarted on `mac` before the delivery
+- **WHEN** the 30 seconds have passed and one of the two windows is back, or both are
+- **THEN** the message ends as undeliverable, nothing is typed into any `tests`, and the notice to its sender says why
+
+#### Scenario: A reply after tmux restarted with two agents of the same name
+
+- **GIVEN** two windows `checkout` of `shop` ran an agent each, message 42 from the first was delivered to `mac:%2`, and tmux restarted on `dev-box` and brought back one `checkout`
+- **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42` with a text
+- **THEN** the hub answers 409 with the address of that `checkout`, and keeps no message
+
+#### Scenario: One of the two windows comes back late
+
+- **GIVEN** two windows `tests` of `api` run an agent each, a message to the first waits, or a reply to it does, and tmux restarted on `mac` and brought back neither in 30 seconds
+- **WHEN** one `tests` comes back later and the owner accepts the message
+- **THEN** the message ends as undeliverable, and nothing is typed into that `tests`
+
+#### Scenario: tmux restarts and the receiver had no other of its name
+
+- **GIVEN** a message to window `tests` of `api`, the only one of that name, was accepted, and tmux restarted on `mac` before the delivery
+- **WHEN** one window `tests` is back with its agent
+- **THEN** the hub delivers the message there

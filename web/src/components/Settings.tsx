@@ -632,7 +632,7 @@ function NotificationSettings() {
 
       <Toggle
         title="Silenciar mientras lo uso"
-        desc="Si has usado el teclado o el ratón en los últimos 5 minutos (en cualquier aplicación) y la pantalla no está bloqueada, las notificaciones llegan solo a este dispositivo, y ninguna mientras tengas esta app a la vista: los avisos ya están en la lista de pendientes. Si aquí no tienes activadas las notificaciones, llegan a los demás dispositivos. Necesita esta app abierta, aunque sea oculta o en segundo plano."
+        desc="Si has usado el teclado o el ratón en los últimos 5 minutos (en cualquier aplicación) y la pantalla no está bloqueada, las notificaciones llegan solo a este dispositivo; si aquí no las tienes activadas, llegan a los demás. Con esta app a la vista solo llegan las de lo que no aparece en «Pendientes» ni en «Actividad», como el aviso de un límite de Copilot. Necesita esta app abierta, aunque sea oculta o en segundo plano."
         on={presence === 'on'}
         disabled={presence !== 'on' && presence !== 'off'}
         onChange={(on) => (on ? void enablePresence() : disablePresence())}

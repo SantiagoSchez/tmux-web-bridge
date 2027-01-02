@@ -1129,7 +1129,7 @@ export class TaskBoard extends EventEmitter {
         case 'session':
           throw new Error(OUTSIDE_THE_BOARD);
       }
-      const req: Omit<ExtLaunchRequest, 'host'> = { target: this.targetOf(t), prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
+      const req: Omit<ExtLaunchRequest, 'host'> = { target: this.targetOf(t), prompt, name: t.worktree && o.kind !== 'agent' ? worktreeWindowName(t.worktree) : o.title };
       if (t.worktree) req.worktree = t.worktree;
       if (t.base) req.base = t.base;
       req.skipPermissions = t.skipPermissions;
