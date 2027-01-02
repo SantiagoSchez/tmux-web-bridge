@@ -119,12 +119,30 @@
   - The second run left the first one open while it was not seen (its entry says so), and the third closed it and deleted its worktree, while the second, not seen, stayed
   - Two runs in the same minute shared a worktree, so neither could be closed: each now gets its own (new scenario «Two runs in the same minute»)
 
+## 17. Fix of the review before the pull request
+
+- [x] 17.1 Delegate this group to `ka-developer`: layers `server` (with `shared/`) and `web`, tasks 17.2 to 17.9 (findings R1-01 to R1-09 of `review.json`), `design.md` (D4, D7, D8 and D10) and the spec deltas
+- [x] 17.2 R1-01 and the owner's answer on worktrees: closing an earlier run deletes only worktrees created after it started, by the age the machine gives; the `folder` of a run goes away with what reads it. Test-first with real git: the folder of the automation, an older worktree the agent moved into, one the agent made, a run saved before the update and an age that cannot be read
+- [x] 17.3 R1-02 and R1-05: the history keeps the last 20 runs and up to 30 older ones still of use, test-first with 25 windows left open, a skip and a failure after them; rewrite the test that took the loss of a skipped run as right
+- [x] 17.4 R1-03: an edit that keeps the machine and the folder is saved though the hub no longer knows them; a new one and one that moves are refused, test-first
+- [x] 17.5 R1-07: every route of the automations refuses a bearer token with 401, test-first in `automation-routes.test.ts`
+- [x] 17.6 R1-09: pausing or deleting withdraws the message that waits, test-first in the messenger and the store: waiting, being typed, its window being opened, handed over at that moment, and a removed machine
+- [x] 17.7 R1-08: the form says why the agent it keeps is not open: closed, machine not connected, or no agent in its window. Browser tests of the three
+- [x] 17.8 R1-04 and R1-06, in the code: what the specs now say holds (the name of the automation in the card, the drawer on its third tab), with a test where there is none. `waitText` of `shared/automation-list.ts` names a `threshold` that does not exist: correct its comment
+- [x] 17.9 «is all reached with the keyboard» of `automations.spec.ts` failed once in WebKit in the full run and passed 4 times alone: find what it does not wait for, or the fault it shows, and fix it
+  - A real fault: a sheet listened for Escape only after its first frame, so a key pressed at once was lost, 7 of 80 times in WebKit. It listens from the start now, and 80 of 80 pass
+- [x] 17.10 Run `/opsx:verify` on what the fix changed, the full test commands and the typechecks of `server` and `web` and `ka pr-check --before-review`, and commit with `/ka:commit` once they pass
+  - The full `server` run passes but for «every finished turn of a session's window counts as seen» of `task-seen.test.ts`, which this change does not touch and which fails as much on `master`: 9 of 10 runs there, 10 of 10 here, in turns. The branch `chore/fix-flaky-tests` holds its fix. Other timing tests failed once each under load and passed in the next run
+  - The reading against the deltas found one more gap, fixed here: a message whose typing does not go through after a pause is withdrawn, not delivered later
+
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [x] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
   - first run: typecheck clean, 4068 of 4074 tests pass, on a machine with a load of 50. The 6 that fail are in `gemini-accounts` (twice), `actions`, `paste`, `task-seen` and `worktree-remove`. `paste` passes alone. The other files also fail now and then on `master` with that load: in 15 runs in turns, `worktree-remove` failed once on `master` and never on the branch, and `actions` once and twice. Open until the whole suite passes, after the fix of the review.
-- [ ] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+  - After the fix of the review: 4089 of 4090, and the typecheck passes. The one left is «every finished turn of a session's window counts as seen» of `task-seen.test.ts`, which this change does not touch and which fails as much on `master`: 9 of 10 runs there, 10 of 10 here, in turns. The branch `chore/fix-flaky-tests` holds its fix. Other timing tests failed once each under load and passed in the next run
+- [x] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+  - After the fix of the review: 1421 passed and 34 skipped, in Chromium, Firefox and WebKit, and the typecheck passes
 - [x] 10.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
   - passed; the only warning is the catalogue, which group 13 writes
 
@@ -140,7 +158,9 @@
 
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
   - the 14 deltas and D1 to D10 read against the code: every requirement has its code, and nothing is left of the scheduled messages but their migration and the old entries of «Actividad». Read against the test names, not run again scenario by scenario. No file changed
-- [ ] 12.2 Run `/ka:adversarial-review unify-automations`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [x] 12.2 Run `/ka:adversarial-review unify-automations`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+  - round 1 on 14b1d477: 6 REQUIRED, 2 suggestions, both to fix here, and a question whose answer makes it a blocker. An earlier review of 6c4c9fa1, not recorded because the branch had moved on, asked what becomes of a worktree of the owner that the agent moved into: the owner keeps every worktree that was there before the run. All of it is in group 17
+  - All of it fixed in group 17; the first round on the pull request verifies it
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 

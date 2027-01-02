@@ -707,6 +707,7 @@ const automations = new Automations(config.dataDir, {
   usage: (hostId) => machineAccountUsage(hostId, accounts.info, [...checkNow().kept.values()].flat(), Math.floor(Date.now() / 1000)),
   write: (a) => messenger.sendFromAutomation({ automation: a.id, name: a.name }, a.to, a.prompt),
   message: (id) => agentMessages.get(id),
+  withdraw: (automation, id, reason) => messenger.withdraw(automation, id, reason),
   follow: (ref) => messenger.follow(ref),
   closeEarlier: async (hostId, runs) => {
     const host = hosts.get(hostId);

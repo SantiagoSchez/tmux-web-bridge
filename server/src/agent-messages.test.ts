@@ -119,9 +119,10 @@ test('each state moves only to the states that follow it', () => {
   const allowed: Record<AgentMessageStatus, AgentMessageStatus[]> = {
     pending: ['accepted', 'rejected', 'expired'],
     // Straight to delivered when it is the prompt its agent was started with: nothing is pasted.
-    accepted: ['delivering', 'delivered', 'expired', 'failed'],
-    // Back to accepted when the Enter was not sent.
-    delivering: ['delivered', 'accepted', 'failed'],
+    // Rejected: the message of an automation its owner paused or deleted.
+    accepted: ['delivering', 'delivered', 'rejected', 'expired', 'failed'],
+    // Back to accepted when the Enter was not sent; rejected instead for one withdrawn meanwhile.
+    delivering: ['delivered', 'accepted', 'rejected', 'failed'],
     delivered: [],
     rejected: [],
     expired: [],

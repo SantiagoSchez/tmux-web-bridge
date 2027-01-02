@@ -28,7 +28,9 @@ There is no GitHub issue: the owner asked for this change in the chat.
 - `space-list`: the head of the list loses the button «Programar mensaje».
 - `palette`: «Acciones» also opens the new automation form, and no longer points at the settings.
 - `agent-start`: its requirements name only automations, whose results show in the new tab.
-- `agent-messaging`: twb delivers the message of an automation, which has no sending agent.
+- `agent-messaging`: twb delivers the message of an automation, which has no sending agent, and what only holds for the messages of agents says so.
+- `board-agent-messages`: the last message an agent received can be that of an automation.
+- `scratchpads`: the drawer of a phone has the three tabs.
 - `push-notifications`, `panel-build`, `window-title`, `launch-agent`, `launch-place`, `worktree-base`, `agent-providers`: they name the scheduled message or its old places in the panel.
 
 ## Impact

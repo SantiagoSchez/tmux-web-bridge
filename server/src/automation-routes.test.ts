@@ -98,3 +98,18 @@ test('each refusal of a route answers its status and why', async () => {
   assert.deepEqual(await answer(await post('/api/automations/hecha/run')), done);
   assert.deepEqual(await answer(await post('/api/automations/nada/delete')), gone);
 });
+
+test("no route of the automations is for a token, though it is one the hub made: running one types into an agent for the owner", async () => {
+  const list = async () => (await fetch(`${hub.url}/api/automations`)).json();
+  const before = await list();
+  for (const token of [hub.token, hub.agentToken]) {
+    const authorization = `Bearer ${token}`;
+    const got = await fetch(`${hub.url}/api/automations`, { headers: { authorization } });
+    assert.deepEqual(await answer(got), [401, 'Solo se puede desde el panel']);
+    for (const [path, body] of [['', nightly], ['/pasada/enabled', { enabled: false }], ['/pasada/delete', {}], ['/pasada/run', {}]] as const) {
+      const res = await fetch(`${hub.url}/api/automations${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: hub.url, authorization }, body: JSON.stringify(body) });
+      assert.deepEqual(await answer(res), [401, 'Solo se puede desde el panel'], path);
+    }
+  }
+  assert.deepEqual(await list(), before);
+});

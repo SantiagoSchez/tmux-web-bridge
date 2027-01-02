@@ -44,6 +44,7 @@ import { untilTyped } from './until-typed.js';
 /** Finished ones aside. */
 const MAX_AUTOMATIONS = 50;
 const MAX_RUNS = 20;
+const MAX_OLDER_RUNS = 30;
 const MAX_PROMPT = 10_000;
 /** How many weekly windows an automation of the limits remembers it ran in. */
 const MAX_WINDOWS = 10;
@@ -58,6 +59,9 @@ const INTERRUPTED = 'El hub se reinició mientras lo lanzaba';
 const WAITING = 'El mensaje anterior seguía esperando a su agente';
 /** Why a run in sending ends when its message is no longer in the hub's store: it may have reached the agent. */
 const LOST = 'No se sabe si llegó: el hub ya no conserva el mensaje';
+/** Why the message of an automation is withdrawn. */
+const PAUSED = 'Se pausó antes de entregar el mensaje';
+const DELETED = 'Se borró antes de entregar el mensaje';
 const LAUNCHING = 'Esa automatización se está lanzando';
 const PASSED = 'Esa hora ya ha pasado';
 /** The format of automations.json: the one before had none, and kept the one-offs in scheduled.json. */
@@ -72,6 +76,8 @@ export interface AutomationDeps {
   launch(a: LaunchAutomation, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: (at: LaunchedAt) => void): Promise<ExtLaunchResult>;
   /** Writes the message of `a` to its agent and answers with the id of its AgentMessage. Throws why it could not. */
   write(a: MessageAutomation): Promise<number>;
+  /** Ends that message as rejected with `reason`, unless it no longer waits for its agent. */
+  withdraw(automation: string, messageId: number, reason: string): void;
   /** The AgentMessage of that id; undefined once it is no longer kept. */
   message(id: number): AgentMessage | undefined;
   /** The agent `ref` names as the hub sees it now, renamed, moved or closed: `ref` itself when nothing of it changed. */
@@ -121,17 +127,29 @@ function checkedRuns(runs: AutomationRun[]): AutomationRun[] {
 }
 
 /**
- * A history cut to MAX_RUNS once a run is put at its head: the oldest run that is not looked at goes,
- * or the oldest of all when every one is. The run just added goes only when it is a skipped one and
- * every other is looked at. One still being launched stays, as its window is yet to come, and so
- * does one whose message waits, and one whose window was left open, to be looked at again.
+ * A history cut once a run is put at its head: the last MAX_RUNS runs whatever became of them, and
+ * up to MAX_OLDER_RUNS older ones still of use: one whose window holds the next run, one left open,
+ * to be looked at again, one still being launched and one whose message waits. Past that number the
+ * oldest left open goes first, then the oldest of the rest, and never one being launched or waiting.
  */
 function trimmed(runs: AutomationRun[]): AutomationRun[] {
   if (runs.length <= MAX_RUNS) return runs;
   const checked = new Set(checkedRuns(runs));
-  const spare = runs.findLastIndex((r, i) => i > 0 && r.status !== 'launching' && r.status !== 'sending' && r.kept === undefined && !checked.has(r));
-  const drop = spare > 0 ? spare : runs[0].status === 'skipped' ? 0 : runs.length - 1;
-  return runs.filter((_, i) => i !== drop);
+  const underWay = (r: AutomationRun) => r.status === 'launching' || r.status === 'sending';
+  const older = runs.slice(MAX_RUNS).filter((r) => checked.has(r) || r.kept !== undefined || underWay(r));
+  while (older.length > MAX_OLDER_RUNS) {
+    let drop = older.findLastIndex((r) => r.kept !== undefined && !underWay(r));
+    if (drop < 0) drop = older.findLastIndex((r) => !underWay(r));
+    if (drop < 0) break;
+    older.splice(drop, 1);
+  }
+  return [...runs.slice(0, MAX_RUNS), ...older];
+}
+
+/** Whether `b` does the same kind of thing as `a`, on the same machine and, when it launches, in the same folder. */
+function samePlace(a: Automation, b: Automation): boolean {
+  if (a.does === 'message' || b.does === 'message') return a.does === b.does && a.host === b.host;
+  return a.host === b.host && a.target.folder === b.target.folder && a.target.sub === b.target.sub;
 }
 
 interface Saved {
@@ -251,7 +269,9 @@ export class Automations extends EventEmitter {
     // The number alone is not enough: a store that lost its file numbers from the start again.
     if (!m || !fromAutomation(m.from) || m.from.automation !== a.id) return { status: 'error', message: LOST };
     if (m.status === 'delivered') return { status: 'sent' };
-    if (m.status === 'failed' || m.status === 'expired' || m.status === 'rejected') return { status: 'error', message: m.reason ?? 'El mensaje no se pudo entregar' };
+    // Only a pause or a delete rejects one: nobody is asked about the message of an automation.
+    if (m.status === 'rejected') return { status: 'skipped', message: m.reason };
+    if (m.status === 'failed' || m.status === 'expired') return { status: 'error', message: m.reason ?? 'El mensaje no se pudo entregar' };
     return undefined;
   }
 
@@ -342,7 +362,8 @@ export class Automations extends EventEmitter {
     const now = this.now;
     const a = sanitize(raw, id ?? randomBytes(6).toString('hex'), now);
     if (!a) throw new AutomationError('Automatización inválida', 400);
-    const refused = this.deps.check(a.host, a.does === 'message' ? undefined : a.target);
+    // One that keeps its place is saved though the hub no longer knows it, to be paused or edited.
+    const refused = current && samePlace(current, a) ? null : this.deps.check(a.host, a.does === 'message' ? undefined : a.target);
     if (refused) throw new AutomationError(refused, 400);
     if (current?.ranIn) a.ranIn = current.ranIn;
     // One that stops repeating is finished by its runs from now on, not by those in its history.
@@ -351,6 +372,7 @@ export class Automations extends EventEmitter {
     this.list = current ? this.list.map((x) => (x.id === id ? a : x)) : [...this.list, a];
     this.plan(a);
     this.save();
+    if (current?.enabled && !a.enabled) this.withdraw(a.id, this.runs[a.id] ?? [], PAUSED);
     return this.infoOf(a);
   }
 
@@ -362,6 +384,7 @@ export class Automations extends EventEmitter {
     const changed = this.patch(a, { enabled });
     this.plan(changed);
     this.save();
+    if (a.enabled && !enabled) this.withdraw(id, this.runs[id] ?? [], PAUSED);
     return this.infoOf(changed);
   }
 
@@ -371,13 +394,21 @@ export class Automations extends EventEmitter {
     if (!paused.length) return;
     for (const a of paused) this.plan(this.patch(a, { enabled: false }));
     this.save();
+    for (const a of paused) this.withdraw(a.id, this.runs[a.id] ?? [], PAUSED);
   }
 
   /** Removes one, also while it launches: that launch goes on, and leaves nothing here. */
   remove(id: string): void {
     this.find(id);
+    const runs = this.runs[id] ?? [];
     this.forget(id);
     this.save();
+    this.withdraw(id, runs, DELETED);
+  }
+
+  /** Has the messages of automation `id` that `runs` still wait for withdrawn, each ending its run saying `reason`. */
+  private withdraw(id: string, runs: readonly AutomationRun[], reason: string): void {
+    for (const run of runs) if (run.status === 'sending') this.deps.withdraw(id, run.messageId!, reason);
   }
 
   private forget(id: string): void {
@@ -510,6 +541,10 @@ export class Automations extends EventEmitter {
       if (a.does === 'message') {
         this.keep(a, run);
         const messageId = await this.deps.write(a);
+        // Paused or deleted while it was being handed over. Withdrawn before the run names it, so it ends once.
+        const now = this.list.find((x) => x.id === a.id);
+        const why = !now ? DELETED : a.enabled && !now.enabled ? PAUSED : undefined;
+        if (why) this.deps.withdraw(a.id, messageId, why);
         Object.assign(run, { status: 'sending', messageId });
         // The store may have ended it before its id was here: an idle agent takes it at once.
         Object.assign(run, this.outcome(a, run));
@@ -526,6 +561,8 @@ export class Automations extends EventEmitter {
       this.running.delete(a.id);
     }
     this.save();
+    // Skipped here only as its message was withdrawn: one deleted leaves nothing behind.
+    if (run.status === 'skipped' && !this.list.some((x) => x.id === a.id)) return run;
     this.tell(a, run);
     // A one-off has no switch, and a message opens no window.
     if (run.status === 'launched' && a.does !== 'message' && a.closeEarlier && a.schedule.kind !== 'once') this.closeEarlier(a.id, run);

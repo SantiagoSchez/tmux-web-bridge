@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { cleanupText } from '../../shared/automation-list.js';
@@ -21,11 +21,11 @@ const win = (id: string, path: string, state: PaneState | null = 'idle', name = 
  * The machine of `home` with these windows open in one space. Its tmux closes windows, and nothing
  * else: `closed` has what it closed, and `onClose` runs as it does.
  */
-function box(home: string, windows: WindowInfo[]) {
+function box(home: string, windows: WindowInfo[], env: Record<string, string> = {}) {
   const closed: string[] = [];
   const session = { id: '$1', name: 'my-app', windows } as unknown as SessionInfo;
   const snapshot = { status: 'ok', serverPid: 100, sessions: [session] };
-  const ran = machine(home);
+  const ran = machine(home, env);
   const hooks = { onClose: () => {}, shell: ran.shell };
   const host = {
     id: 'linux-box',
@@ -67,7 +67,7 @@ function box(home: string, windows: WindowInfo[]) {
 
 /** A launched run whose agent opened that window. */
 const ran = (window: string, over: Partial<AutomationRun> = {}): AutomationRun => ({
-  at: 0,
+  at: Date.now() - 60 * 60_000,
   status: 'launched',
   host: 'linux-box',
   serverPid: 100,
@@ -375,15 +375,23 @@ test('a file written as the window closes stops the deletion of the worktree', (
     assert.equal(existsSync(join(wt, 'x')), true);
   }));
 
-// ---------------------------------------------------------------- the owner's folder
+// ---------------------------------------------------------------- the worktrees of before
 
-/** An owner's worktree where an automation launches its agents, and an earlier run already seen in `sub` of it. */
-function owned(home: string, sub = '') {
+const WEEK_SECONDS = 7 * 24 * 3600;
+
+/** Makes `worktree` one git made that long ago, as far as the machine can tell. */
+function madeAgo(home: string, path: string, seconds: number): void {
+  const made = join(git(home, path, 'rev-parse', '--absolute-git-dir'), 'commondir');
+  const at = Date.now() / 1000 - seconds;
+  utimesSync(made, at, at);
+}
+
+/** An owner's worktree, made the week before, where an automation launches its agents, and an earlier run already seen in it. */
+function owned(home: string) {
   const { repo } = fixture(home);
   const mine = worktree(home, repo, 'mine', 'feature/mine');
-  const folder = join(mine, sub);
-  mkdirSync(folder, { recursive: true });
-  return { repo, mine, folder, ...box(home, [win('@1', folder)]) };
+  madeAgo(home, mine, WEEK_SECONDS);
+  return { repo, mine, ...box(home, [win('@1', mine)]) };
 }
 
 /** The scripts sent to the machine from now on that delete a worktree. */
@@ -400,22 +408,18 @@ function deletions({ hooks }: ReturnType<typeof box>): string[] {
 /** A deletion starts after the close has answered. */
 const started = () => new Promise((resolve) => setImmediate(resolve));
 
-for (const [where, sub] of [
-  ['the worktree itself', ''],
-  ['a folder inside it', 'packages/api'],
-] as const) {
-  test(`the window of a run launched in an owner's worktree, ${where}, closes and the worktree stays`, () =>
-    withHome(async (home) => {
-      const at = owned(home, sub);
-      const sent = deletions(at);
-      const run = ran('@1', { folder: at.folder });
-      await at.clean([run]);
-      await started();
-      assert.deepEqual(at.closed, ['@1']);
-      assert.deepEqual([run.closed, run.kept], [true, undefined]);
-      assert.deepEqual(sent, []);
-    }));
-}
+// `ran` has no more than a version before this change saved of a run.
+test("the window of a run in the owner's worktree its automation launches in closes, and the worktree stays", () =>
+  withHome(async (home) => {
+    const at = owned(home);
+    const sent = deletions(at);
+    const run = ran('@1');
+    await at.clean([run]);
+    await started();
+    assert.deepEqual(at.closed, ['@1']);
+    assert.deepEqual([run.closed, run.kept], [true, undefined]);
+    assert.deepEqual(sent, []);
+  }));
 
 test("what an owner's worktree holds, and who else works in it, do not keep the window of a run open", () =>
   withHome(async (home) => {
@@ -424,7 +428,7 @@ test("what an owner's worktree holds, and who else works in it, do not keep the 
     write(join(at.mine, 'x'), '1');
     at.session.windows.push(win('@2', at.mine, 'idle', 'otra'));
     const sent = deletions(at);
-    const run = ran('@1', { folder: at.folder });
+    const run = ran('@1');
     await at.clean([run]);
     await started();
     assert.deepEqual(at.closed, ['@1']);
@@ -432,70 +436,76 @@ test("what an owner's worktree holds, and who else works in it, do not keep the 
     assert.deepEqual(sent, []);
   }));
 
-test("an owner's worktree reached through a symlink is still the owner's", () =>
+test("an agent that moved into an older worktree of the owner leaves it and its branch behind, clean as it is", () =>
   withHome(async (home) => {
-    const at = owned(home);
-    symlinkSync(at.mine, join(home, 'link'));
+    const { repo } = fixture(home);
+    const mine = worktree(home, repo, 'mine', 'feature/mine');
+    madeAgo(home, mine, WEEK_SECONDS);
+    const at = box(home, [win('@1', repo)]);
+    at.session.windows[0]!.panes[0]!.path = mine;
     const sent = deletions(at);
-    await at.clean([ran('@1', { folder: join(home, 'link') })]);
+    await at.clean([ran('@1')]);
     await started();
     assert.deepEqual(at.closed, ['@1']);
     assert.deepEqual(sent, []);
+    assert.equal(existsSync(mine), true);
+    assert.equal(git(home, repo, 'branch', '--list', 'feature/mine').trim().endsWith('feature/mine'), true);
   }));
 
-test("an owner's worktree stays when the folder of the run inside it is gone", () =>
+test("a worktree the agent made is the run's, and is deleted with its window", () =>
   withHome(async (home) => {
     const at = owned(home);
-    const sent = deletions(at);
-    await at.clean([ran('@1', { folder: join(at.mine, 'gone/api') })]);
-    await started();
+    const own = worktree(home, at.mine, 'agent', 'feature/agent');
+    at.session.windows[0]!.panes[0]!.path = own;
+    await at.clean([ran('@1')]);
     assert.deepEqual(at.closed, ['@1']);
-    assert.deepEqual(sent, []);
+    assert.equal((await at.deleted()).worktree.path, own);
+    assert.equal(existsSync(own), false);
+    assert.equal(existsSync(at.mine), true);
   }));
 
-test("a run whose agent left the owner's worktree for one with changes stays, and says so", () =>
+test("a run whose agent left the owner's worktree for one of its own with changes stays, and says so", () =>
   withHome(async (home) => {
     const at = owned(home);
-    const other = worktree(home, at.repo, 'other', 'feature/other');
-    write(join(other, 'x'), '1');
-    at.session.windows[0]!.panes[0]!.path = other;
-    const run = ran('@1', { folder: at.folder });
+    const own = worktree(home, at.repo, 'other', 'feature/other');
+    write(join(own, 'x'), '1');
+    at.session.windows[0]!.panes[0]!.path = own;
+    const run = ran('@1');
     await at.clean([run]);
     assert.deepEqual(at.closed, []);
     assert.equal(run.kept, 'el worktree tiene 1 fichero sin seguimiento');
-    assert.equal(existsSync(other), true);
+    assert.equal(existsSync(own), true);
   }));
 
-for (const [where, base] of [
-  ["inside the owner's one", 'mine'],
-  ['from the repository the run was launched in', 'repo'],
-] as const) {
-  test(`a worktree the agent made ${where} is the run's, and is deleted with its window`, () =>
-    withHome(async (home) => {
-      const at = owned(home);
-      const own = worktree(home, base === 'mine' ? at.mine : at.repo, 'agent', 'feature/agent');
-      at.session.windows[0]!.panes[0]!.path = own;
-      await at.clean([ran('@1', { folder: base === 'mine' ? at.folder : at.repo })]);
-      assert.deepEqual(at.closed, ['@1']);
-      assert.equal((await at.deleted()).worktree.path, own);
-      assert.equal(existsSync(own), false);
-      assert.equal(existsSync(at.mine), true);
-    }));
-}
-
-test('a run whose folder cannot be read leaves its window and its worktree', () =>
+test('a worktree whose age cannot be told once the window is read again stays, window and all, for the next run to look at', () =>
   withHome(async (home) => {
-    const at = owned(home);
-    // Only the reading of the folder fails, the one after that of the window.
-    const shell = at.hooks.shell;
-    afterFirstReading(at, () => {
-      at.hooks.shell = async () => {
-        at.hooks.shell = shell;
-        throw new TmuxError('Command failed', '', 'timeout');
-      };
-    });
-    const run = ran('@1', { folder: at.folder });
+    const { repo } = fixture(home);
+    const wt = worktree(home, repo);
+    const stat = join(home, 'bin/stat');
+    write(stat, '#!/bin/sh\nexec /usr/bin/stat "$@"\n');
+    chmodSync(stat, 0o755);
+    const at = box(home, [win('@1', wt)], { PATH: `${join(home, 'bin')}:${process.env.PATH}` });
+    afterFirstReading(at, () => write(stat, '#!/bin/sh\nexit 1\n'));
+    const run = ran('@1');
     await at.clean([run]);
     assert.deepEqual(at.closed, []);
-    assert.equal(run.kept, 'no se ha podido leer el worktree: Tiempo agotado');
+    assert.equal(run.kept, 'el worktree ha cambiado mientras se leía');
+    assert.equal(existsSync(wt), true);
+  }));
+
+test("a worktree whose age the machine cannot tell is taken as the owner's", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const wt = worktree(home, repo);
+    write(join(home, 'bin/stat'), '#!/bin/sh\nexit 1\n');
+    chmodSync(join(home, 'bin/stat'), 0o755);
+    const at = box(home, [win('@1', wt)], { PATH: `${join(home, 'bin')}:${process.env.PATH}` });
+    const sent = deletions(at);
+    const run = ran('@1');
+    await at.clean([run]);
+    await started();
+    assert.deepEqual(at.closed, ['@1']);
+    assert.equal(run.closed, true);
+    assert.deepEqual(sent, []);
+    assert.equal(existsSync(wt), true);
   }));

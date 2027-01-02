@@ -316,8 +316,10 @@ export function tooManyWaiting(list: readonly AgentMessage[]): boolean {
 const NEXT: Record<AgentMessageStatus, readonly AgentMessageStatus[]> = {
   pending: ['accepted', 'rejected', 'expired'],
   // Straight to delivered when it is the prompt its agent was started with (`prompted`): nothing is pasted.
-  accepted: ['delivering', 'delivered', 'expired', 'failed'],
-  delivering: ['delivered', 'accepted', 'failed'],
+  // Rejected once accepted only for an automation its owner paused or deleted, while the message waited
+  // or, being typed then, once its Enter did not go.
+  accepted: ['delivering', 'delivered', 'rejected', 'expired', 'failed'],
+  delivering: ['delivered', 'accepted', 'rejected', 'failed'],
   delivered: [],
   rejected: [],
   expired: [],

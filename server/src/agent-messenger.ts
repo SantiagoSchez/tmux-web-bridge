@@ -204,6 +204,10 @@ export class AgentMessenger {
   private readonly started = new Set<string>();
   /** The agents being started, each by its pane (paneKey). */
   private readonly starts = new Map<string, Promise<void>>();
+  /** The messages a window is being opened for, until the start of its agent with them ends. */
+  private readonly starting = new Set<number>();
+  /** Why each message withdrawn while an agent was being given it ends, should it wait again. */
+  private readonly withdrawals = new Map<number, string>();
   private running: Promise<void> | null = null;
   private again = false;
   private timer: NodeJS.Timeout | null = null;
@@ -310,6 +314,25 @@ export class AgentMessenger {
     console.log(`[agentes] mensaje ${m.id} de la automatización «${oneLine(sender.name)}» a ${logged(receiver)}`);
     this.wake();
     return m.id;
+  }
+
+  /**
+   * Ends message `id` of an automation its owner paused or deleted, as rejected with `reason`, while
+   * it waits. One being typed, or that an agent was or is being started with, goes on, and ends that
+   * way only if it waits again.
+   */
+  withdraw(automation: string, id: number, reason: string): void {
+    const m = this.deps.messages.get(id);
+    // The number alone is not enough: a store that lost its file numbers from the start again.
+    if ((m?.status !== 'accepted' && m?.status !== 'delivering') || !fromAutomation(m.from) || m.from.automation !== automation) return;
+    if (m.status === 'delivering' || m.prompted || this.starting.has(id)) this.withdrawals.set(id, reason);
+    else this.reject(m, reason);
+  }
+
+  private reject(m: AgentMessage, reason: string): void {
+    this.deps.messages.update({ ...m, status: 'rejected', endedAt: this.now(), reason });
+    this.withdrawals.delete(m.id);
+    console.log(`[agentes] mensaje ${m.id} anulado: ${reason}`);
   }
 
   /**
@@ -923,17 +946,28 @@ export class AgentMessenger {
         // No key goes to a box of an agent in no known state: it takes the paste only if it is empty.
         empty: pane.state !== null,
         waits: pane.state !== 'busy',
-        // Saved right before the paste: a hub that stops in the middle never pastes it twice.
-        pasting: () => this.deps.messages.update((current = delivering)),
+        pasting: () => {
+          // Withdrawn while the kit or the box was read: nothing goes in.
+          if (this.deps.messages.get(id)?.status !== 'accepted') return false;
+          // Saved right before the paste: a hub that stops in the middle never pastes it twice.
+          this.deps.messages.update((current = delivering));
+          return true;
+        },
       });
     } catch (err) {
+      if (current === m && this.deps.messages.get(id)?.status !== 'accepted') return;
       return this.fail(current, 'not-typed', `No se pudo escribir en el destino: ${(err as Error).message}`);
     } finally {
       release();
     }
     if (!sent) {
-      // No Enter went: the message still waits.
-      if (current !== m) this.deps.messages.update(m);
+      // Nothing went in: it is as it was.
+      if (current === m) return;
+      // No Enter went: it waits again, unless it was withdrawn while it was being typed, and then it
+      // goes straight to its end, so that no pass takes it.
+      const why = this.withdrawals.get(id);
+      if (why === undefined) this.deps.messages.update(m);
+      else this.reject(m, why);
       return;
     }
     this.delivered(delivering);
@@ -1067,6 +1101,7 @@ export class AgentMessenger {
     const next: AgentMessage = { ...rest, to: emptied(m.to), opens: openingFor(m), openedAt: this.now() };
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
     this.deps.messages.update(next);
+    this.starting.add(m.id);
     try {
       const machine = this.deps.machineFolders(host);
       const kept = next.opens === 'again' ? next.to.worktree : undefined;
@@ -1087,6 +1122,7 @@ export class AgentMessenger {
       }
       this.startWith(opened, host, machine.command);
     } catch (err) {
+      this.starting.delete(m.id);
       this.fail(next, 'not-opened', `No se pudo abrir el agente: ${(err as Error).message}`);
     }
   }
@@ -1135,6 +1171,7 @@ export class AgentMessenger {
       } finally {
         release?.();
         this.starts.delete(key);
+        this.starting.delete(m.id);
         this.wake();
       }
     })();
@@ -1288,6 +1325,8 @@ export class AgentMessenger {
 
   /** The activity event of a message that reached its end, on its receiver's window; none for an automation's, which tells its own run. */
   private ended(m: AgentMessage): void {
+    // Delivered, failed or expired: it will not wait again.
+    this.withdrawals.delete(m.id);
     if (m.status !== 'delivered' && m.status !== 'rejected' && m.status !== 'expired' && m.status !== 'failed') return;
     const { from, by } = m;
     if (fromAutomation(from)) return;

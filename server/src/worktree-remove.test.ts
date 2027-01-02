@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { basename, dirname, join } from 'node:path';
 import { mock, test } from 'node:test';
@@ -36,9 +36,61 @@ test('a clean worktree two panes work in is read once, with its branch, its main
     const { repo } = fixture(home);
     const wt = worktree(home, repo, 'login', 'feature/14-login');
     mkdirSync(join(wt, 'sub'));
-    assert.deepEqual(await read(home, [wt, join(wt, 'sub')]), [
+    assert.deepEqual((await read(home, [wt, join(wt, 'sub')])).map(({ age: _, ...w }) => w), [
       { worktree: { path: wt, name: 'login', branch: 'feature/14-login', dirty: 0, untracked: 0, ahead: 0, hook: false }, main: repo, hooks: [] },
     ]);
+  }));
+
+test("each worktree is read with the seconds since git made it, by the machine's clock, with GNU's stat or BSD's, and none when it cannot be told", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const wt = worktree(home, repo);
+    const made = join(git(home, wt, 'rev-parse', '--absolute-git-dir'), 'commondir');
+    const stat = join(home, 'bin/stat');
+    /** The age the machine gives with this `stat` ahead of its own. */
+    const age = async (script?: string) => {
+      write(stat, `#!/bin/sh\n${script ?? 'exec /usr/bin/stat "$@"'}\n`);
+      chmodSync(stat, 0o755);
+      const [found] = await readWorktrees(machine(home, { PATH: `${dirname(stat)}:${process.env.PATH}` }), [wt]);
+      return found!.age;
+    };
+    utimesSync(made, Date.now() / 1000 - 3600, Date.now() / 1000 - 3600);
+    const bsd = '[ "$1" = -f ] && [ "$2" = %m ] && exec /usr/bin/stat -c %Y "$3"; echo "stat: illegal option" >&2; exit 1';
+    for (const script of [undefined, bsd]) {
+      const seconds = await age(script);
+      assert.ok(seconds !== undefined && seconds >= 3600 && seconds < 3660, String(seconds));
+    }
+    assert.equal(await age('exit 1'), undefined);
+    assert.equal(await age('echo soon'), undefined);
+    // A clock set back since: nothing says how old it is.
+    utimesSync(made, Date.now() / 1000 + 3600, Date.now() / 1000 + 3600);
+    assert.equal(await age(), undefined);
+    // Locking, moving and repairing it leave the date it was made.
+    utimesSync(made, Date.now() / 1000 - 3600, Date.now() / 1000 - 3600);
+    const before = statSync(made).mtimeMs;
+    git(home, repo, 'worktree', 'lock', wt);
+    git(home, repo, 'worktree', 'unlock', wt);
+    git(home, repo, 'worktree', 'move', wt, `${wt}-moved`);
+    renameSync(`${wt}-moved`, `${wt}-elsewhere`);
+    git(home, repo, 'worktree', 'repair', `${wt}-elsewhere`);
+    assert.equal(statSync(made).mtimeMs, before);
+  }));
+
+test('the age of a worktree is taken as the reading starts, without what a slow git then takes', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const folders = [worktree(home, repo), worktree(home, repo, 'other')];
+    const made = Math.floor(Date.now() / 1000) - 3600;
+    for (const wt of folders) utimesSync(join(git(home, wt, 'rev-parse', '--absolute-git-dir'), 'commondir'), made, made);
+    // A git that takes seconds to tell the state, and notes when it was done.
+    const real = execFileSync('/bin/sh', ['-c', 'command -v git']).toString().trim();
+    const done = join(home, 'done');
+    program(join(home, 'git-bin'), 'git', `case " $* " in *" status "*) sleep 2; date +%s >> ${shQuote(done)} ;; esac\nexec ${shQuote(real)} "$@"`);
+    const found = await readWorktrees(machine(home, { PATH: `${join(home, 'git-bin')}:${process.env.PATH}` }), folders);
+    // Each was read before the first wait ended, so no wait is in its age, however loaded the machine.
+    const first = Number(readFileSync(done, 'utf8').split('\n')[0]);
+    for (const { age } of found) assert.ok(age !== undefined && age >= 3600 && age <= first - 2 - made, `${age} of ${first - made}`);
+    assert.equal(found.length, 2);
   }));
 
 test('the files with changes and the untracked ones are counted one by one, whatever git is set to show', () =>

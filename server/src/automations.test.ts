@@ -26,8 +26,9 @@ const base = {
 };
 
 /** What a test that is not about it needs of the hub: every machine and folder is there and connected, with no account read, and no messenger. */
-const hub: Pick<AutomationDeps, 'check' | 'connected' | 'usage' | 'write' | 'message' | 'follow' | 'closeEarlier'> = {
+const hub: Pick<AutomationDeps, 'check' | 'connected' | 'usage' | 'write' | 'message' | 'withdraw' | 'follow' | 'closeEarlier'> = {
   closeEarlier: async () => {},
+  withdraw: () => {},
   message: () => undefined,
   follow: (ref) => ref,
   check: () => null,
@@ -298,9 +299,9 @@ test(
 const UNKNOWN = 'twb no ha reconocido el agente en el terminal: comprueba en él que ha arrancado';
 
 /** A scheduler over `dir` whose launches the test moves on by hand, and the runs it tells. */
-function byHand(dir: string, panes = new Map<string, PaneState | null>()) {
+function byHand(dir: string, panes = new Map<string, PaneState | null>(), over: Partial<AutomationDeps> = {}) {
   const { launches, launch } = manualLaunches();
-  const auto = new Automations(dir, { ...hub, now: () => at('2026-11-12T10:00:00'), paneState: (_h, pane) => panes.get(pane), serverPid: () => 100, launch });
+  const auto = new Automations(dir, { ...hub, now: () => at('2026-11-12T10:00:00'), paneState: (_h, pane) => panes.get(pane), serverPid: () => 100, launch, ...over });
   const told: AutomationRun[] = [];
   auto.on('run', (_a, r: AutomationRun) => told.push({ ...r }));
   return { auto, launches, told, panes };
@@ -446,7 +447,7 @@ test(
     const next = await auto.runNow(id);
     assert.equal(next.status, 'skipped');
     assert.equal(launched.length, 1);
-    assert.deepEqual(auto.info[0].runs.map((r) => r.status), [...Array<string>(19).fill('skipped'), 'launched']);
+    assert.deepEqual(auto.info[0].runs.map((r) => r.status), [...Array<string>(20).fill('skipped'), 'launched']);
     assert.deepEqual(auto.info[0].runs[0], next);
   }),
 );
@@ -469,10 +470,10 @@ test(
 );
 
 test(
-  'a skipped run is not kept when it could only take the place of a failed run whose window is still looked at',
+  'a skipped run is in the history though the 20 before it all hold the next one',
   withDir(async (dir) => {
     const hand = byHand(dir);
-    const { auto, launches, told, panes } = hand;
+    const { auto, launches, panes } = hand;
     const { id } = auto.upsert(base);
     for (let i = 0; i < 20; i++) await ranByHand(hand, id, 'Mac ha dejado de contestar');
     panes.set('%1', 'busy');
@@ -481,9 +482,8 @@ test(
       assert.equal(launches.length, 20, 'no window is opened');
       await next;
     }
-    assert.deepEqual(auto.info[0].runs.map((r) => r.status), Array<string>(20).fill('error'));
+    assert.deepEqual(auto.info[0].runs.map((r) => r.status), ['skipped', 'skipped', ...Array<string>(20).fill('error')]);
     assert.equal(auto.info[0].runs.at(-1)!.pane, '%1');
-    assert.deepEqual(told.slice(20).map((r) => r.status), ['skipped', 'skipped']);
   }),
 );
 
@@ -606,7 +606,8 @@ test(
     const next = auto.runNow(id);
     assert.equal(launches.length, 26, 'no window is opened');
     const skipped = await next;
-    assert.deepEqual([skipped.status, skipped.window, auto.info[0].runs.length], ['skipped', '@1', 20]);
+    // The 20 last and, beyond them, the one whose window holds the next.
+    assert.deepEqual([skipped.status, skipped.window, auto.info[0].runs.length], ['skipped', '@1', 21]);
   }),
 );
 
@@ -1141,6 +1142,33 @@ test(
   }),
 );
 
+test(
+  'an edit that keeps the machine and folder is saved though the hub no longer knows them; a new one, and one that moves, are refused',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    // Once gone, neither the machine of the automations nor any folder of it is the hub's.
+    let gone = false;
+    const { auto } = setup(dir, clock, new Map(), undefined, {
+      check: (host, target) => (!gone ? null : host === 'mac' ? 'No existe la máquina «mac»' : target ? 'Esa carpeta no está entre las de dev-box' : null),
+    });
+    const launches = auto.upsert(base);
+    const elsewhere = auto.upsert({ ...base, host: 'dev-box' });
+    const writes = auto.upsert(message);
+    gone = true;
+    assert.equal(auto.upsert({ ...base, id: launches.id, name: 'Otro nombre' }).name, 'Otro nombre');
+    assert.equal(auto.upsert({ ...base, id: elsewhere.id, host: 'dev-box', prompt: 'Otra cosa' }).prompt, 'Otra cosa');
+    assert.equal(auto.upsert({ ...message, id: writes.id, to: { ...tests, pane: '%8' } }).prompt, message.prompt);
+    const refused = (raw: unknown, why: string) => assert.throws(() => auto.upsert(raw), { status: 400, message: why });
+    refused(base, 'No existe la máquina «mac»');
+    refused({ ...base, id: elsewhere.id }, 'No existe la máquina «mac»');
+    refused({ ...base, id: elsewhere.id, host: 'dev-box', target: { folder: '~/otra' } }, 'Esa carpeta no está entre las de dev-box');
+    refused({ ...base, id: elsewhere.id, host: 'dev-box', target: { ...base.target, sub: 'api' } }, 'Esa carpeta no está entre las de dev-box');
+    // To write to an agent, or to launch one again, is another place too.
+    refused({ ...message, id: launches.id }, 'No existe la máquina «mac»');
+    refused({ ...base, id: writes.id }, 'No existe la máquina «mac»');
+  }),
+);
+
 // ---------------------------------------------------------------- messages
 
 test(
@@ -1606,8 +1634,15 @@ function mail(dir: string, clock: { now: Date }, atOnce?: Partial<AgentMessage>)
   const savedAtWrite: (string | undefined)[] = [];
   const end = (id: number, status: AgentMessage['status'], reason?: string) =>
     store.update({ ...store.get(id)!, status, endedAt: clock.now.getTime(), ...(reason && { reason }) });
-  const deps: Pick<AutomationDeps, 'write' | 'message'> = {
+  /** What the hub was asked to withdraw: automation, message and why. */
+  const withdrawn: [string, number, string][] = [];
+  const deps: Pick<AutomationDeps, 'write' | 'message' | 'withdraw'> = {
     message: (id) => store.get(id),
+    // As the messenger does with one that still waits.
+    withdraw: (automation, id, reason) => {
+      withdrawn.push([automation, id, reason]);
+      if (store.get(id)?.status === 'accepted') end(id, 'rejected', reason);
+    },
     write: async (a: MessageAutomation) => {
       savedAtWrite.push(saved(dir)[a.id]?.[0]?.status);
       const { id } = store.add({ at: clock.now.getTime(), from: { automation: a.id, name: a.name }, to: a.to, text: a.prompt, status: 'accepted', by: 'automation' });
@@ -1615,7 +1650,7 @@ function mail(dir: string, clock: { now: Date }, atOnce?: Partial<AgentMessage>)
       return id;
     },
   };
-  return { store, deps, end, savedAtWrite };
+  return { store, deps, end, savedAtWrite, withdrawn };
 }
 
 /** The scheduler with the store it writes in, wired as the hub wires them, and what it tells of its runs. */
@@ -1684,7 +1719,7 @@ test(
     const first = await auto.runNow(id);
     for (let i = 0; i < 25; i++) assert.deepEqual([(await auto.runNow(id)).status, auto.info[0].runs[0].message], ['skipped', WAITING]);
     assert.equal(store.list.length, 1);
-    assert.equal(auto.info[0].runs.length, 20);
+    assert.equal(auto.info[0].runs.length, 21);
     assert.equal(auto.info[0].runs.at(-1)!.status, 'sending');
     end(first.messageId!, 'delivered');
     assert.equal(auto.info[0].runs.at(-1)!.status, 'sent');
@@ -1865,6 +1900,100 @@ test(
   }),
 );
 
+// ---------------------------------------------------------------- the message of a paused or deleted one
+
+const PAUSED = 'Se pausó antes de entregar el mensaje';
+const DELETED = 'Se borró antes de entregar el mensaje';
+
+test(
+  'pausing an automation withdraws the message that waits: its run is skipped saying why, and it holds no later one',
+  withDir(async (dir) => {
+    const { auto, store, told, withdrawn } = mailing(dir, { now: at('2026-11-12T10:00:00') });
+    const { id } = auto.upsert(message);
+    const messageId = (await auto.runNow(id)).messageId!;
+    const paused = auto.setEnabled(id, false);
+    assert.deepEqual(withdrawn, [[id, messageId, PAUSED]]);
+    assert.deepEqual(paused.runs.map((r) => [r.status, r.message]), [['skipped', PAUSED]]);
+    assert.equal(saved(dir)[id][0].status, 'skipped');
+    assert.deepEqual(told, [['sending', undefined], ['skipped', PAUSED]]);
+    // Paused, it is still run by hand, and pausing it again is no new pause.
+    assert.equal((await auto.runNow(id)).status, 'sending');
+    auto.setEnabled(id, false);
+    assert.equal(withdrawn.length, 1);
+    assert.equal(store.list[1].status, 'accepted');
+  }),
+);
+
+test(
+  'saving an active automation switched off withdraws the message that waits, as pausing it does',
+  withDir(async (dir) => {
+    const { auto, withdrawn } = mailing(dir, { now: at('2026-11-12T10:00:00') });
+    const { id } = auto.upsert(message);
+    const messageId = (await auto.runNow(id)).messageId!;
+    auto.upsert({ ...message, id, prompt: 'Sigue con la otra' });
+    assert.deepEqual(withdrawn, [], 'saved as active, its message waits');
+    auto.upsert({ ...message, id, enabled: false });
+    assert.deepEqual(withdrawn, [[id, messageId, PAUSED]]);
+    assert.deepEqual(history(auto, id), [['skipped', PAUSED]]);
+    // One that was off already is not paused again.
+    await auto.runNow(id);
+    auto.upsert({ ...message, id, enabled: false });
+    assert.equal(withdrawn.length, 1);
+  }),
+);
+
+test(
+  'removing a machine withdraws the messages that wait of the automations it pauses',
+  withDir(async (dir) => {
+    const { auto, store } = mailing(dir, { now: at('2026-11-12T10:00:00') });
+    const { id } = auto.upsert(message);
+    await auto.runNow(id);
+    auto.pauseHost('mac');
+    assert.equal(store.list[0].status, 'rejected');
+    assert.deepEqual(history(auto, id), [['skipped', PAUSED]]);
+  }),
+);
+
+test(
+  'deleting an automation withdraws its message, and nothing is told of its run',
+  withDir(async (dir) => {
+    const { auto, store, told, withdrawn } = mailing(dir, { now: at('2026-11-12T10:00:00') });
+    const { id } = auto.upsert(message);
+    const messageId = (await auto.runNow(id)).messageId!;
+    auto.remove(id);
+    assert.deepEqual(withdrawn, [[id, messageId, DELETED]]);
+    assert.equal(store.list[0].status, 'rejected');
+    assert.deepEqual([auto.info, told], [[], [['sending', undefined]]]);
+  }),
+);
+
+test(
+  'a message handed over as its automation is paused or deleted is withdrawn once it has its number',
+  withDir(async (dir) => {
+    for (const how of ['paused', 'deleted'] as const) {
+      const box = mail(dir, { now: at('2026-11-12T10:00:00') });
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const { auto } = setup(dir, { now: at('2026-11-12T10:00:00') }, new Map(), undefined, { ...box.deps, write: async (a) => (await held, box.deps.write(a)) });
+      box.store.on('change', () => auto.messagesChanged());
+      const told: string[] = [];
+      auto.on('run', (_a, r: AutomationRun) => told.push(r.status));
+      const { id } = auto.upsert(message);
+      const running = auto.runNow(id);
+      if (how === 'paused') auto.setEnabled(id, false);
+      else auto.remove(id);
+      assert.deepEqual(box.withdrawn, [], 'there is no message yet');
+      release();
+      const run = await running;
+      const why = how === 'paused' ? PAUSED : DELETED;
+      assert.deepEqual([run.status, run.message], ['skipped', why], how);
+      assert.deepEqual(box.withdrawn, [[id, run.messageId!, why]], how);
+      // A deleted one leaves nothing behind.
+      assert.deepEqual(told, how === 'paused' ? ['skipped'] : [], how);
+    }
+  }),
+);
+
 // ---------------------------------------------------------------- what a run tells
 
 const writing = { id: 'm1', name: 'Seguir', host: 'mac', does: 'message' as const, to: tests } as Automation;
@@ -2017,35 +2146,6 @@ test(
   }),
 );
 
-for (const worktree of [false, true]) {
-  test(
-    `a run ${worktree ? 'with' : 'without'} a worktree of its own keeps the folder it was launched in, though its automation moves to another`,
-    withDir(async (dir) => {
-      const clock = { now: at('2026-11-12T17:00:00') };
-      const panes = new Map<string, PaneState | null>();
-      const asked: (string | undefined)[][] = [];
-      let n = 0;
-      const { auto } = setup(dir, clock, panes, undefined, {
-        launch: async (a, _req, onTyped) => {
-          const where = { session: '$1', window: `@${++n}`, pane: `%${n}` };
-          panes.set(where.pane, 'idle');
-          onTyped?.({ ...where, serverPid: 100, folder: `/home/u/${a.target.folder}` });
-          return { host: 'mac', hostName: 'Mac', space: 'twb', windowName: 'x', createdSpace: false, ...where };
-        },
-        closeEarlier: async (_host, runs) => void asked.push(runs.map((r) => r.folder)),
-      });
-      const { id } = auto.upsert({ ...tidied, worktree, target: { folder: 'mine' } });
-      await auto.runNow(id);
-      auto.upsert({ ...tidied, id, worktree, target: { folder: 'other' } });
-      clock.now = new Date(clock.now.getTime() + 60_000);
-      await auto.runNow(id);
-      await settled();
-      assert.deepEqual(asked, [['/home/u/mine']]);
-      assert.deepEqual(saved(dir)[id]!.map((r) => r.folder), ['/home/u/other', '/home/u/mine']);
-    }),
-  );
-}
-
 test(
   'a run whose window was left open stays in the history past its limit, to be looked at again',
   withDir(async (dir) => {
@@ -2058,7 +2158,81 @@ test(
     const { id } = auto.upsert(tidied);
     for (let i = 0; i < 25; i++) await run(id);
     const windows = auto.info[0]!.runs.map((r) => r.window);
-    assert.equal(windows.length, 20);
-    assert.equal(windows.at(-1), '@1');
+    assert.deepEqual([windows.length, windows[0], windows.at(-1)], [21, '@25', '@1']);
+  }),
+);
+
+const UNSEEN = 'su agente ha terminado y no lo has visto';
+
+test(
+  'a skip and a failure after 25 windows left open show on top, and the 25 are still there to be closed',
+  withDir(async (dir) => {
+    let seen = false;
+    const panes = new Map<string, PaneState | null>();
+    const hand = byHand(dir, panes, {
+      closeEarlier: async (_host, runs) => {
+        for (const r of runs) {
+          if (seen && r.window === '@1') Object.assign(r, { closed: true, kept: undefined });
+          else r.kept = UNSEEN;
+        }
+      },
+    });
+    const { auto, launches } = hand;
+    const { id } = auto.upsert(tidied);
+    const ranAndSeen = async () => {
+      await ranByHand(hand, id);
+      panes.set(`%${launches.length}`, 'idle');
+      await settled();
+    };
+    for (let i = 0; i < 26; i++) await ranAndSeen();
+    panes.set('%26', 'busy');
+    assert.equal((await auto.runNow(id)).status, 'skipped');
+    panes.set('%26', 'idle');
+    const failing = auto.runNow(id);
+    launches.at(-1)!.fail('Mac no está conectada');
+    await failing;
+    const runs = () => auto.info[0]!.runs;
+    assert.deepEqual(runs().slice(0, 2).map((r) => r.status), ['error', 'skipped']);
+    assert.equal(runs().filter((r) => r.kept).length, 25);
+    // The owner looks at the oldest: the next launch closes it.
+    seen = true;
+    await ranAndSeen();
+    assert.equal(runs().find((r) => r.window === '@1')!.closed, true);
+  }),
+);
+
+test(
+  'past 30 older runs still of use the oldest left open goes first, and never one launching or sending',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T17:00:00') };
+    const { id } = setup(dir, clock, new Map()).auto.upsert(base);
+    const file = join(dir, 'automations.json');
+    const stored = JSON.parse(readFileSync(file, 'utf8')) as { runs: Record<string, AutomationRun[]> };
+    const run = (n: number, over: Partial<AutomationRun> = {}): AutomationRun => ({ at: n, status: 'launched', host: 'mac', serverPid: 100, window: `@${n}`, pane: `%${n}`, ...over });
+    stored.runs[id] = [
+      // The last 20, newest first: 100 down to 81.
+      ...Array.from({ length: 20 }, (_, i) => run(100 - i)),
+      // Older and of use: 30 left open, then one that holds the next run on another machine and a message that waits.
+      ...Array.from({ length: 30 }, (_, i) => run(60 - i, { kept: UNSEEN })),
+      run(2, { host: 'dev-box' }),
+      run(1, { status: 'sending', messageId: 7, window: undefined, pane: undefined }),
+    ];
+    writeFileSync(file, JSON.stringify(stored));
+    const { auto } = setup(dir, clock, new Map());
+    await auto.runNow(id);
+    const old = auto.info[0]!.runs.slice(20).map((r) => r.at);
+    // The run that left the last 20 is not of use. Of the 32 that are, two go: the oldest left open.
+    assert.deepEqual(old, [...Array.from({ length: 28 }, (_, i) => 60 - i), 2, 1]);
+  }),
+);
+
+test(
+  'past 30 older runs that all hold the next one, the oldest goes',
+  withDir(async (dir) => {
+    const hand = byHand(dir);
+    const { id } = hand.auto.upsert(base);
+    for (let i = 0; i < 55; i++) await ranByHand(hand, id, 'Mac ha dejado de contestar');
+    const windows = hand.auto.info[0]!.runs.map((r) => r.window);
+    assert.deepEqual([windows.length, windows[0], windows.at(-1)], [50, '@55', '@6']);
   }),
 );

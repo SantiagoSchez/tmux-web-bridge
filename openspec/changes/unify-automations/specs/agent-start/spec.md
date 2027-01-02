@@ -73,3 +73,55 @@ A task added or retried with «Ejecutar ya» SHALL get its answer within 25 seco
 - **GIVEN** two automations due at 09:00, and the first one's agent takes 3 minutes to start
 - **WHEN** 09:00 comes
 - **THEN** the second one opens its window once the first one's command is typed, without waiting for its agent
+
+### Requirement: An automation does not run beside an agent of its own at work
+
+A run of an automation that repeats SHALL be skipped while an agent works, or waits for the owner, in the window of its last launched run, or in that of a later run that ended in an error once its window was open. Only the windows of the machine the automation runs on now SHALL count, and only while the tmux server they were opened in is running. Those runs SHALL stay in its history.
+
+#### Scenario: The run the hub was stopped in
+
+- **GIVEN** a run that the hub was stopped in, whose agent works in its window
+- **WHEN** the automation's next run comes
+- **THEN** it is skipped
+
+#### Scenario: A machine that stopped answering during the launch
+
+- **GIVEN** a run that ended in an error because its machine stopped answering once the command was typed, and whose agent works in that window
+- **WHEN** the machine answers again and the automation's next run comes
+- **THEN** it is skipped, and no second agent starts in that folder
+
+#### Scenario: An agent that works for many runs
+
+- **GIVEN** a launched run whose agent waits for the owner, and 25 later runs skipped because of it
+- **WHEN** the automation's next run comes
+- **THEN** it is skipped
+
+#### Scenario: A machine that was away for many runs
+
+- **GIVEN** a launched run whose agent works, and 25 later runs that failed because the machine was not connected
+- **WHEN** the machine is back and the automation's next run comes
+- **THEN** it is skipped
+
+#### Scenario: The automation moves to another machine
+
+- **GIVEN** a run on one machine, and the automation moved to another where a pane with the same id has an agent at work
+- **WHEN** the automation's next run comes
+- **THEN** it is launched
+
+#### Scenario: tmux restarted since the last run
+
+- **GIVEN** a launched run, and its machine's tmux restarted, with an agent of something else at work in a pane with the same id
+- **WHEN** the automation's next run comes
+- **THEN** it is launched
+
+#### Scenario: A run that failed before the last one finished
+
+- **GIVEN** a launched run whose agent works, and a later run that failed with no agent in its window
+- **WHEN** the automation's next run comes
+- **THEN** it is skipped
+
+#### Scenario: A one-off beside an earlier agent
+
+- **GIVEN** a nightly automation changed to run once, whose last agent is still working
+- **WHEN** its time comes
+- **THEN** it is launched

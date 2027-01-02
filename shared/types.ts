@@ -2042,8 +2042,8 @@ export interface AutomationRun {
   at: number;
   /**
    * launching: its agent is starting, or its message is being handed over; launched; sending: the
-   * message waits for its agent to take it; sent; skipped: the previous run was still at it;
-   * error: it could not launch or deliver.
+   * message waits for its agent to take it; sent; skipped: the previous run was still at it, or its
+   * message was withdrawn as the automation was paused or deleted; error: it could not launch or deliver.
    */
   status: 'launching' | 'launched' | 'skipped' | 'error' | 'sending' | 'sent';
   /** Ran from «Ejecutar ahora». */
@@ -2068,8 +2068,6 @@ export interface AutomationRun {
   window?: string;
   pane?: string;
   worktree?: string;
-  /** The folder its launch opened it in: a linked worktree that holds it is the owner's, never deleted with the window. */
-  folder?: string;
 }
 
 /**
@@ -2379,7 +2377,10 @@ export interface AgentMessage {
   waiting?: string;
   /** When it reached its end (delivered, rejected, expired, failed). */
   endedAt?: number;
-  /** expired, failed: why, in Spanish, for the panel. */
+  /**
+   * expired, failed, and rejected when it is an automation's, withdrawn as it was paused or deleted:
+   * why, in Spanish, for the panel.
+   */
   reason?: string;
   /** failed: the cause, for the notice to its sender; missing in a message stored before the hub kept it. */
   failure?: AgentFailure;

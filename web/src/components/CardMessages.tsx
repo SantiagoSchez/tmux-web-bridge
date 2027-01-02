@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { fromAutomation, senderName } from '../../../shared/agent-messages';
+import { senderName } from '../../../shared/agent-messages';
 import { mailHold, messageStart } from '../../../shared/board-messages';
 import type { AgentMail, AgentMessage, BoardTask } from '../../../shared/types';
 import { hosts } from '../state';
@@ -84,8 +84,7 @@ function Received({ t, mail, inRow }: { t: BoardTask; mail: AgentMail; inRow?: b
       <span class="tb-msg-head">
         <IconMessage />
         <span class="tb-msg-who">
-          De {fromAutomation(mail.from) && 'la automatización '}
-          <b>{senderName(mail.from)}</b>
+          De <b>{senderName(mail.from)}</b>
         </span>
         <span class="tb-msg-when">{hold ?? ago(mail.endedAt ?? mail.at)}</span>
       </span>

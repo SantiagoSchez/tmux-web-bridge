@@ -216,7 +216,8 @@ An automation that repeats and launches agents SHALL have a switch «Cerrar las 
 
 ### Requirement: Closing an earlier run loses no work
 
-When an earlier run worked in a worktree, the hub SHALL close its window only if that worktree can be deleted with nothing lost: no changed or untracked files, every commit in a branch of origin, no other window in it and nothing else that blocks its deletion. It SHALL then delete the worktree as closing the window from the panel does. Otherwise it SHALL leave both, and the history SHALL say why.
+When an earlier run worked in a worktree created since it started, the hub SHALL close its window only if that worktree can be deleted with nothing lost: no changed or untracked files, every commit in a branch of origin, no other window in it and nothing else that blocks its deletion. It SHALL then delete the worktree as closing the window from the panel does. Otherwise it SHALL leave both, and the history SHALL say why.
+
 #### Scenario: Everything is in origin
 
 - **GIVEN** an earlier run already seen, whose worktree has no changes and whose branch is pushed
@@ -235,9 +236,9 @@ When an earlier run worked in a worktree, the hub SHALL close its window only if
 - **WHEN** a new run launches its agent
 - **THEN** the window and the worktree of the earlier run stay
 
-### Requirement: Closing an earlier run keeps the owner's folder
+### Requirement: Closing an earlier run keeps the worktrees of before
 
-An automation MAY launch its agents in a folder that is itself a worktree of the owner. That worktree is not the run's own: the hub SHALL NOT delete it, and what it holds SHALL NOT keep the window of an earlier run open.
+The hub SHALL delete with the window of an earlier run only worktrees created after that run started. One that was there before, as the folder the automation launches in can be, and one whose age cannot be read SHALL stay, and what they hold SHALL NOT keep the window open.
 
 #### Scenario: The folder of the automation is a worktree
 
@@ -245,9 +246,28 @@ An automation MAY launch its agents in a folder that is itself a worktree of the
 - **WHEN** a new run launches its agent
 - **THEN** the window of the earlier run closes, and the worktree stays
 
+#### Scenario: The agent moved into a worktree of the owner
+
+- **GIVEN** an earlier run already seen, whose agent went into a worktree the owner had made the week before, clean and with everything in origin
+- **WHEN** a new run launches its agent
+- **THEN** the window of the earlier run closes, and that worktree and its branch stay
+
+#### Scenario: The agent made a worktree of its own
+
+- **GIVEN** an earlier run already seen, whose agent made a worktree while it worked, clean and with everything in origin
+- **WHEN** a new run launches its agent
+- **THEN** the window of the earlier run closes, and that worktree is deleted
+
+#### Scenario: A run from before the update
+
+- **GIVEN** a run saved by the version before this change, in a worktree of the owner that was there before it
+- **WHEN** the owner turns on «Cerrar las ejecuciones anteriores» and a new run launches its agent
+- **THEN** the window of that run can close, and the worktree stays
+
+
 ### Requirement: An automation is checked when saved
 
-The hub SHALL refuse, saying why and saving nothing, an automation with no name, with an empty prompt or message or one over the length its kind allows, with a schedule that is not valid, with a one-off time that has passed, or for a machine, folder or agent the hub does not know. An edit SHALL be refused when the automation is finished or being run. At most 50 automations that are not finished SHALL be kept.
+The hub SHALL refuse, saying why and saving nothing, an automation with no name, with an empty prompt or message or one over the length its kind allows, with a schedule that is not valid, with a one-off time that has passed, or, when it is new or its place changes, for a machine or folder the hub does not know. An edit SHALL be refused when the automation is finished or being run. At most 50 automations that are not finished SHALL be kept.
 
 #### Scenario: A time that has passed
 
@@ -267,6 +287,29 @@ The hub SHALL refuse, saying why and saving nothing, an automation with no name,
 - **WHEN** the owner tries to save
 - **THEN** it is refused, saying that only twb uses that mark
 
+#### Scenario: A folder no longer added
+
+- **GIVEN** an automation for a folder that the owner has since removed from the settings
+- **WHEN** the owner changes its time and saves
+- **THEN** it is saved with the new time and the same folder
+
+#### Scenario: Moved to a folder the hub does not know
+
+- **GIVEN** a request that moves an automation to a folder that is not added
+- **WHEN** the hub gets it
+- **THEN** it is refused, and the automation stays as it was
+
+### Requirement: Only the panel handles the automations
+
+The hub SHALL refuse with 401 a request to list, save, pause, delete or run an automation that carries a token, whatever else allows it.
+
+#### Scenario: A token and the identity of the network
+
+- **GIVEN** a request to run an automation that comes with the owner's network identity and an access token
+- **WHEN** the hub gets it
+- **THEN** it answers 401, and nothing runs
+
+
 ### Requirement: An automation can be paused
 
 The owner SHALL be able to pause an automation and resume it from its row. Paused, it SHALL NOT run on its own, and can still be run by hand. Resuming a one-off whose time passed meanwhile SHALL ask for a new time. Removing a machine from the hub SHALL pause its automations.
@@ -282,6 +325,41 @@ The owner SHALL be able to pause an automation and resume it from its row. Pause
 - **GIVEN** a one-off automation for Monday at 18:00, paused until Tuesday
 - **WHEN** the owner resumes it
 - **THEN** its form opens for a new time, and it does not run before it has one
+
+### Requirement: Pausing or deleting an automation withdraws its message
+
+When an automation is paused or deleted while its message waits for its agent, the hub SHALL withdraw the message, and the agent SHALL NOT get it. The run of a paused one SHALL become skipped and say why, with no push notification. A message that is already being typed, or that an agent is being opened with, SHALL go on, and SHALL be withdrawn if it goes back to waiting.
+
+#### Scenario: Paused while the agent asks something
+
+- **GIVEN** an hourly automation whose message waits because its agent asks the owner something
+- **WHEN** the owner pauses it and then answers the agent
+- **THEN** the agent does not get the message, the history says that the run was skipped because it was paused, and no push is sent
+
+#### Scenario: Paused while the message is being typed
+
+- **GIVEN** a message being typed into its agent when the owner pauses the automation
+- **WHEN** a permission takes the place of the box before the message is sent
+- **THEN** the message is withdrawn, and the agent does not get it after the owner answers
+
+#### Scenario: Paused from the form
+
+- **GIVEN** an automation whose message waits for its agent
+- **WHEN** an edit of it is saved as paused
+- **THEN** the message is withdrawn
+
+#### Scenario: Deleted while its message waits
+
+- **GIVEN** an automation whose message waits for its agent
+- **WHEN** the owner deletes it
+- **THEN** the message is withdrawn, and the agent never gets it
+
+#### Scenario: Its agent is being opened with the message
+
+- **GIVEN** an automation whose agent was closed, and whose window is being opened again with the message
+- **WHEN** the owner deletes it
+- **THEN** that agent starts with the message
+
 
 ### Requirement: The owner can run an automation at once
 
@@ -369,6 +447,23 @@ Opening the history of an automation SHALL show its runs, the newest first, at l
 - **WHEN** the owner presses the button of that run
 - **THEN** the drawer closes and the panel shows that window
 
+### Requirement: The history keeps the last runs and the windows left open
+
+The history SHALL keep the last 20 runs of an automation, whatever became of them, and beyond those up to 30 older ones whose window is still to be looked at by a later run. Past that number the oldest left open SHALL go first.
+
+#### Scenario: Many nights that nobody looked at
+
+- **GIVEN** a nightly automation with 25 windows left open because the owner has not looked at them
+- **WHEN** the next night is skipped and the one after fails
+- **THEN** the history shows both on top, and the 25 runs are still in it
+
+#### Scenario: An old window looked at later
+
+- **GIVEN** the same automation, and the owner looks at the window of the oldest run
+- **WHEN** a new run launches its agent
+- **THEN** that window closes
+
+
 ### Requirement: One form creates and edits every automation
 
 The form SHALL ask for the name, what the automation does («Lanzar un agente nuevo» or «Escribir a un agente abierto»), its fields, and «Cuándo»: «Una vez», «Días y hora», «Cada N horas», «Antes del reinicio semanal» or «Cron». It SHALL say in words when the automation runs next with what is chosen. A new one SHALL start launching a new agent once, with no folder nor machine chosen, and SHALL NOT be saved without them.
@@ -391,11 +486,28 @@ The form SHALL ask for the name, what the automation does («Lanzar un agente nu
 - **WHEN** the owner chooses «Escribir a un agente abierto»
 - **THEN** the form offers the three, each with its machine and its space, and no terminal
 
+### Requirement: The form keeps an agent that is not open
+
+When the agent of an edited automation is not among the open ones, the form SHALL keep it chosen and say why: its window is closed and will be opened again, its machine is not connected, or no agent runs in its window.
+
 #### Scenario: Editing the message for a closed agent
 
 - **GIVEN** an automation for an agent whose window is closed
 - **WHEN** the owner opens it to edit its text and saves
 - **THEN** the form shows that agent chosen, says that it will be opened again, and keeps it
+
+#### Scenario: Its machine is not connected
+
+- **GIVEN** an automation for an open agent of «mac», which is not connected
+- **WHEN** the owner opens it to edit it
+- **THEN** the form shows that agent chosen and says that its machine is not connected
+
+#### Scenario: The agent has exited
+
+- **GIVEN** an automation for an agent of a connected machine that exited and left its window open
+- **WHEN** the owner opens it to edit it
+- **THEN** the form says that no agent runs in that window now, and nothing about the connection
+
 
 ### Requirement: «Una vez» suggests times from the account's limits
 

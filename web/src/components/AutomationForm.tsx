@@ -71,6 +71,12 @@ const agentKey = (to: AgentRef) => `${to.host} ${to.pane}`;
 /** The value of the agent of what is edited while it is not among the open ones. */
 const KEPT = 'kept';
 
+/** Why the agent kept from what is edited is not among the open ones. */
+function notOpen(to: AgentRef, list: readonly HostInfo[]): string {
+  if (isClosed(to)) return 'Está cerrado: al ejecutarse se volverá a abrir.';
+  return list.find((h) => h.id === to.host)?.status === 'ok' ? 'En su ventana no hay ningún agente ahora.' : 'Su máquina no está conectada ahora.';
+}
+
 /** The agent a message goes to, chosen among the open ones of every machine, or kept from what is edited. */
 function MessageTarget({ to, onChange }: { to: AgentRef | undefined; onChange: (to: AgentRef) => void }) {
   const open = openAgents(hosts.value);
@@ -97,7 +103,7 @@ function MessageTarget({ to, onChange }: { to: AgentRef | undefined; onChange: (
           }}
         />
       </label>
-      {kept && <p class="settings-state small">{isClosed(kept) ? 'Está cerrado: al ejecutarse se volverá a abrir.' : 'Su máquina no está conectada ahora.'}</p>}
+      {kept && <p class="settings-state small">{notOpen(kept, hosts.value)}</p>}
     </div>
   );
 }

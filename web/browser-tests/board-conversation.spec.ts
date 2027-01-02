@@ -235,6 +235,14 @@ test.describe('the conversation', () => {
     await expect(decisions(talk)).toHaveCount(0);
   });
 
+  test('says of one from an automation that it was withdrawn, and why', async ({ panel, page }) => {
+    await opened(panel, page, (shown) => [
+      said(shown, 1, 'checkout', 'tests', 'Sigue', { from: { automation: 'a1', name: 'Seguir' }, by: 'automation', status: 'rejected', reason: 'Se pausó antes de entregar el mensaje' }),
+    ]);
+
+    await expect(conversation(page).locator('.tb-talk-outcome')).toHaveText(['Anulado · Se pausó antes de entregar el mensaje']);
+  });
+
   test('says why one accepted has not got there as its card does, its window found after all', async ({ panel, page }) => {
     const fleet = shop();
     // It keeps the `opens` it was taken with, and has its pane with no `openedAt`: twb opened nothing.

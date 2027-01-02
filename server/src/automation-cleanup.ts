@@ -2,13 +2,12 @@
 // unify-automations, D7). One closes only when there is nothing left to see in it and nothing is
 // lost: as «Cerrar» does from the panel, and its worktree deleted with it. A run left open says why.
 
-import { posix } from 'node:path';
 import type { AutomationRun, PaneState, WindowInfo, WindowWorktree } from '../../shared/types.js';
 import { worktreeStays } from '../../shared/worktree-removal.js';
 import { runAction } from './actions.js';
 import type { ConnectionRegistry } from './connections.js';
 import type { HostMonitor } from './host.js';
-import { readWorktrees, scriptFailure, windowWorktrees, type WorktreeRemovals } from './worktree-remove.js';
+import { type LinkedWorktree, readWindow, scriptFailure, type WorktreeRemovals } from './worktree-remove.js';
 
 export interface CleanupDeps {
   /** The devices with the panel open: a window one of them shows is not closed. */
@@ -95,29 +94,30 @@ const orLeft = <T>(reading: Promise<T>) =>
   });
 
 /**
- * The linked worktrees `folder` is in: the owner's, when an automation launches its agents there.
- * The folders around it are read too, since it may be gone by now.
+ * Those of `found` that are the run's: made no longer ago than it started, `ran` seconds back. One
+ * made before is the owner's, and so is one whose age cannot be told: neither deleted with the
+ * window nor a reason to keep it open.
  */
-async function ownersWorktrees(host: HostMonitor, folder: string): Promise<Set<string>> {
-  const folders = [folder];
-  for (let at = folder; at !== posix.dirname(at); ) folders.push((at = posix.dirname(at)));
-  return new Set((await orLeft(readWorktrees(host.exec, folders))).map((w) => w.worktree.path));
-}
+const ofRun = (found: readonly LinkedWorktree[], ran: number): WindowWorktree[] =>
+  found.flatMap(({ worktree, age }) => (age !== undefined && age <= ran ? [worktree] : []));
 
 /** Closes the window of a run along with its worktree; throws Left, or why the machine could not. */
 async function close(deps: CleanupDeps, host: HostMonitor, run: AutomationRun): Promise<void> {
   const { id: window } = await itsWindow(deps, host, run);
-  const found = await orLeft(windowWorktrees(host, window));
-  // The owner's worktree is not the run's: neither deleted with its window nor a reason to keep it.
-  const owners = found.length && run.folder ? await ownersWorktrees(host, run.folder) : new Set<string>();
-  const worktrees = found.filter((w) => !owners.has(w.path));
+  // Seconds since the run started, counted before each reading: the ages it gives are older for
+  // the time it takes, so a doubtful worktree stays.
+  const elapsed = () => (Date.now() - run.at) / 1000;
+  const ran = elapsed();
+  const worktrees = ofRun(await orLeft(readWindow(host, window)), ran);
   leaveIfHeld(worktrees);
   // Nothing may be lost: the deletion stops at a file written after this.
   const removals = worktrees.map(({ path }) => ({ path, dirty: 0, untracked: 0, commits: 0 }));
-  await deps.removals.close(host, { op: 'killWindow', window, worktrees: removals }, async (read, failure) => {
+  const ranThen = elapsed();
+  await deps.removals.close(host, { op: 'killWindow', window, worktrees: removals }, async (found, failure) => {
     // Reading takes a while: the window as it is now, and its worktrees as read again.
     await itsWindow(deps, host, run);
     if (failure) throw unreadable(failure);
+    const read = ofRun(found, ranThen);
     if (worktrees.some((w) => !read.some((r) => r.path === w.path))) throw new Left('el worktree ha cambiado mientras se leía');
     leaveIfHeld(read);
     await runAction(host, { op: 'killWindow', window });

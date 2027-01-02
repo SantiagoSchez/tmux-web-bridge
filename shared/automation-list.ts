@@ -70,7 +70,7 @@ export function cleanupText(run: AutomationRun): string | null {
   return run.kept ? `Se ha dejado abierta: ${run.kept}` : null;
 }
 
-/** Why an automation of the limits, with more than `threshold` % to be left, has not run. */
+/** Why an automation of the limits has not run. */
 function waitText({ does, schedule, limits }: Pick<AutomationInfo, 'does' | 'schedule' | 'limits'>): string {
   if (schedule.kind !== 'limits' || !limits) return 'Espera al límite semanal';
   const { waiting, reset, left } = limits;

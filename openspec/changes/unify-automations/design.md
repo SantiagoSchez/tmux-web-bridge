@@ -71,7 +71,7 @@ sequenceDiagram
 - `LaunchAutomation`: the fields of today and `closeEarlier?`. A stored one has no `does` and is one of these.
 - `MessageAutomation`: `does: 'message'` and `to: AgentRef`, with `host` the one of `to`.
 
-A one-off is finished when it has a run since it was set to run once. The hub keeps that moment in `onceSince` when it saves a repeating automation as a one-off, and clears it when it repeats again. The history stays whole, since closing the earlier runs (D7) reads it. Whether it is finished is derived and never stored, so there is no flag that can contradict the history. A one-off is never skipped for an earlier run still at work: it has no next time.
+A one-off is finished when it has a run since it was set to run once. The hub keeps that moment in `onceSince` when it saves a repeating automation as a one-off, and clears it when it repeats again. Turning it into a one-off removes none of its runs, since closing the earlier ones (D7) reads them. Whether it is finished is derived and never stored, so there is no flag that can contradict the history. A one-off is never skipped for an earlier run still at work: it has no next time.
 
 Alternative: keep two stores behind one list. Rejected: the owner would turn a one-off into a daily one by deleting it and writing it again, and every rule would still exist twice.
 
@@ -101,6 +101,8 @@ The type forces each place that reads `from` to say what it does with an automat
 - `boardMail`, `CardMessages` and `AgentTalk` show the automation's name.
 - `ended` records nothing in «Actividad»: the automation reports its own run (D5).
 
+Pausing or deleting an automation withdraws its message: `AgentMessenger.withdraw(automation, id, reason)` ends as `rejected`, with the reason, one that is accepted and that no agent is being given (not `delivering`, `prompted` nor in a window being opened). For one that is, it keeps the reason and ends it the same way if the message goes back to waiting. Only this ends a message of an automation as `rejected`, so its run becomes `skipped` with that reason, which sends no push. A run paused or deleted while it is handing its message over withdraws it once it has its number.
+
 Alternative: a delivery of its own in `automations.ts` over `pasteIntoBox`. Rejected: it would repeat the waits after a restart of tmux, the rest between two pastes, the lock of the pane and the agent opened again, and two deliveries to one pane would not know of each other.
 
 Consequence: the text has the limit of a message (`AGENT_TEXT_MAX`, 8000) and not that of a prompt (10 000), and `checkAgentText` refuses a line that starts with `[twb]`.
@@ -121,11 +123,15 @@ The messenger already updates the two ends of each message with each reading of 
 
 With a worktree, it reads `windowWorktrees()` and goes on only when none has `dirty`, `untracked`, `ahead` or `blocked`. It then calls `removals.close()` with zeros, so that a change made between the two readings stops the deletion. Without one, it closes the window through `closeTarget` of `actions.ts`. The window and its worktrees are read again inside `removals.close()`, just before the window closes, so a change between the two readings leaves both. The run keeps `closed: true`, or `kept` with the reason in Spanish.
 
-Every run keeps the path of the folder it was launched in, also one with a worktree of its own, whose agent may go back to that folder. When the folder is itself in a linked worktree, that one is the owner's: it is neither deleted nor a reason to leave the window open. A worktree the agent made for itself counts as the run's.
+A worktree counts as the run's only when it was created after the run started (`run.at`): the one twb made for it, or one its agent made. Any other was there before, so it is the owner's: it is neither deleted nor a reason to leave the window open. The reading of the worktrees (`readWorktreesScript`) gives the age of each one in seconds, by the machine's own clock, from the date of the `commondir` file of its git folder, which git writes when it makes the worktree. The script takes the time of the machine before anything else, so the time git needs to read a large repository does not make a new worktree look older than the run. The hub compares that age with the time since the run started, read before asking, so two clocks that differ do not matter. An age that cannot be read counts as the owner's.
+
+Alternative: keep in each run the folder it was launched in and spare the worktree of that folder. Rejected after the review: a run saved before this change has no folder, and the agent can move into another worktree of the owner.
 
 It closes after the launch, so that a launch that fails leaves the last good run in place. `closeEarlier` missing means off: a stored automation never starts closing windows by itself.
 
 Consequence: a branch merged by squash and deleted in origin has commits that origin lacks, so its worktree stays. That is the safe side, and the history says it.
+
+The history keeps the last 20 runs whatever they are, and up to 30 older ones that are still of use: one whose window holds the next run (`checkedRuns`), one left open (`kept`), one `launching` and one `sending`. Past 30 the oldest `kept` goes first, then the oldest of the rest, and never one `launching` or `sending`. So neither a row of windows nobody looked at hides last night's failure, nor does the file grow without end.
 
 ### D8. The list is pushed to every device, and the routes are those of today
 
@@ -139,6 +145,8 @@ The routes live in `server/src/automation-routes.ts`, as the server standards as
 | `POST /api/automations/:id/run`, `/:id/delete` | The same |
 | `/api/scheduled` and its routes | Removed |
 
+All of them carry `panelOnly`, since running one types into an agent for the owner. `POST /api/automations` checks that the machine and the folder exist only for a new automation or when the edit changes either, so one whose folder was removed can still be edited (`launch-place`, «What is saved keeps its place»).
+
 ### D9. The data moves once, in one write
 
 `automations.json` gets `version: 2`. When it starts on a file without it, `Automations` copies it to `automations.v1.json`, reads `scheduled.json`, and writes the old automations and the converted messages together in one atomic write. Then it renames `scheduled.json` to `scheduled.v1.json`. With `version: 2` already there, a `scheduled.json` left by a stop is only renamed, never read again. So each message is converted exactly once, wherever the hub stops.
@@ -147,7 +155,7 @@ A converted message keeps its id and its time. Its result becomes the only run o
 
 ### D10. The tab is the third of the right column, and the two old places go away
 
-`prefs.padsTab` takes `'automations'`. The tabs are icons, so the third fits in the 240 px of the narrowest column. `web/src/components/AutomationsTab.tsx` has the list, the rows and their history, and `AutomationForm.tsx` the one form, in a `Sheet` as the forms of today. The form uses `LaunchFields.tsx` for the fields of a launch, and a `Select` with the open agents of `hosts` for a message. `Automations.tsx`, `Scheduled.tsx`, the section of Ajustes, the clock button of `Tree.tsx` and `prefs.scheduledFolded` are deleted.
+`prefs.padsTab` takes `'automations'`. The tabs are icons, so the third fits in the 240 px of the narrowest column. `web/src/components/AutomationsTab.tsx` has the list, the rows and their history, and `AutomationForm.tsx` the one form, in a `Sheet` as the forms of today. The form uses `LaunchFields.tsx` for the fields of a launch, and a `Select` with the open agents of `hosts` for a message. An agent that is not among them stays chosen, with the reason: closed, on a machine whose status is not `ok`, or gone from a window still open. `Automations.tsx`, `Scheduled.tsx`, the section of Ajustes, the clock button of `Tree.tsx` and `prefs.scheduledFolded` are deleted.
 
 The order of the list and the words of each row are pure functions in `shared/automation-list.ts`.
 

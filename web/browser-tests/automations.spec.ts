@@ -104,9 +104,9 @@ async function offered(page: Page, of: Locator, name: string): Promise<string[]>
 }
 
 /** The panel with the right column on «Automatizaciones», and the machines and folders of the form. */
-async function showing(panel: Panel, automations: AutomationInfo[] | null, { prefs = {}, path = '' }: { prefs?: Record<string, unknown>; path?: string } = {}): Promise<void> {
+async function showing(panel: Panel, automations: AutomationInfo[] | null, { prefs = {}, path = '', hosts = fleet.hosts }: { prefs?: Record<string, unknown>; path?: string; hosts?: Fleet['hosts'] } = {}): Promise<void> {
   panel.answers['/api/targets'] = TARGETS;
-  await panel.open({ ...fleet, automations }, { prefs: { padsTab: 'automations', ...prefs }, path });
+  await panel.open({ ...fleet, hosts, automations }, { prefs: { padsTab: 'automations', ...prefs }, path });
 }
 
 /** Opens a window from the list: on a phone the list, which the fake panel waits for, is not on its route. */
@@ -184,6 +184,18 @@ test.describe('the tab of the right column', () => {
 
       const drawer = page.locator('.drawer-scratchpads');
       await expect(drawer).toHaveClass(/open/);
+      await expect(drawer.locator('.auto-row')).toBeInViewport();
+    });
+
+    test('is what the drawer opens on once it was the last tab shown', async ({ panel, page }) => {
+      await panel.open({ ...fleet, automations: [launch('Deps')] }, { prefs: { padsTab: 'automations' } });
+      await goTo(page, checkoutRoute);
+
+      await swipeInColumn(page);
+
+      const drawer = page.locator('.drawer-scratchpads');
+      await expect(drawer).toHaveClass(/open/);
+      await expect(tab(page)).toHaveAttribute('aria-selected', 'true');
       await expect(drawer.locator('.auto-row')).toBeInViewport();
     });
   });
@@ -341,6 +353,23 @@ test.describe('the list', () => {
     expect(posted(panel)[0]!.body).toMatchObject({ name: 'Informe', enabled: true, schedule: { kind: 'once', at } });
     expect(posted(panel)[0]!.body).not.toHaveProperty('id');
     await expect(dialog).toHaveCount(0);
+  });
+
+  test('closes its form with an Escape pressed as soon as it shows', async ({ panel, page }) => {
+    await showing(panel, [launch('Deps')]);
+    // Before any frame: the observer runs as soon as the form is in the page.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        if (!document.querySelector('[role="dialog"][aria-label="Editar automatización"]')) return;
+        observer.disconnect();
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+
+    await actions(page, 'Deps').click();
+    await menuItem(page, 'Editar').click();
+
+    await expect(form(page, 'Editar automatización')).toHaveCount(0);
   });
 
   test('is all reached with the keyboard', async ({ panel, page }) => {
@@ -635,6 +664,25 @@ test.describe('the form', () => {
     await expect.poll(() => posted(panel).at(-1)?.body).toMatchObject({ id: 'Seguir', does: 'message', host: 'mac', to: closed, prompt: 'retómalo' });
   });
 
+  const notOpen: [string, Fleet['hosts'][number], string][] = [
+    ['its machine is not connected', { ...mac, status: 'error' }, 'Su máquina no está conectada ahora.'],
+    ['no agent runs in its window', { ...mac, sessions: [space('$2', 'docs', 2, [win('@3', 1, 'writer')])] }, 'En su ventana no hay ningún agente ahora.'],
+  ];
+  for (const [why, now, said] of notOpen) {
+    test(`keeps an agent that is not open as ${why}, and says so`, async ({ panel, page }) => {
+      await showing(panel, [message('Seguir')], { hosts: [linux, now] });
+
+      await actions(page, 'Seguir').click();
+      await menuItem(page, 'Editar').click();
+      const dialog = form(page, 'Editar automatización');
+      await expect(dialog.getByRole('combobox', { name: 'Agente' })).toContainText('writer');
+      await expect(dialog.locator('.settings-state')).toHaveText(said);
+      await saveButton(dialog).click();
+
+      await expect.poll(() => posted(panel).at(-1)?.body).toMatchObject({ id: 'Seguir', to: WRITER });
+    });
+  }
+
   test('keeps the identity and the switch off of what is edited, as stored', async ({ panel, page }) => {
     await showing(panel, [launch('Deps', { enabled: false, nextRun: null, schedule: { kind: 'once', at: inDays(4) } })]);
 
@@ -792,7 +840,7 @@ test.describe('the automation as the sender of a message', () => {
   test('is named on the card of the agent that received it', async ({ panel, page }) => {
     await delivered(panel, page);
 
-    await expect(received(page).locator('.tb-msg-who')).toHaveText('De la automatización Seguir');
+    await expect(received(page).locator('.tb-msg-who')).toHaveText('De Seguir');
   });
 
   test('is named in the conversation, with no mascot, nothing to answer and no card that is missing', async ({ panel, page }) => {

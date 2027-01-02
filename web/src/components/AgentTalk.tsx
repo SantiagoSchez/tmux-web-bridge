@@ -30,7 +30,8 @@ function outcome(message: AgentMessage, all: readonly BoardTask[]): string | nul
   const why = message.reason ? ` · ${message.reason}` : '';
   switch (message.status) {
     case 'rejected':
-      return 'Rechazado';
+      // Nobody decides on one from an automation: it is withdrawn as the automation is paused or deleted.
+      return fromAutomation(message.from) ? `Anulado${why}` : 'Rechazado';
     case 'expired':
       return message.decidedAt === undefined ? 'Caducó sin decidir' : `Caducó${why}`;
     case 'failed':
