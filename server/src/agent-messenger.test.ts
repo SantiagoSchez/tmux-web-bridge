@@ -85,7 +85,7 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
     listed: () => listSpaces(w.order, [w.devBox.snapshot, w.mac.snapshot]),
     machineFolders: (host) => ({ folders: (host.id === 'mac' ? w.mac : w.devBox).folders, command: 'claude' }),
     push: {
-      send: async (p, _only, options) => {
+      send: async (p, options) => {
         w.pushes.push(p);
         w.abouts.push(options?.about);
         return 1;

@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "pr": 279,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "El dueño amplía el alcance: cambiar «Silenciar mientras lo uso» en una pestaña vale en todas las del mismo navegador",
+        "at": "2026-12-31T16:19:51.016Z",
+        "afterRound": 3
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "b5105dfff176b90b3e9fb639dfa6bf79ecd884d8",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-31T15:07:17.659Z",
+      "counts": {
+        "critical": 0,
+        "required": 3,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "39f72cf86e84be1daa4052e50c37e995d9022f71",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T15:43:12.497Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "2b4eb7f415df08a8c40bd7c806527084dce5843a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T16:17:36.608Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "aaed73ca266e566489fad213e5d692a38a7e28d2",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T17:38:05.266Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "9b73ffd86662b654edfe597b2828a1ce84a4451d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T18:05:05.262Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 226,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/push.ts",
+      "symbol": "PushService.send",
+      "title": "The second sending to every device ignores a mute, a quiet schedule or the app in view that started while the first one waited",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "b5105dfff176b90b3e9fb639dfa6bf79ecd884d8",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 191,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "server/src/notifications.ts",
+      "symbol": "Notifier.pushNotified",
+      "title": "With the app in view, a finished turn whose pane shows the idle mark is held back although the app shows it in neither «Pendientes» nor «Actividad»",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "b5105dfff176b90b3e9fb639dfa6bf79ecd884d8",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 32,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/silence-every-notice-while-present/proposal.md",
+      "symbol": "Modified Capabilities",
+      "title": "Main-spec requirements that promise a push in every case but the mute and the quiet schedule are now qualified, and no delta modifies them",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "b5105dfff176b90b3e9fb639dfa6bf79ecd884d8",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 215,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "server/src/push.ts",
+      "symbol": "PushService.send",
+      "title": "With the owner at two devices, the log line says the notice goes only to the first one",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "b5105dfff176b90b3e9fb639dfa6bf79ecd884d8",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 88,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "server/src/push.ts",
+      "symbol": "shownInApp",
+      "title": "With the app in view, the notice of a pane whose machine has just lost its connection is held back although «Pendientes» skips that machine",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "39f72cf86e84be1daa4052e50c37e995d9022f71",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 50,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "web/src/prefsStore.ts",
+      "symbol": null,
+      "title": "Un «apagar» que el almacenamiento rechazó se deshace solo cuando otra pestaña guarda cualquier ajuste",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "aaed73ca266e566489fad213e5d692a38a7e28d2",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": "correctness",
+      "commitLine": 395,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/agent-messenger.ts",
+      "line": 593,
+      "commit": "a61c4469f8d8b108346f0eabdceea035b90a2f97",
+      "pr": 247,
+      "reason": "The notice of an agent message is sent with no recipients, so it reaches every device while the owner works at one: the presence rule lives only in Notifier and every other sender of push.send() skips it.",
+      "round": null,
+      "at": "2026-12-31T14:04:18.534Z"
+    },
+    {
+      "category": null,
+      "commitLine": 60,
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/presence.ts",
+      "line": 60,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "Turning «Silenciar mientras lo uso» on or off changes only its own tab: the others of the browser keep reporting presence, or keep not reporting it, until reloaded",
+      "round": null,
+      "at": "2026-12-31T16:19:51.111Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "748a391d73a7687d3d6082b0a853636ca7d0a9a3",
+    "at": "2027-01-02T00:15:43.264Z"
+  }
+}

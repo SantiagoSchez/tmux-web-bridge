@@ -139,15 +139,16 @@ The hub SHALL refuse with 400 a message whose text is longer than 8,000 characte
 
 ### Requirement: A message waits for the owner's decision
 
-A message that no space rule or team permission allows SHALL wait for the owner's decision: it SHALL be in «Pendientes» on every device, on a card with both ends' machine, space and window and its text, whole or behind «Ver todo», and the hub SHALL send a push notification with both ends, the text and the buttons «Aceptar» and «Rechazar». A text too long for the notification SHALL be cut and followed by how many characters are missing. The command SHALL answer the message's id and that it waits.
+A message that no space rule or team permission allows SHALL wait for the owner's decision in «Pendientes» on every device, on a card with both ends' machine, space and window and its text, whole or behind «Ver todo», and the hub SHALL send a push notification with both ends, the text (cut when too long, with how many characters are missing) and the buttons «Aceptar» and «Rechazar». The command SHALL print the message id and that it waits. The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: A new message
 
 - **GIVEN** no rule allows the spaces of `dev-box` pane `%3` and `mac` pane `%2`
+- **AND** nothing holds push notifications back, and no device reports that the owner is at it
 - **WHEN** the agent in `dev-box` pane `%3` sends a short message to `mac:%2`
 - **THEN** the command prints the message's id and that it waits for the owner
 - **AND** «Pendientes» shows the message on every device that has it unfolded, with both panes' machine, space and window and the whole text
-- **AND** the owner's subscribed devices get a push notification with «Aceptar» and «Rechazar»
+- **AND** every device with notifications on gets a push notification with «Aceptar» and «Rechazar»
 
 #### Scenario: A text the notification cannot show whole
 

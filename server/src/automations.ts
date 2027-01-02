@@ -283,7 +283,7 @@ export function reportAutomationRun(
     deps.activity.add({ kind: run.status, source: 'automation', host: a.host, hostName, window: run.window, windowName: a.name, pane: run.pane, text: run.message });
   }
   if (run.status !== 'error') return;
-  void deps.push.send({ title: `⚠️ ${a.name}`, body: `La automatización no se ha podido lanzar: ${run.message ?? 'error'}`, tag: `automation:${a.id}`, url: '/' }, undefined, { about: { kind: 'activity' } });
+  void deps.push.send({ title: `⚠️ ${a.name}`, body: `La automatización no se ha podido lanzar: ${run.message ?? 'error'}`, tag: `automation:${a.id}`, url: '/' }, { about: { kind: 'activity' } });
 }
 
 /** An automation as kept, from what the panel sent; null (or, `strict`, an error) when it is not one. */

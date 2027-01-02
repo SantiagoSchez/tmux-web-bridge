@@ -42,22 +42,44 @@ function fakeHost(pane: Partial<PaneInfo> = {}, screen = '', status: HostStatus 
   return host as unknown as HostMonitor;
 }
 
-/**
- * The push service at its network boundary: records what would be sent and to whom.
- * Endpoints in `gone` are subscribed but the push service no longer takes them;
- * `quiet`: why pushes are held back right now (the mute or the quiet schedule), or null.
- */
-function fakePush(subscribed: string[], gone: string[] = [], quiet: QuietReason | null = null) {
-  const sent: { payload: PushPayload; only?: readonly string[]; about?: NoticeAbout }[] = [];
+/** The push service as the notifier sees it, holding nothing back: records what it is given to send. */
+function fakePush() {
+  const sent: { payload: PushPayload; about?: NoticeAbout }[] = [];
   const push = {
-    quiet: () => quiet,
-    has: (e: string) => subscribed.includes(e),
-    send: async (payload: PushPayload, only?: readonly string[], options?: { about?: NoticeAbout }) => {
-      sent.push({ payload, only, about: options?.about });
-      return (only ?? subscribed).filter((e) => subscribed.includes(e) && !gone.includes(e)).length;
+    held: () => null,
+    send: async (payload: PushPayload, options?: { about?: NoticeAbout }) => {
+      sent.push({ payload, about: options?.about });
+      return 1;
     },
   };
   return { push: push as unknown as PushService, sent };
+}
+
+/** The hub's reading of the Mac for its push service: connected, its pane %1 waiting on ✅. */
+const macReading = () => ({ id: 'mac', name: 'Mac', status: 'ok', sessions: [{ id: '$1', windows: [{ id: '@1', panes: [{ id: '%1', state: 'done' }] }] }] }) as unknown as HostInfo;
+
+/** The hub's own push service over `conns`, with the Mac and the phone subscribed; the push services (the network boundary) record who is sent to. */
+function realPush(t: TestContext, conns: ConnectionRegistry, quiet: () => QuietReason | null = () => null) {
+  const dir = mkdtempSync(join(tmpdir(), 'twb-notify-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const to: string[] = [];
+  t.mock.method(webpush, 'sendNotification', async (sub: { endpoint: string }) => {
+    to.push(sub.endpoint);
+    return { statusCode: 201, body: '', headers: {} };
+  });
+  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, quiet, conns, macReading);
+  for (const endpoint of [MAC, PHONE]) push.subscribe({ endpoint, keys: { p256dh: 'p', auth: 'a' } }, {});
+  return { push, to };
+}
+
+/** The app open at the Mac, where you are working, on screen or hidden. */
+function atTheMac(conns: ConnectionRegistry, visible: boolean) {
+  const mac = conns.add({});
+  // The name Tailscale gives it, asked only for a connection with an address.
+  mac.device = 'mac';
+  conns.update(mac.id, { visible, present: true });
+  conns.setPushEndpoint(mac.id, MAC);
+  return mac;
 }
 
 function notifier(conns: ConnectionRegistry, push: PushService, host = fakeHost()): Notifier {
@@ -66,57 +88,19 @@ function notifier(conns: ConnectionRegistry, push: PushService, host = fakeHost(
 
 const done = { host: 'mac', pane: '%1', state: 'done' as const, title: '✅ claude [twb]', message: 'Listo' };
 
-test('a pane finishing while you work at the Mac with twb hidden notifies only the Mac', async () => {
+test('a pane finishing while twb is on screen at the device you are using notifies nobody, and /api/notify says so', async (t) => {
   const conns = new ConnectionRegistry();
-  const mac = conns.add({});
-  conns.update(mac.id, { visible: false, present: true });
-  conns.setPushEndpoint(mac.id, MAC);
-  const { push, sent } = fakePush([MAC, 'https://push.example/phone']);
-
-  assert.deepEqual(await notifier(conns, push).onScriptNotify(done), { pushed: true });
-  assert.equal(sent.length, 1);
-  assert.deepEqual(sent[0].only, [MAC]);
-});
-
-test('a pane finishing while twb is on screen at the device you are using notifies nobody', async () => {
-  const conns = new ConnectionRegistry();
-  const mac = conns.add({});
-  conns.update(mac.id, { visible: true, present: true });
-  conns.setPushEndpoint(mac.id, MAC);
-  const { push, sent } = fakePush([MAC]);
+  atTheMac(conns, true);
+  const { push, to } = realPush(t, conns);
 
   assert.deepEqual(await notifier(conns, push).onScriptNotify(done), { pushed: false, reason: 'present' });
-  assert.equal(sent.length, 0);
+  assert.deepEqual(to, []);
 });
 
-test('when the device you are at no longer takes pushes, every device is notified instead', async () => {
+test('a pane icon turning ✅ with no notice from its kit also goes only to the device you are at', async (t) => {
   const conns = new ConnectionRegistry();
-  const mac = conns.add({});
-  conns.update(mac.id, { visible: false, present: true });
-  conns.setPushEndpoint(mac.id, MAC);
-  const { push, sent } = fakePush([MAC, 'https://push.example/phone'], [MAC]);
-
-  assert.deepEqual(await notifier(conns, push).onScriptNotify(done), { pushed: true });
-  assert.deepEqual(sent.map((s) => s.only), [[MAC], undefined]);
-});
-
-test('a notice for a pane the hub does not know also goes only to the device you are at', async () => {
-  const conns = new ConnectionRegistry();
-  const mac = conns.add({});
-  conns.update(mac.id, { visible: false, present: true });
-  conns.setPushEndpoint(mac.id, MAC);
-  const { push, sent } = fakePush([MAC, 'https://push.example/phone']);
-
-  assert.deepEqual(await notifier(conns, push).onScriptNotify({ ...done, pane: '%9' }), { pushed: true });
-  assert.deepEqual(sent.map((s) => s.only), [[MAC]]);
-});
-
-test('a pane icon turning ✅ with no notice from its kit also goes only to the device you are at', async () => {
-  const conns = new ConnectionRegistry();
-  const mac = conns.add({});
-  conns.update(mac.id, { visible: false, present: true });
-  conns.setPushEndpoint(mac.id, MAC);
-  const { push, sent } = fakePush([MAC, 'https://push.example/phone']);
+  atTheMac(conns, false);
+  const { push, to } = realPush(t, conns);
   const host = fakeHost();
   const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, conns, new TallWindows());
 
@@ -124,16 +108,54 @@ test('a pane icon turning ✅ with no notice from its kit also goes only to the 
   assert.ok(ctx);
   n.onTransition({ ...ctx, from: 'busy', to: 'done' });
   await new Promise((r) => setTimeout(r, 20));
-  assert.deepEqual(sent.map((s) => s.only), [[MAC]]);
+  assert.deepEqual(to, [MAC]);
 });
 
-test('a pane finishing while you are at no device notifies every device', async () => {
-  const conns = new ConnectionRegistry();
-  const { push, sent } = fakePush([MAC, 'https://push.example/phone']);
+const QUESTION = { host: 'mac', pane: '%1', state: 'question' as const, title: '🙋 claude [twb]', message: 'Pregunta' };
 
-  assert.deepEqual(await notifier(conns, push).onScriptNotify(done), { pushed: true });
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].only, undefined);
+for (const [what, reason, why] of [
+  ['coming back to the app', 'present', 'tienes twb a la vista en mac'],
+  ['muting', 'muted', 'las notificaciones están silenciadas'],
+] as const) {
+  test(`${what} while the menu is read holds the notice back, and /api/notify says why`, async (t) => {
+    const conns = new ConnectionRegistry();
+    const mac = atTheMac(conns, false);
+    let quiet: QuietReason | null = null;
+    const { push, to } = realPush(t, conns, () => quiet);
+    const host = fakeHost({ state: 'question' }, plainScreen('2.1.337-question-single').join('\n'));
+    const read = host.exec.run.bind(host.exec);
+    host.exec.run = async (args: string[]) => {
+      if (reason === 'present') conns.update(mac.id, { visible: true });
+      else quiet = 'muted';
+      return read(args);
+    };
+
+    let result: unknown;
+    const lines = await pushLog(t, async () => (result = await notifier(conns, push, host).onScriptNotify(QUESTION)));
+
+    assert.deepEqual(result, { pushed: false, reason });
+    assert.deepEqual(to, []);
+    assert.deepEqual(lines, [`[push] 🙋 claude [twb]: no se envía, ${why}`]);
+  });
+}
+
+test('a notice held back costs no reading of the pane, by either way it arrives', async (t) => {
+  const conns = new ConnectionRegistry();
+  atTheMac(conns, true);
+  const { push } = realPush(t, conns);
+  t.mock.method(console, 'log', () => {});
+  let reads = 0;
+  const host = fakeHost({ state: 'done' });
+  host.exec.run = async () => (reads++, '');
+
+  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, conns, new TallWindows());
+  const ctx = host.findPane('%1');
+  assert.ok(ctx);
+  n.onTransition({ ...ctx, from: 'busy', to: 'done' });
+  await new Promise((r) => setTimeout(r, 20));
+  await n.onScriptNotify(QUESTION);
+
+  assert.equal(reads, 0);
 });
 
 /** The `[push]` lines the hub writes while `run` runs: the log is the only trace of a notice held back. */
@@ -144,7 +166,7 @@ async function pushLog(t: TestContext, run: () => Promise<unknown>): Promise<str
 }
 
 test('a notice the machine reports as seen is not pushed and says so in the log', async (t) => {
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   const n = notifier(new ConnectionRegistry(), push);
 
   const lines = await pushLog(t, () => n.onScriptNotify({ ...done, viewed: true, title: '', message: '' }));
@@ -156,7 +178,7 @@ test('a notice for a pane open in a visible web tab is not pushed and says so in
   const conns = new ConnectionRegistry();
   const phone = conns.add({});
   conns.update(phone.id, { visible: true, view: { host: 'mac', window: '@1', pane: '%1' } });
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   const n = notifier(conns, push);
 
   const lines = await pushLog(t, () => n.onScriptNotify(done));
@@ -165,7 +187,7 @@ test('a notice for a pane open in a visible web tab is not pushed and says so in
 });
 
 test('a notice seen at the terminal for a pane the hub does not know names its machine in the log', async (t) => {
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   const n = notifier(new ConnectionRegistry(), push);
 
   const lines = await pushLog(t, () => n.onScriptNotify({ ...done, pane: '%9', viewed: true, title: '', message: '' }));
@@ -174,7 +196,7 @@ test('a notice seen at the terminal for a pane the hub does not know names its m
 });
 
 test('a notice from a machine the panel does not have is not pushed and says so in the log', async (t) => {
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   const n = notifier(new ConnectionRegistry(), push);
 
   const lines = await pushLog(t, () => n.onScriptNotify({ ...done, host: 'portatil-viejo' }));
@@ -183,27 +205,30 @@ test('a notice from a machine the panel does not have is not pushed and says so 
 });
 
 test('a notice inside the quiet schedule is not pushed and says so in the log', async (t) => {
-  const { push, sent } = fakePush([MAC], [], 'quiet hours');
-  const n = notifier(new ConnectionRegistry(), push);
+  const conns = new ConnectionRegistry();
+  const { push, to } = realPush(t, conns, () => 'quiet hours');
+  const n = notifier(conns, push);
 
   let result: unknown;
   const lines = await pushLog(t, async () => (result = await n.onScriptNotify(done)));
   assert.deepEqual(result, { pushed: false, reason: 'quiet hours' });
-  assert.equal(sent.length, 0);
+  assert.deepEqual(to, []);
   assert.deepEqual(lines, ['[push] ✅ claude [twb]: no se envía, es horario de descanso']);
 });
 
-test('the same notice outside the quiet schedule is pushed', async () => {
-  const { push, sent } = fakePush([MAC], [], null);
+test('the same notice outside the quiet schedule is pushed', async (t) => {
+  const conns = new ConnectionRegistry();
+  const { push, to } = realPush(t, conns);
 
-  assert.deepEqual(await notifier(new ConnectionRegistry(), push).onScriptNotify(done), { pushed: true });
-  assert.equal(sent.length, 1);
+  assert.deepEqual(await notifier(conns, push).onScriptNotify(done), { pushed: true });
+  assert.deepEqual(to, [MAC, PHONE]);
 });
 
 test('a pane icon turning ✅ inside the quiet schedule pushes nothing', async (t) => {
-  const { push, sent } = fakePush([MAC], [], 'quiet hours');
+  const conns = new ConnectionRegistry();
+  const { push, to } = realPush(t, conns, () => 'quiet hours');
   const host = fakeHost();
-  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
+  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, conns, new TallWindows());
 
   const ctx = host.findPane('%1');
   assert.ok(ctx);
@@ -211,18 +236,19 @@ test('a pane icon turning ✅ inside the quiet schedule pushes nothing', async (
     n.onTransition({ ...ctx, from: 'busy', to: 'done' });
     await new Promise((r) => setTimeout(r, 20));
   });
-  assert.equal(sent.length, 0);
+  assert.deepEqual(to, []);
   assert.deepEqual(lines, ['[push] ✅ claude [twb]: no se envía, es horario de descanso']);
 });
 
 test('a notice while muted is not pushed and says so in the log', async (t) => {
-  const { push, sent } = fakePush([MAC], [], 'muted');
-  const n = notifier(new ConnectionRegistry(), push);
+  const conns = new ConnectionRegistry();
+  const { push, to } = realPush(t, conns, () => 'muted');
+  const n = notifier(conns, push);
 
   let result: unknown;
   const lines = await pushLog(t, async () => (result = await n.onScriptNotify(done)));
   assert.deepEqual(result, { pushed: false, reason: 'muted' });
-  assert.equal(sent.length, 0);
+  assert.deepEqual(to, []);
   assert.deepEqual(lines, ['[push] ✅ claude [twb]: no se envía, las notificaciones están silenciadas']);
 });
 
@@ -230,7 +256,7 @@ test("a question's push carries the answer buttons of the menu its agent draws; 
   const menu = plainScreen('2.1.337-question-single').join('\n');
   const question = { host: 'mac', pane: '%1', state: 'question' as const, title: '🙋 claude [twb]', message: 'Pregunta' };
   const buttons = async (pane: Partial<PaneInfo>) => {
-    const { push, sent } = fakePush([MAC]);
+    const { push, sent } = fakePush();
     const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost(pane, menu)]]), push, new ConnectionRegistry(), new TallWindows());
     await n.onScriptNotify(question);
     return sent.map((s) => s.payload.actions?.map((a) => a.action) ?? []);
@@ -244,7 +270,7 @@ type Agent = 'claude' | 'agy' | 'copilot';
 
 /** The `[push]` of an `agent` pane in `state` that shows `screen`: its answer buttons and the menu they type into. */
 async function agentPush(agent: Agent, screen: string, state: 'question' | 'attention') {
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost({ state, agent, agentMark: agent }, screen)]]), push, new ConnectionRegistry(), new TallWindows());
   await n.onScriptNotify({ host: 'mac', pane: '%1', state, title: `🙋 ${agent} [twb]`, message: '' });
   return sent[0].payload;
@@ -589,7 +615,7 @@ const waits = (state: PaneState, serverPid: number | null = null): NoticeAbout =
 const plain = (state: PaneState): Partial<PaneInfo> => ({ state, agent: undefined, command: 'zsh' });
 
 async function aboutOf(host: HostMonitor, state: 'question' | 'attention' | 'done'): Promise<NoticeAbout | undefined> {
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   await notifier(new ConnectionRegistry(), push, host).onScriptNotify({ ...done, state });
   assert.equal(sent.length, 1);
   return sent[0].about;
@@ -620,25 +646,14 @@ test('a question answered while its notice was prepared is recorded as a questio
   assert.deepEqual(await aboutOf(fakeHost(plain('busy')), 'question'), waits('question'));
 });
 
-test('a notice resent to every device closes as the first one would', async () => {
-  const conns = new ConnectionRegistry();
-  const mac = conns.add({});
-  conns.update(mac.id, { visible: false, present: true });
-  conns.setPushEndpoint(mac.id, MAC);
-  const { push, sent } = fakePush([MAC, 'https://push.example/phone'], [MAC]);
-
-  await notifier(conns, push).onScriptNotify(done);
-  assert.deepEqual(sent.map((s) => s.about), [waits('done'), waits('done')]);
-});
-
 test('the notice of a pane the hub cannot find never closes on its own', async () => {
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   await notifier(new ConnectionRegistry(), push).onScriptNotify({ ...done, pane: '%9' });
   assert.deepEqual(sent.map((s) => s.about), [undefined]);
 });
 
 test('the notice of a mark no kit reported carries its pane too', async () => {
-  const { push, sent } = fakePush([MAC]);
+  const { push, sent } = fakePush();
   const host = fakeHost(plain('done'));
   const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
   const ctx = host.findPane('%1');
@@ -653,7 +668,7 @@ test('the notice of a mark no kit reported carries its pane too', async () => {
 test('only a permission request tells the machine, of a pane the panel has it for', async () => {
   const told: string[] = [];
   const host = Object.assign(fakeHost(), { permissionAsked: (pane: string) => void told.push(pane) });
-  const { push } = fakePush([MAC]);
+  const { push } = fakePush();
   const n = notifier(new ConnectionRegistry(), push, host);
 
   await n.onScriptNotify(done);
@@ -698,12 +713,12 @@ function hubs(t: TestContext) {
       return screen;
     });
 
-    const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, 15_000, 5);
+    const conns = new ConnectionRegistry();
+    const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, conns, () => host.snapshot, 15_000, 5);
     push.subscribe({ endpoint: PHONE, keys: { p256dh: 'p', auth: 'a' } }, {});
-    push.resolvedPane = (about) => paneResolved(about, host.snapshot);
     host.noticedPanes = (serverPid) => push.askingPanes(host.id, serverPid);
     host.on('change', (info: HostInfo) => push.settle((a) => a.kind === 'pane' && a.host === info.id && paneResolved(a, info)));
-    const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
+    const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, conns, new TallWindows());
     host.on('transition', (transition: PaneTransition) => n.onTransition(transition));
     return { host, n, push, pane: () => host.findPane('%1')!.pane.state };
   };
@@ -885,7 +900,7 @@ function lowHost() {
 test('a question too tall for its pane has answer buttons for all of it, and a button answers it with the window tall', async () => {
   const { pane, host } = lowHost();
   const windows = new TallWindows();
-  const { push, sent } = fakePush([PHONE]);
+  const { push, sent } = fakePush();
   const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), windows);
   await n.onScriptNotify({ host: 'mac', pane: '%1', state: 'question', title: '🙋', message: '' });
   const { payload } = sent[0]!;
@@ -900,7 +915,7 @@ test('a question too tall for its pane has answer buttons for all of it, and a b
 test('a question too tall for a pane a terminal shows has no answer buttons, and one pressed late says where to answer', async () => {
   const { pane, host } = lowHost();
   pane.clients = 1;
-  const { push, sent } = fakePush([PHONE]);
+  const { push, sent } = fakePush();
   const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
   await n.onScriptNotify({ host: 'mac', pane: '%1', state: 'question', title: '🙋', message: '' });
   assert.deepEqual([sent[0]!.payload.actions, pane.resizes], [undefined, []]);
