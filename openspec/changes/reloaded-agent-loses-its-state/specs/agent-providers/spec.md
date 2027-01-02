@@ -1,0 +1,32 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: The end of a replaced agent leaves the new one's state
+
+When the session of a Claude Code or a Copilot CLI that no longer runs in a pane ends after the agent that replaced it has started there, the kit SHALL keep the pane's mark, state, session and folder. The end of the session of the agent that runs in the pane, and the one of an agent that left with no other in its place, SHALL clear them.
+
+#### Scenario: A reloaded Claude Code whose old session ends late
+
+- **GIVEN** pane `%6` of `dev-box` with Claude Code on session `abc`, reloaded with «Recargar agente», and the resumed Claude Code already started in it
+- **WHEN** the end of the old Claude Code's session reaches the kit
+- **THEN** the pane keeps its mark, idle, with session `abc` and the folder the new Claude Code reported
+- **AND** a message another agent sends to it is delivered without anyone typing in the pane
+
+#### Scenario: A Copilot CLI replaced in its pane
+
+- **GIVEN** pane `%7` of `dev-box` with Copilot CLI, run again there with `tmux respawn-pane -k`, and the kit has marked the pane for the new one
+- **WHEN** the end of the old Copilot CLI's session reaches the kit
+- **THEN** the pane keeps Copilot CLI's mark and its state
+
+#### Scenario: The agent ends its own session
+
+- **GIVEN** Claude Code runs in pane `%6` of `dev-box`, with its mark and state
+- **WHEN** the owner leaves it with `/exit`
+- **THEN** the pane has no mark, state, session or folder of Claude Code
+
+#### Scenario: An agent is killed and only a shell takes its place
+
+- **GIVEN** pane `%6` of `dev-box` with Claude Code, and its pane restarted with a shell and no agent
+- **WHEN** the end of the old Claude Code's session reaches the kit
+- **THEN** the pane has no mark, state, session or folder of Claude Code

@@ -1,0 +1,77 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `bugfix/286-reloaded-agent-loses-its-state` from `master` in its own worktree with `/ka:git-worktree create`
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the cases of `scripts/test-window-title.sh` that end a session (`clear`, `SessionEnd`) or reload a pane, and write one line per script: up to date, or updated in this change
+  - `scripts/test-window-title.sh`: updated in this change. The case «Copilot termina el turno y cierra la sesión» ends the session from outside a live Copilot CLI, which is a late end; the others end it with no agent in the pane, or with no payload, and stay. None ends a session after another agent has started
+  - `scripts/test-spaces.sh`: up to date. It ends no session
+- [x] 2.2 Before the fix, run `ka review-rounds escape --path host-kit/tmux-window-title.sh --line 1203 --reason "SessionEnd clears the pane's state without asking whether the agent that ends is still the pane's"` and verify it is recorded
+- [x] 2.3 With `/ka:update-docs`, write in `host-kit-standards.md` the question that would have caught it: when a hook changes what the kit keeps of a pane, can it arrive after another agent has started there, and how does it know whose state it is?
+
+## 3. The end of a replaced agent (host-kit)
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 3.2 to 3.5, `design.md` and the spec delta
+- [x] 3.2 In `scripts/test-window-title.sh`, add the late end (D4): with a fake agent running in the pane and its state written, a `SessionEnd` from outside keeps mark, session, folder, state and icon, for Claude Code, for Copilot CLI, and for a Copilot CLI that replaced a Claude Code. Verify the three fail with the previous code
+- [x] 3.3 Add the ends that do clear: Claude Code and Copilot CLI from inside the pane (the existing Copilot CLI case moves there), `/clear` from inside, which clears and lets the next `SessionStart` mark the pane again, one from outside with only a shell in the pane, and one from outside when the marked agent has gone and an unmarked one of another kind runs. Verify they pass before and after the fix
+- [x] 3.4 Change `cmd_clear` as D1, D2 and D3 say, and bring the comments that describe it up to date. Verify the cases of 3.2 pass
+- [x] 3.5 Run `scripts/test-window-title.sh` whole and verify it exits 0
+- [x] 3.6 Commit the group with `/ka:commit` once `scripts/test-window-title.sh` passes
+
+## 4. Check with real agents
+
+- [ ] 4.1 With a real Claude Code in a tmux of its own (`-S`, `-f /dev/null`) and a throwaway configuration, delay its `SessionEnd` 0.8 s and reload it with the kit's `reload` and with `respawn-pane -k`, with the previous code and with the branch's; check `/clear` and `/exit` too. Write the results under this task
+- [ ] 4.2 With a hub of its own on that tmux, send a message to the reloaded agent without typing in its pane, with the previous code and with the branch's, and write under this task whether it is delivered
+- [ ] 4.3 Ask an agent on a Mac of the owner, when one is available, to run `scripts/test-window-title.sh` of the branch without `install.sh`, and write the result under this task, or that it could not be tried
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [ ] 5.2 Run `ka pr-check --before-review` and fix every failure
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 With `/ka:update-docs`, bring `host-kit-standards.md` up to date with what `cmd_clear` checks
+- [ ] 6.2 Add the changelog entry with `/ka:changelog`
+- [ ] 6.3 Commit the group with `/ka:commit`
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 7.2 Run `/ka:adversarial-review reloaded-agent-loses-its-state`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features reloaded-agent-loses-its-state` and verify `ka features-check --strict` exits 0
+- [ ] 8.2 Run the test command of `host-kit` and commit with `/ka:commit` once it passes
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite; this step does not apply
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
+
+## 11. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive reloaded-agent-loses-its-state -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.

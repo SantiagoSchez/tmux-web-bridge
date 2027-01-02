@@ -28,7 +28,8 @@
 #                                              un Copilot CLI recién abierto, sin estado aún, pasa a 🤖,
 #                                              con la sesión de su --resume si la lleva
 #   tmux-window-title.sh clear                 borra el estado del panel actual (JSON de SessionEnd por
-#                                              stdin: tras un /clear quedan las marcas de sus compañeros)
+#                                              stdin: tras un /clear quedan las marcas de sus compañeros;
+#                                              el de un agente ya reemplazado no borra nada)
 #   tmux-window-title.sh teammate <working|idle>   un compañero de Claude Code en el panel
 #                                              trabaja, o deja de trabajar (JSON por stdin);
 #                                              no imprime nada
@@ -1193,12 +1194,39 @@ cmd_focus() {
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
 
-# SessionEnd de Claude Code, o a mano sin entrada. Tras un /clear (reason clear) los compañeros
-# siguen abiertos, así que sus marcas se quedan.
+# ¿Desciende este proceso de $1 (el pid de un panel)? Sin respuesta de ps, no.
+runs_under() {
+    local pid=$$
+    while [ "${pid:-0}" -gt 1 ]; do
+        [ "$pid" = "$1" ] && return 0
+        pid="$(ps -o ppid= -p "$pid" 2>/dev/null)"
+        pid="${pid//[!0-9]/}"
+    done
+    return 1
+}
+
+# ¿Es el final de un agente que ya no es el del panel $1? El que matan «Recargar agente» o
+# respawn-pane -k puede acabar después de que haya empezado el nuevo. Lo es si este hook corre
+# fuera del árbol del panel y el agente con el que está marcado (no el que acaba, que puede ser
+# de otra clase) corre en él. Un agente muerto sin relevo no lo es: su panel se limpia.
+late_end() {
+    local pane_pid agent=""
+    pane_pid="$(tmux display-message -p -t "$1" '#{pane_pid}' 2>/dev/null)"
+    runs_under "$pane_pid" && return 1
+    read_state "$STATE_DIR/$1" _ _ _ agent || return 1
+    tree_runs "$pane_pid" "${agent:-claude}"
+}
+
+# SessionEnd de Claude Code o de Copilot CLI, o a mano sin entrada, que borra sin comprobar nada.
+# El de un agente reemplazado no borra nada (late_end). Tras un /clear (reason clear) los
+# compañeros siguen abiertos, así que sus marcas se quedan.
 cmd_clear() {
     local reason="" keep=""
     [ -n "${TMUX_PANE:-}" ] || return 0
-    [ -n "$PAYLOAD" ] && reason="$(jq -r '.reason // empty' <<< "$PAYLOAD" 2>/dev/null)"
+    if [ -n "$PAYLOAD" ]; then
+        late_end "$TMUX_PANE" && return 0
+        reason="$(jq -r '.reason // empty' <<< "$PAYLOAD" 2>/dev/null)"
+    fi
     [ "$reason" = clear ] && keep=keep-teammates
     forget_pane "$TMUX_PANE" "$keep"
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"

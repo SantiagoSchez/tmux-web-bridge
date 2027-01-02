@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/tmux-window-title.sh",
+      "line": 624,
+      "commitLine": 400,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "SessionEnd clears the pane's state without asking whether the agent that ends is still the pane's",
+      "round": null,
+      "category": null,
+      "class": null,
+      "at": "2027-01-02T10:46:12.880Z"
+    }
+  ],
+  "closures": [],
+  "outcome": null,
+  "humanReview": null
+}
