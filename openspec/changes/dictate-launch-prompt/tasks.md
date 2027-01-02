@@ -161,7 +161,8 @@
 
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at d51379d5: deployed with the owner's yes; the hub answers with that commit.
-- [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here.
+- [x] 13.2 Ask the owner who reviews the pull request, and record the answer here.
+  - The owner tries it on their hub.
 - [ ] 13.3 Handle the reviewer's findings as the rule says, until the approval.
 
 ## 14. Features check before the archive
