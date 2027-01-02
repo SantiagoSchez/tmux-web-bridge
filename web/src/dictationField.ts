@@ -3,7 +3,7 @@
 // replaces only what was dictated (shared/prompt-dictation.ts).
 
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
-import { addPhrase, beginDictation, editDictated, finishDictation, movedCaret, textAround, type Dictated } from '../../shared/prompt-dictation';
+import { addPhrase, beginDictation, editDictated, finishDictation, movedSelection, textAround, type Dictated } from '../../shared/prompt-dictation';
 import { holdDictationKeys } from './dictationKeys';
 import { dictationInto, dropDictation, heardText, type DictationTarget, type RecorderConfig } from './recorder';
 
@@ -30,7 +30,7 @@ function fieldTarget(given: () => Field, element: () => HTMLTextAreaElement | nu
   const put = (from: Dictated, to: Dictated) => {
     const el = element();
     if (el) {
-      const [start, end] = [el.selectionStart, el.selectionEnd].map((at) => movedCaret(from, to, at));
+      const { start, end } = movedSelection(from, to, { start: el.selectionStart, end: el.selectionEnd });
       el.value = to.text;
       // Writing the value takes the cursor to the end.
       el.setSelectionRange(start, end);

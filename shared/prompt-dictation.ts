@@ -31,7 +31,7 @@ export function addPhrase(d: Dictated, phrase: string): Dictated {
  * The field holds `text` now. A change before what was dictated moves it, one after it does not, and
  * one inside it marks it as changed. The two texts alone do not say where a repeated character went:
  * what was dictated counts as untouched when it can, and what is written where the first phrase is
- * going to be counts as before it.
+ * going to be counts as before it. With nothing dictated yet there is nothing to change.
  */
 export function editDictated(d: Dictated, text: string): Dictated {
   if (text === d.text) return d;
@@ -48,7 +48,7 @@ export function editDictated(d: Dictated, text: string): Dictated {
   while (tail < shortest - head && text[text.length - 1 - tail] === d.text[d.text.length - 1 - tail]) tail++;
   const end = d.end >= d.text.length - tail ? d.end + delta : text.length - tail;
   const start = d.start <= head ? d.start : Math.min(text.length - tail, end);
-  return { text, start, end, touched: true };
+  return { text, start, end, touched: d.touched || d.start < d.end };
 }
 
 /** The end of the dictation: the clean text in the place of the phrases, unless they were changed or there is none. */
@@ -64,6 +64,28 @@ export function movedCaret(before: Dictated, after: Dictated, caret: number): nu
   if (caret === before.end) return after.end;
   if (caret > before.end) return caret + after.text.length - before.text.length;
   return Math.min(caret, after.end);
+}
+
+/**
+ * The selection after a phrase or the clean text went in; an empty one is a cursor (movedCaret). A
+ * selection keeps the text it had: nothing new enters it, unless it held all that the clean text replaced.
+ */
+export function movedSelection(before: Dictated, after: Dictated, { start, end }: { start: number; end: number }): { start: number; end: number } {
+  if (start === end) {
+    const at = movedCaret(before, after, start);
+    return { start: at, end: at };
+  }
+  if (after.text === before.text) return { start, end };
+  const delta = after.text.length - before.text.length;
+  // The new text takes the place of [from, to): nothing for a phrase, what was dictated for the clean text.
+  const to = before.end;
+  const phrase = delta > 0 && after.text.startsWith(before.text.slice(0, to)) && after.text.endsWith(before.text.slice(to));
+  const from = phrase ? to : before.start;
+  const first = start >= to ? start + delta : start <= from ? start : to + delta;
+  let last = end <= from ? end : end >= to ? end + delta : from;
+  // A phrase that goes in the middle of a selection: it keeps what it had before.
+  if (phrase && start < to && end > to) last = to;
+  return { start: first, end: Math.max(first, last) };
 }
 
 /** The field's text without what was dictated. */

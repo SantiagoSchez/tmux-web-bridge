@@ -50,7 +50,7 @@ A dictation into a prompt SHALL follow the recording mode, the shortcut, the cle
 
 ### Requirement: The phrases go in at the cursor
 
-Each phrase SHALL go into the field as soon as it is heard, where the cursor was when the dictation started, or at the end of a field that never had it, and each one after the one before. A space SHALL part it from the text beside it where there is none. What the owner had written SHALL stay, and they SHALL be able to go on writing while they dictate.
+Each phrase SHALL go into the field as soon as it is heard, where the cursor was when the dictation started, or at the end of a field that never had it, and each one after the one before. A space SHALL part it from the text beside it where there is none. What the owner had written SHALL stay, selected or not, and they SHALL be able to go on writing while they dictate: no phrase SHALL enter their selection.
 
 #### Scenario: In the middle of a text
 
@@ -70,6 +70,12 @@ Each phrase SHALL go into the field as soon as it is heard, where the cursor was
 - **WHEN** the owner writes «Ojo: » at the start of the prompt, and then says another phrase
 - **THEN** «Ojo: » stays at the start, and the second phrase goes right after the first
 
+#### Scenario: With part of the prompt selected
+
+- **GIVEN** the prompt «Arregla el login.» with «el login.» selected
+- **WHEN** the owner dictates «y los tests», and then types «!»
+- **THEN** «y los tests» goes in after «el login.», and the «!» takes the place of «el login.» alone
+
 ### Requirement: The cleaned text replaces only what was dictated
 
 With «Limpieza» on and at least four words dictated, the cleaned text SHALL replace the phrases of that dictation and no other character of the field. If the owner changed those phrases meanwhile, or the cleanup fails or takes longer than its limit, the phrases SHALL stay and the form SHALL say that the text was left as heard.
@@ -86,6 +92,12 @@ With «Limpieza» on and at least four words dictated, the cleaned text SHALL re
 - **WHEN** the dictation ends and the cleanup succeeds
 - **THEN** the prompt keeps the correction and the phrases, and the form says that the text was left as heard
 
+#### Scenario: The prompt is emptied before the first phrase
+
+- **GIVEN** «Limpieza» on, and a dictation just started in the middle of a prompt, with no phrase heard yet
+- **WHEN** the owner empties the prompt, dictates six words and the cleanup succeeds
+- **THEN** the prompt is the cleaned text, and the form does not say that what was dictated was changed
+
 #### Scenario: The cleanup takes too long
 
 - **GIVEN** «Limpieza» on with a limit of 5 seconds, and a cleanup model that does not answer
@@ -94,7 +106,7 @@ With «Limpieza» on and at least four words dictated, the cleaned text SHALL re
 
 ### Requirement: With a form open, the shortcut dictates into it
 
-While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its prompt, wherever the focus is in the form, and never into the pane behind. With two such forms open, one over the other, it SHALL be the one on top. A dictation into the pane that was recording when the form opened SHALL stay the pane's: the form's 🎤 SHALL show it as the window's does and, pressed, end it, as the next press of the shortcut does, and Escape SHALL discard it and leave the form open.
+While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its prompt, wherever the focus is in the form, and never into the pane behind. With two such forms open, one over the other, it SHALL be the one on top.
 
 #### Scenario: A form over a window
 
@@ -108,6 +120,10 @@ While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its 
 - **WHEN** the owner holds the shortcut and says «sigue»
 - **THEN** «sigue » is typed into Claude Code
 
+### Requirement: A dictation into the pane stays the pane's under a form
+
+A dictation into the pane that was recording when a form with a 🎤 opened over its window SHALL stay the pane's: the form's 🎤 SHALL show it as the window's does and, pressed, end it, as the next press of the shortcut does, and Escape SHALL discard it and leave the form open. Its end SHALL leave the focus in the form.
+
 #### Scenario: The pane was being dictated to
 
 - **GIVEN** the recording mode «Tocar y volver a tocar», and a dictation into Claude Code recording when a form opens over its window
@@ -119,6 +135,12 @@ While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its 
 - **GIVEN** the recording mode «Tocar y volver a tocar», and a dictation into Claude Code recording when a form opens over its window
 - **WHEN** the owner looks at the 🎤 of the form, taps it, and once that dictation has ended taps it again
 - **THEN** the button shows the clock of the dictation into Claude Code, the first tap ends that one, and the second starts to record into the form's prompt
+
+#### Scenario: Writing in the form as the pane's dictation ends
+
+- **GIVEN** a computer, a dictation into Claude Code recording, and a form open over its window with the cursor in its prompt
+- **WHEN** that dictation ends, and the owner types «hola» and presses Enter
+- **THEN** «hola» and the line break are in the prompt, and no key reaches Claude Code
 
 ### Requirement: Discarding a dictation leaves the form open
 

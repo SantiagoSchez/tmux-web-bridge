@@ -161,11 +161,14 @@ test('says what is dictated in the prompt, and types nothing into any pane', asy
 
 const types = (socket: PlayedDictation) => socket.messages.map((m) => m.t);
 
+/** What the page does after it draws (its effects) is over. */
+const settled = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
+
 /** The window of the pane is drawn with its 🎤, and its shortcut is listened to. */
 async function paneReady(page: Page): Promise<void> {
   await expect(page.locator('.term-mic .mic')).toBeVisible();
-  // The listener is attached once the 🎤 has been drawn: by then these frames are over.
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
+  // The listener is attached once the 🎤 has been drawn.
+  await settled(page);
 }
 
 /** The 🎤 of the form, dictating. */
@@ -340,6 +343,27 @@ test('a dictation into the pane, recording as a form opens over it, shows on the
   expect(sockets[1]!.url.searchParams.get('to')).toBe('text');
 });
 
+test('a dictation into the pane that ends with a form over its window leaves the keyboard in the form', async ({ panel, page }) => {
+  const { sockets, term } = await start(panel, { path: '#/h/linux-box/w/1' });
+  await paneReady(page);
+  await page.keyboard.press('Control+Shift+Space');
+  await expect(page.getByRole('button', { name: 'Parar y enviar el dictado' })).toBeVisible();
+  const form = await FORMS['a scheduled message'](page);
+  await form.prompt.click();
+  await form.prompt.press('End');
+
+  await form.form.getByRole('button', { name: 'Parar y enviar el dictado' }).click();
+  await expect.poll(() => types(sockets[0]!)).toEqual(['stop']);
+  sockets[0]!.done('sigue');
+  await expect(mic(form)).toBeVisible();
+  await settled(page);
+  await page.keyboard.type('hola');
+  await page.keyboard.press('Enter');
+
+  await expect(form.prompt).toHaveValue('Repasa.hola\n');
+  expect(term.typed()).toBe('');
+});
+
 test('in hold mode, a press on the 🎤 of a form ends the dictation into the pane that it shows', async ({ panel, page }) => {
   const { sockets } = await start(panel, { path: '#/h/linux-box/w/1', settings: { dictationButton: 'hold' } });
   await paneReady(page);
@@ -498,6 +522,24 @@ test('phrases that go in the middle of a text leave it where it is read', async 
 
   await expect(form.prompt).toHaveValue(LINES.replace('Línea 1.', 'Línea 1. y los tests'));
   expect((await scrolled(form.prompt)).top).toBe(0);
+});
+
+test('a selection of the prompt takes in nothing of what is dictated', async ({ panel, page }) => {
+  const { sockets } = await start(panel);
+  const form = await FORMS['a new task'](page);
+  await form.prompt.fill('Arregla el login.');
+  await form.prompt.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(8, el.value.length));
+
+  await mic(form).click();
+  await expect(recording(form)).toBeVisible();
+  sockets[0]!.phrase('y los tests');
+  await expect(form.prompt).toHaveValue('Arregla el login. y los tests');
+  await recording(form).click();
+  sockets[0]!.done('y los tests');
+  await expect(mic(form)).toBeVisible();
+  await page.keyboard.type('!');
+
+  await expect(form.prompt).toHaveValue('Arregla ! y los tests');
 });
 
 /** A notice of the panel, on top of whatever is open: what is at its middle is the notice itself. */

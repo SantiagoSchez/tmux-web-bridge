@@ -166,10 +166,10 @@ A target says which socket to open, what to do with a phrase, with the end and w
 
 - **Begin**: the range is empty, at the cursor. A selection is not replaced: the range starts at its end. A field that never had the focus starts at its end.
 - **Phrase**: it goes in at `end`, with a space on each side where there is neither space nor line break nor the field's edge.
-- **Edit**: the change is found by the common start and end of the two texts. Before the range it moves it, after the range it does nothing, and inside it sets `touched`.
+- **Edit**: the change is found by the common start and end of the two texts. Before the range it moves it, after the range it does nothing, and inside it sets `touched`. With nothing dictated yet there is nothing to change: the range moves and `touched` stays unset.
 - **Finish**: with `touched`, or with no clean text, the phrases stay. Otherwise the clean text replaces the range.
 
-The cursor stays where the owner has it, and follows the text when it was at the end of the range. An edit that the form makes itself, such as the item's text arriving late, goes through the same function.
+The cursor stays where the owner has it, and follows the text when it was at the end of the range. A selection does not: it would grow over each phrase, and the next key would erase what was dictated. It keeps the text it had: no phrase goes inside it, and where the clean text replaces part of it, only what is outside stays. One that held all of the replaced text holds the clean text. An edit that the form makes itself, such as the item's text arriving late, goes through the same function.
 
 **Consequences.** With `touched`, the form says «Has cambiado lo dictado: va tal y como se oyó». The field's native undo does not cover a phrase, as it does not cover other changes made by the page today.
 
@@ -182,6 +182,8 @@ The cursor stays where the owner has it, and follows the text when it was at the
 Escape goes to a dictation that records before it reaches `Sheet.tsx`, `TaskDetail.tsx` or the dialog's `useDialogKeys`, and its release is claimed too, since the dialog closes on the release. An Escape or a phone's back button that reaches the client and not the frame follows the same rule with the messages there are: from its first press to its end, the dialog reports a dictation as an open list (`list`), and `closeList` discards it while it records. Every client, those of today included, then discards before it closes. A `closeList` that leaves something open, as one while the hub finishes does, is answered with `list` open again: a client that counted it as closed would close the dialog on the next press and lose the text. While the hub is finishing a field's dictation, Escape does nothing: closing would lose the cleaned text, and the wait has its own limit. A pane's Escape is its program's then, as before.
 
 A dictation into the pane that is recording when a form opens stays the pane's: the keys stop it or discard it before they are the form's. The form's 🎤 follows the keys: it shows the pane's dictation, with the words of a pane's (its end may send), and a press ends it. With «Dictar» on it, a tap would have sent an unfinished sentence to the agent. In hold mode too, a press ends it, as a press on the window's button ends one started with the shortcut. A pane's button never shows a field's dictation: the field goes away with its form, and its dictation with it.
+
+The end of a pane's dictation gives its terminal the keyboard, for the Enter that sends it. With a form over the window it does not, by the rule that `terminal-focus` has for a window that opens: what the owner types in the prompt would reach the agent.
 
 **Consequences.** The shortcut still gives way to another one with its combination, as `keyboard-shortcuts` says.
 

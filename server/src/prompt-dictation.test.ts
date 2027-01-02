@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { addPhrase, beginDictation, editDictated, finishDictation, movedCaret, textAround, type Dictated } from '../../shared/prompt-dictation.js';
+import { addPhrase, beginDictation, editDictated, finishDictation, movedCaret, movedSelection, textAround, type Dictated } from '../../shared/prompt-dictation.js';
 
 /** What the field holds, with what was dictated between brackets. */
 const marked = (d: Dictated) => `${d.text.slice(0, d.start)}[${d.text.slice(d.start, d.end)}]${d.text.slice(d.end)}`;
@@ -96,6 +96,16 @@ describe('prompt dictation: what is written meanwhile', () => {
     assert.equal(d.touched, false);
   });
 
+  it('does not count a change made before the first phrase as one of what was dictated', () => {
+    const emptied = editDictated(dictate('Arregla el |login.'), '');
+    const done = finishDictation(addPhrase(emptied, 'uno dos tres cuatro cinco seis'), 'Uno y seis.');
+
+    assert.equal(emptied.touched, false);
+    assert.equal(done.text, 'Uno y seis.');
+    // Once changed it stays so, also with the phrases erased.
+    assert.equal(editDictated(editDictated(dictate('a| b', 'uno'), 'a b'), '').touched, true);
+  });
+
   it('puts the phrases after a text that fills the field late', () => {
     const d = addPhrase(editDictated(dictate(''), 'El texto de la tarea.'), 'sigue');
 
@@ -143,6 +153,51 @@ describe('prompt dictation: the cursor and the context', () => {
     const d = dictate('|', 'una frase muy larga');
 
     assert.equal(movedCaret(d, finishDictation(d, 'Corta.'), 12), 6);
+  });
+
+  /** The text selected in `after`, with `text` selected in `before`. */
+  const kept = (before: Dictated, after: Dictated, text: string) => {
+    const start = before.text.indexOf(text);
+    const now = movedSelection(before, after, { start, end: start + text.length });
+    return after.text.slice(now.start, now.end);
+  };
+
+  it('keeps in a selection the text it had when a phrase goes in, and lets none of the phrase in', () => {
+    const empty = dictate('Arregla el login.|');
+    const one = addPhrase(empty, 'y los tests');
+    const middle = dictate('Antes.| Después.', 'uno');
+    const more = addPhrase(middle, 'dos');
+
+    assert.equal(kept(empty, one, 'el login.'), 'el login.');
+    assert.equal(kept(one, addPhrase(one, 'ya'), 'y los tests'), 'y los tests');
+    assert.equal(kept(middle, more, 'Antes. uno'), 'Antes. uno');
+    assert.equal(kept(middle, more, ' Después.'), ' Después.');
+    // A phrase in the middle of a selection: it keeps what it had before it.
+    assert.equal(kept(middle, more, 'uno Después'), 'uno');
+  });
+
+  it('keeps a selection off a longer and a shorter clean text, unless it held all the clean text replaces', () => {
+    const d = dictate('Antes.| Después.', 'eh quita el test');
+    for (const clean of ['Quita, por favor, el último test.', 'Quita.']) {
+      const done = finishDictation(d, clean);
+
+      assert.equal(kept(d, done, 'Antes.'), 'Antes.', clean);
+      assert.equal(kept(d, done, 'Después.'), 'Después.', clean);
+      assert.equal(kept(d, done, 'eh quita el test'), clean);
+      assert.equal(kept(d, done, d.text), done.text);
+      assert.equal(kept(d, done, 'tes. eh quita'), 'tes. ', clean);
+      assert.equal(kept(d, done, 'el test Desp'), ' Desp', clean);
+      // Nothing of what it had is left: a cursor after the clean text.
+      const inside = d.text.indexOf('quita');
+      assert.deepEqual(movedSelection(d, done, { start: inside, end: inside + 5 }), { start: done.end, end: done.end }, clean);
+    }
+  });
+
+  it('moves a cursor as a cursor', () => {
+    const empty = dictate('Antes.| Después.');
+    const one = addPhrase(empty, 'uno');
+
+    assert.deepEqual(movedSelection(empty, one, { start: 6, end: 6 }), { start: one.end, end: one.end });
   });
 
   it('gives the text of the field without what was dictated, to spell names as it does', () => {

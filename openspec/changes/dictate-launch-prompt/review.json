@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 289,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e983fbb177220ca38eff16c86c9b37753030845d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-02T17:29:41.694Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -64,15 +80,15 @@
       "origin": "introduced",
       "round": 1,
       "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
       "followUp": null
     },
     {
-      "line": 125,
+      "line": null,
       "category": "architecture",
       "reasoning": "It is a pure function over `DictationInfo`, a shared type, and both copies return the same strings today, so nothing is wrong yet. The server's copy is new here. A text or a state changed in one will leave the panel and the shared dialog saying different things, and the web standards keep this kind of logic in `shared/`.",
       "triage": {
@@ -114,6 +130,66 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "TerminalView",
+      "line": 1441,
+      "title": "Al terminar el dictado de una ventana con un formulario encima, el foco pasa a la terminal y lo que se escribe va al agente de detrás",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "e983fbb177220ca38eff16c86c9b37753030845d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "REQUIRED",
+      "path": "web/src/dictationField.ts",
+      "symbol": "put",
+      "line": 33,
+      "title": "Con texto seleccionado en el prompt, la selección crece con cada frase y la siguiente tecla borra lo dictado",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "e983fbb177220ca38eff16c86c9b37753030845d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-03",
+      "severity": "NITPICK",
+      "path": "shared/prompt-dictation.ts",
+      "symbol": "editDictated",
+      "line": 51,
+      "title": "editDictated marca touched sin nada dictado: la limpieza no se aplica y el aviso es falso",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "e983fbb177220ca38eff16c86c9b37753030845d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

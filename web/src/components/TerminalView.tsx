@@ -55,8 +55,9 @@ const fontsReady: Promise<unknown> = Promise.race([
 ]).catch(() => {});
 
 /**
- * A terminal shown or a window opened takes the keyboard on a computer, unless a sheet or a
- * dialog has it: every one is a `Sheet` (aria-modal), and the page below it is not inert.
+ * A terminal shown, a window opened or a dictation into its pane ended takes the keyboard on a
+ * computer, unless a sheet or a dialog has it: every one is a `Sheet` (aria-modal), and the page
+ * below it is not inert.
  */
 function takeFocus(term: Terminal | null): void {
   if (isTouch || !term || document.querySelector('[aria-modal="true"]')) return;
@@ -1435,10 +1436,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   }, [fontSize]);
 
   // A dictation on this pane ended: on a computer the terminal takes the keyboard back (the 🎤 had it),
-  // ready for Enter. On a phone the keyboard stays as it was, like with the key buttons.
+  // ready for Enter, unless a form over the window has it. On a phone the keyboard stays as it was,
+  // like with the key buttons.
   const ended = dictationEnded.value;
   useEffect(() => {
-    if (ended?.pane === pane.id && !isTouch) termRef.current?.focus();
+    if (ended?.pane === pane.id) takeFocus(termRef.current);
   }, [ended]);
 
   // The same after a scratchpad note is pasted here (Enter sends it instead of pressing the paste button

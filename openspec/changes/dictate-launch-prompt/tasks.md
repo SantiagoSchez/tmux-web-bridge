@@ -96,6 +96,15 @@
 - [x] F1.4 Commit the group with `/ka:commit`, once the full test commands pass.
   - web 1593 passed, browser-extension 42. server 3909 of 3910: the other, of `task-seen.test.ts` («every finished turn of a session's window counts as seen»), passes on its own and also fails now and then on the base of the branch under the same load (5 of 12 runs).
 
+## Fix of round 2
+
+- [x] F2.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks F2.2 to F2.4, `design.md` (D10, D11) and the spec deltas.
+- [x] F2.2 Test first in `dictation-forms.spec.ts`: a pane's dictation that ends with a form over its window leaves the focus in the form, and what is typed then stays out of the pane (R2-01).
+- [x] F2.3 Test first in `prompt-dictation.test.ts` and `dictation-forms.spec.ts`: a selection keeps the text it had when a phrase or the clean text goes in (R2-02).
+- [x] F2.4 Test first in `prompt-dictation.test.ts`: a change of the field before the first phrase does not count as a change of what was dictated (R2-03).
+- [x] F2.5 Commit the group with `/ka:commit`, once the full test commands pass.
+  - web 1599 passed, browser-extension 42, server 3913 of 3914: the other is the test of `task-seen.test.ts` that F1.4 names.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
