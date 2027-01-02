@@ -26,7 +26,8 @@ const base = {
 };
 
 /** What a test that is not about it needs of the hub: every machine and folder is there and connected, with no account read, and no messenger. */
-const hub: Pick<AutomationDeps, 'check' | 'connected' | 'usage' | 'write' | 'message' | 'follow'> = {
+const hub: Pick<AutomationDeps, 'check' | 'connected' | 'usage' | 'write' | 'message' | 'follow' | 'closeEarlier'> = {
+  closeEarlier: async () => {},
   message: () => undefined,
   follow: (ref) => ref,
   check: () => null,
@@ -1809,3 +1810,178 @@ test('a message waiting or delivered tells nothing, and a skipped one is only an
   assert.deepEqual(activity.list.map((e) => [e.kind, e.text]), [['skipped', WAITING]]);
   assert.deepEqual(sent, []);
 });
+
+// ---------------------------------------------------------------- closing the earlier runs
+
+const tidied = { ...base, worktree: false, closeEarlier: true };
+const settled = () => new Promise((resolve) => setImmediate(resolve));
+
+/** A scheduler whose launched agents wait with nothing to see, and what it asks to close: its machine and windows. */
+function closing(dir: string, closeAll: (runs: readonly AutomationRun[]) => Promise<void> = async () => {}) {
+  const clock = { now: at('2026-11-12T17:00:00') };
+  const panes = new Map<string, PaneState | null>();
+  const asked: [string, (string | undefined)[]][] = [];
+  const made = setup(dir, clock, panes, undefined, {
+    closeEarlier: (host, runs) => {
+      asked.push([host, runs.map((r) => r.window)]);
+      return closeAll(runs);
+    },
+  });
+  /** «Ejecutar ahora», a minute later, its agent then waiting. */
+  const run = async (id: string) => {
+    clock.now = new Date(clock.now.getTime() + 60_000);
+    const done = await made.auto.runNow(id);
+    for (const pane of panes.keys()) panes.set(pane, 'idle');
+    await settled();
+    return done;
+  };
+  return { ...made, clock, panes, asked, run };
+}
+
+test(
+  'once a run has launched, the windows of the earlier ones are closed, and what became of each is saved and told',
+  withDir(async (dir) => {
+    const { auto, asked, run } = closing(dir, async (runs) => {
+      runs[0]!.closed = true;
+      if (runs[1]) runs[1].kept = 'su agente está trabajando';
+    });
+    const { id } = auto.upsert(tidied);
+    let told: AutomationInfo[] = [];
+    auto.on('change', (list: AutomationInfo[]) => (told = list));
+    await run(id);
+    assert.deepEqual(asked, [], 'nothing came before the first');
+    await run(id);
+    await run(id);
+    // The one already closed is not asked about again.
+    assert.deepEqual(asked, [['mac', ['@1']], ['mac', ['@2']]]);
+    assert.deepEqual(saved(dir)[id]!.map((r) => [r.window, r.closed]), [['@3', undefined], ['@2', true], ['@1', true]]);
+    assert.deepEqual(told[0]!.runs.map((r) => r.closed), [undefined, true, true]);
+  }),
+);
+
+test(
+  'nothing is closed with the switch off, for a one-off, for a message, nor after a launch that failed',
+  withDir(async (dir) => {
+    const { auto, asked, run, clock, panes } = closing(dir);
+    const off = auto.upsert({ ...tidied, closeEarlier: false });
+    await run(off.id);
+    await run(off.id);
+    const turned = auto.upsert({ ...tidied, name: 'Una' });
+    await run(turned.id);
+    clock.now = new Date(clock.now.getTime() + 60_000);
+    auto.upsert({ ...tidied, id: turned.id, name: 'Una', schedule: { kind: 'once', at: clock.now.getTime() + 3_600_000 } });
+    await run(turned.id);
+    assert.deepEqual(asked, []);
+
+    const others: string[] = [];
+    const record = async (host: string) => void others.push(host);
+    const failing = setup(dir, clock, panes, 'no se pudo abrir la ventana', { closeEarlier: record });
+    const again = failing.auto.upsert({ ...tidied, id: off.id });
+    assert.equal((await failing.auto.runNow(again.id)).status, 'error');
+    await settled();
+    assert.deepEqual(others, [], 'a launch that failed');
+
+    const box = mail(dir, clock);
+    const writer = setup(dir, clock, panes, undefined, { ...box.deps, closeEarlier: record });
+    const sent = writer.auto.upsert({ ...message, closeEarlier: true });
+    assert.equal((await writer.auto.runNow(sent.id)).status, 'sending');
+    await settled();
+    assert.deepEqual(others, [], 'a message');
+  }),
+);
+
+test(
+  'the new run does not wait for the closing, and a later closing waits for the one under way',
+  withDir(async (dir) => {
+    const ends: (() => void)[] = [];
+    const { auto, asked, run } = closing(dir, () => new Promise((resolve) => ends.push(resolve)));
+    const { id } = auto.upsert(tidied);
+    await run(id);
+    assert.equal((await run(id)).status, 'launched');
+    assert.equal((await run(id)).status, 'launched');
+    assert.deepEqual(asked, [['mac', ['@1']]]);
+    ends.shift()!();
+    await settled();
+    // It asks about what came before its own run, as things are by then.
+    assert.deepEqual(asked, [['mac', ['@1']], ['mac', ['@2', '@1']]]);
+  }),
+);
+
+test(
+  'a closing that fails leaves the new run launched, and the next one closes all the same',
+  withDir(async (dir) => {
+    let calls = 0;
+    const { auto, asked, run } = closing(dir, async () => {
+      if (!calls++) throw new Error('sin respuesta');
+    });
+    const { id } = auto.upsert(tidied);
+    await run(id);
+    await run(id);
+    await run(id);
+    assert.deepEqual(asked.length, 2);
+    assert.deepEqual(auto.info[0]!.runs.map((r) => r.status), ['launched', 'launched', 'launched']);
+  }),
+);
+
+test(
+  'an automation moved to another machine closes on each machine the runs it opened there',
+  withDir(async (dir) => {
+    const { auto, asked, run } = closing(dir);
+    const { id } = auto.upsert(tidied);
+    await run(id);
+    auto.upsert({ ...tidied, id, host: 'linux-box' });
+    await run(id);
+    await run(id);
+    assert.deepEqual(asked, [
+      ['mac', ['@1']],
+      ['linux-box', ['@2']],
+      ['mac', ['@1']],
+    ]);
+  }),
+);
+
+for (const worktree of [false, true]) {
+  test(
+    `a run ${worktree ? 'with' : 'without'} a worktree of its own keeps the folder it was launched in, though its automation moves to another`,
+    withDir(async (dir) => {
+      const clock = { now: at('2026-11-12T17:00:00') };
+      const panes = new Map<string, PaneState | null>();
+      const asked: (string | undefined)[][] = [];
+      let n = 0;
+      const { auto } = setup(dir, clock, panes, undefined, {
+        launch: async (a, _req, onTyped) => {
+          const where = { session: '$1', window: `@${++n}`, pane: `%${n}` };
+          panes.set(where.pane, 'idle');
+          onTyped?.({ ...where, serverPid: 100, folder: `/home/u/${a.target.folder}` });
+          return { host: 'mac', hostName: 'Mac', space: 'twb', windowName: 'x', createdSpace: false, ...where };
+        },
+        closeEarlier: async (_host, runs) => void asked.push(runs.map((r) => r.folder)),
+      });
+      const { id } = auto.upsert({ ...tidied, worktree, target: { folder: 'mine' } });
+      await auto.runNow(id);
+      auto.upsert({ ...tidied, id, worktree, target: { folder: 'other' } });
+      clock.now = new Date(clock.now.getTime() + 60_000);
+      await auto.runNow(id);
+      await settled();
+      assert.deepEqual(asked, [['/home/u/mine']]);
+      assert.deepEqual(saved(dir)[id]!.map((r) => r.folder), ['/home/u/other', '/home/u/mine']);
+    }),
+  );
+}
+
+test(
+  'a run whose window was left open stays in the history past its limit, to be looked at again',
+  withDir(async (dir) => {
+    const { auto, run } = closing(dir, async (runs) => {
+      for (const r of runs) {
+        if (r.window === '@1') r.kept = 'su agente ha terminado y no lo has visto';
+        else r.closed = true;
+      }
+    });
+    const { id } = auto.upsert(tidied);
+    for (let i = 0; i < 25; i++) await run(id);
+    const windows = auto.info[0]!.runs.map((r) => r.window);
+    assert.equal(windows.length, 20);
+    assert.equal(windows.at(-1), '@1');
+  }),
+);

@@ -2069,6 +2069,8 @@ export interface AutomationRun {
   window?: string;
   pane?: string;
   worktree?: string;
+  /** The folder its launch opened it in: a linked worktree that holds it is the owner's, never deleted with the window. */
+  folder?: string;
 }
 
 /** A prompt the hub launches once, at `at` (the right panel's «Programados»). */

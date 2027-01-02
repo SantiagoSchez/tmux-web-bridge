@@ -74,11 +74,13 @@
 
 ## 6. Closing the earlier runs
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 6.2 to 6.4, `design.md` and the spec deltas
-- [ ] 6.2 Test-first in `automation-cleanup.test.ts`: it closes a run already seen, and leaves one at work, asking, finished unseen, with no state, split, shown by a device, or of another tmux server (D7)
-- [ ] 6.3 Test-first, with worktrees: a clean and pushed one goes with its window; with changes, untracked files, commits origin lacks, a block or a git that does not answer, the window and the worktree stay and the run keeps why; a change made between the two readings stops the deletion
-- [ ] 6.4 Write `server/src/automation-cleanup.ts` over `WorktreeRemovals`, called only after a launch that ended well and with `closeEarlier` on
-- [ ] 6.5 Commit the group with `/ka:commit` once `automation-cleanup`, `worktree-remove` and `automations` pass
+- [x] 6.1 Delegate this group to `ka-developer`: layers server (`shared/` included), tasks 6.2 to 6.4, `design.md` and the spec deltas
+- [x] 6.2 Test-first in `automation-cleanup.test.ts`: it closes a run already seen, and leaves one at work, asking, finished unseen, with no state, split, shown by a device, or of another tmux server (D7)
+- [x] 6.3 Test-first, with worktrees: a clean and pushed one goes with its window; with changes, untracked files, commits origin lacks, a block or a git that does not answer, the window and the worktree stay and the run keeps why; a change made between the two readings stops the deletion
+  - Also covered: an automation whose folder is itself a worktree of the owner, which is kept while its earlier windows close
+- [x] 6.4 Write `server/src/automation-cleanup.ts` over `WorktreeRemovals`, called only after a launch that ended well and with `closeEarlier` on
+  - It runs once the new run is saved and told, without delaying either, one closing at a time for each automation. A run left open is never dropped from the history for its length, so it is looked at again
+- [x] 6.5 Commit the group with `/ka:commit` once `automation-cleanup`, `worktree-remove` and `automations` pass
 
 ## 7. The routes and the wiring
 

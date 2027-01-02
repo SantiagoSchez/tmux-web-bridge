@@ -327,7 +327,7 @@ const hookInput = (target: RemovalTarget) =>
 const cut = (text: string) => [...text.trim()].slice(0, REASON_CHARS).join('');
 
 /** Why a script did not run to its end; past its limit, Node's message is the whole command. */
-function scriptFailure(err: unknown): string {
+export function scriptFailure(err: unknown): string {
   const { code, message } = err as Error & { code?: unknown };
   return code === 'timeout' ? 'Tiempo agotado' : cut(message);
 }
@@ -519,24 +519,28 @@ export class WorktreeRemovals extends EventEmitter {
   /**
    * Closes a window, or a space, with `run`, and deletes the worktrees of `op` that are its own to
    * delete. It answers what `run` does and rejects as it does, with nothing deleted then.
+   * `run` gets the worktrees as read just before it, or why they could not be, so a close nobody
+   * confirmed can still be called off.
    */
-  async close(host: ClosingHost, op: Closing, run: () => Promise<unknown>): Promise<unknown> {
+  async close(host: ClosingHost, op: Closing, run: (read: WindowWorktree[], failure?: string) => Promise<unknown>): Promise<unknown> {
     const asked = askedRemovals(op.worktrees);
-    if (!asked.length) return run();
+    if (!asked.length) return run([]);
     // Which windows use a worktree is read from the snapshot: as it is now.
     await host.refresh().catch(() => {});
     const server = host.snapshot.serverPid;
     const closing = closingWindow(host.snapshot.sessions, op);
     const panes = closing.window?.panes ?? [];
     let found: LinkedWorktree[] = [];
+    let failure: string | undefined;
     let unreadable: string | undefined;
     try {
       found = await readWorktrees(host.exec, panes.map((p) => p.path).filter(Boolean), closing.others);
     } catch (err) {
       // The window closes all the same.
+      failure = scriptFailure(err);
       unreadable = unreadableReason(err);
     }
-    const result = await run();
+    const result = await run(found.map((w) => w.worktree), failure);
 
     const space = closing.space?.name ?? '';
     const jobs: Job[] = [];

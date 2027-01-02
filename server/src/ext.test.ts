@@ -988,6 +988,19 @@ test(
   }),
 );
 
+test(
+  'a launch in an added folder also tells the folder it opened, whether its space is new or open',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'twb'), { recursive: true });
+    const machine = { folders: [{ name: 'twb', path: '~/twb' }], command: 'claude' };
+    const told: (string | undefined)[] = [];
+    for (const sessions of [[], [{ id: '$3', name: 'twb' }]]) {
+      await launchTask(fakeHost(home, [], sessions), machine, { target: { folder: '~/twb' }, prompt: 'hola' }, { onTyped: ({ folder }) => told.push(folder) });
+    }
+    assert.deepEqual(told, [join(home, 'twb'), join(home, 'twb')]);
+  }),
+);
+
 /** A host of the folder «twb» whose shell runs the typed line and no agent ever takes the window. */
 function noAgentHost(home: string): HostMonitor {
   mkdirSync(join(home, 'twb'), { recursive: true });
@@ -1009,7 +1022,7 @@ test(
     // «Nuevo worktree» and the panel's action wait for no hook, and for an agent as anyone.
     await assert.rejects(launchTask(host, machine, { target: { folder: '~/twb' }, prompt: 'hola' }, { attended: true }), { message: reason });
 
-    const hub = { check: () => null, connected: () => true, usage: () => null, write: async () => 0, message: () => undefined, follow: (ref: AgentRef) => ref };
+    const hub = { check: () => null, connected: () => true, usage: () => null, write: async () => 0, message: () => undefined, follow: (ref: AgentRef) => ref, closeEarlier: async () => {} };
     const automations = new Automations(home, { ...hub, paneState: () => undefined, serverPid: () => undefined, launch });
     const { id } = automations.upsert({ name: 'Nocturna', host: 'mac', target: { folder: '~/twb' }, prompt: 'hola', worktree: false, skipPermissions: false, schedule: { kind: 'every', hours: 6, minute: 0 } });
     const run = await automations.runNow(id);

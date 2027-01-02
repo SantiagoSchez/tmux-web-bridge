@@ -119,7 +119,9 @@ The messenger already updates the two ends of each message with each reading of 
 
 `closeEarlier(host, runs)` is a module of its own, `server/src/automation-cleanup.ts`, called once the launch has ended well. It looks at every earlier run of the history whose window is still open on the same tmux server. It closes one when its window has a single pane, the pane is `idle` and no connection of `conns` shows it. `done` is finished and unseen, and a pane with no state (a machine without the kit) is not `idle`, so both stay.
 
-With a worktree, it reads `windowWorktrees()` and goes on only when none has `dirty`, `untracked`, `ahead` or `blocked`. It then calls `removals.close()` with zeros, so that a change made between the two readings stops the deletion. Without one, it closes the window through `closeTarget` of `actions.ts`. The run keeps `closed: true`, or `kept` with the reason in Spanish.
+With a worktree, it reads `windowWorktrees()` and goes on only when none has `dirty`, `untracked`, `ahead` or `blocked`. It then calls `removals.close()` with zeros, so that a change made between the two readings stops the deletion. Without one, it closes the window through `closeTarget` of `actions.ts`. The window and its worktrees are read again inside `removals.close()`, just before the window closes, so a change between the two readings leaves both. The run keeps `closed: true`, or `kept` with the reason in Spanish.
+
+Every run keeps the path of the folder it was launched in, also one with a worktree of its own, whose agent may go back to that folder. When the folder is itself in a linked worktree, that one is the owner's: it is neither deleted nor a reason to leave the window open. A worktree the agent made for itself counts as the run's.
 
 It closes after the launch, so that a launch that fails leaves the last good run in place. `closeEarlier` missing means off: a stored automation never starts closing windows by itself.
 

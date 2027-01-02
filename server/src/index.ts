@@ -25,6 +25,7 @@ import { accessVerdict, AGENTS_ROUTE, bearerScope, clearSessionCookie, fromAnoth
 import { loadConfig, removeConfigHosts } from './config.js';
 import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKeyPath, MachineStore, publicKey } from './machines.js';
 import { checkMachine, installKit, uninstallKit, writeAgentToken } from './kit.js';
+import { closeEarlier } from './automation-cleanup.js';
 import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation } from './dictation.js';
@@ -706,6 +707,11 @@ const automations = new Automations(config.dataDir, {
   write: (a) => messenger.sendFromAutomation({ automation: a.id, name: a.name }, a.to, a.prompt),
   message: (id) => agentMessages.get(id),
   follow: (ref) => messenger.follow(ref),
+  closeEarlier: async (hostId, runs) => {
+    const host = hosts.get(hostId);
+    // A machine that left the hub: its windows are left as they are.
+    if (host) await closeEarlier({ conns, removals }, host, runs);
+  },
 });
 // The run of a message ends as its message does.
 agentMessages.on('change', () => automations.messagesChanged());

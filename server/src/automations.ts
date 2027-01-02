@@ -86,6 +86,11 @@ export interface AutomationDeps {
   paneState(host: string, pane: string): PaneState | null | undefined;
   /** The pid of the machine's tmux server, undefined when it is not known. */
   serverPid(host: string): number | undefined;
+  /**
+   * Closes the windows earlier runs left open on `host`, where nothing is left to see nor to lose,
+   * and writes in each run what became of it (automation-cleanup.ts).
+   */
+  closeEarlier(host: string, runs: readonly AutomationRun[]): Promise<void>;
   now?: () => Date;
 }
 
@@ -119,12 +124,12 @@ function checkedRuns(runs: AutomationRun[]): AutomationRun[] {
  * A history cut to MAX_RUNS once a run is put at its head: the oldest run that is not looked at goes,
  * or the oldest of all when every one is. The run just added goes only when it is a skipped one and
  * every other is looked at. One still being launched stays, as its window is yet to come, and so
- * does one whose message waits.
+ * does one whose message waits, and one whose window was left open, to be looked at again.
  */
 function trimmed(runs: AutomationRun[]): AutomationRun[] {
   if (runs.length <= MAX_RUNS) return runs;
   const checked = new Set(checkedRuns(runs));
-  const spare = runs.findLastIndex((r, i) => i > 0 && r.status !== 'launching' && r.status !== 'sending' && !checked.has(r));
+  const spare = runs.findLastIndex((r, i) => i > 0 && r.status !== 'launching' && r.status !== 'sending' && r.kept === undefined && !checked.has(r));
   const drop = spare > 0 ? spare : runs[0].status === 'skipped' ? 0 : runs.length - 1;
   return runs.filter((_, i) => i !== drop);
 }
@@ -147,6 +152,8 @@ export class Automations extends EventEmitter {
   /** When each enabled one that repeats runs next (epoch ms), from when the hub started or it changed: missed runs are not caught up. */
   private next = new Map<string, number>();
   private running = new Set<string>();
+  /** The last closing of earlier runs asked for by each automation, done or not. */
+  private readonly closings = new Map<string, Promise<void>>();
   /** The runs a stopped hub left being launched, errors by now, until `start` tells them. */
   private interrupted: [Automation, AutomationRun][] = [];
   private ticking = false;
@@ -498,7 +505,29 @@ export class Automations extends EventEmitter {
       this.running.delete(a.id);
     }
     this.save();
-    return this.tell(a, run);
+    this.tell(a, run);
+    // A one-off has no switch, and a message opens no window.
+    if (run.status === 'launched' && a.does !== 'message' && a.closeEarlier && a.schedule.kind !== 'once') this.closeEarlier(a.id, run);
+    return run;
+  }
+
+  /**
+   * Has the windows of the runs before `latest` closed, once any closing of this automation still
+   * under way ends. Nothing waits for it: the new run is recorded and answered as it is.
+   */
+  private closeEarlier(id: string, latest: AutomationRun): void {
+    const closed = (this.closings.get(id) ?? Promise.resolve())
+      .then(async () => {
+        const runs = this.runs[id] ?? [];
+        const from = runs.indexOf(latest);
+        const earlier = from < 0 ? [] : runs.slice(from + 1).filter((r) => r.host && r.pane && !r.closed);
+        if (!earlier.length) return;
+        // An automation moved to another machine left windows on the one it ran on.
+        for (const host of new Set(earlier.map((r) => r.host!))) await this.deps.closeEarlier(host, earlier.filter((r) => r.host === host));
+        this.save();
+      })
+      .catch((err: unknown) => console.warn(`[automations] no se pudieron cerrar las ejecuciones anteriores: ${(err as Error).message}`));
+    this.closings.set(id, closed);
   }
 
   private async launch(a: LaunchAutomation, run: AutomationRun, onTyped?: () => void): Promise<void> {

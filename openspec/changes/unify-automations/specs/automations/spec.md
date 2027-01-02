@@ -211,7 +211,6 @@ An automation that repeats and launches agents SHALL have a switch «Cerrar las 
 ### Requirement: Closing an earlier run loses no work
 
 When an earlier run worked in a worktree, the hub SHALL close its window only if that worktree can be deleted with nothing lost: no changed or untracked files, every commit in a branch of origin, no other window in it and nothing else that blocks its deletion. It SHALL then delete the worktree as closing the window from the panel does. Otherwise it SHALL leave both, and the history SHALL say why.
-
 #### Scenario: Everything is in origin
 
 - **GIVEN** an earlier run already seen, whose worktree has no changes and whose branch is pushed
@@ -229,6 +228,16 @@ When an earlier run worked in a worktree, the hub SHALL close its window only if
 - **GIVEN** an earlier run already seen, on a machine whose git does not answer
 - **WHEN** a new run launches its agent
 - **THEN** the window and the worktree of the earlier run stay
+
+### Requirement: Closing an earlier run keeps the owner's folder
+
+An automation MAY launch its agents in a folder that is itself a worktree of the owner. That worktree is not the run's own: the hub SHALL NOT delete it, and what it holds SHALL NOT keep the window of an earlier run open.
+
+#### Scenario: The folder of the automation is a worktree
+
+- **GIVEN** an automation that launches its agents in a worktree of the owner, without a new one for each run, and an earlier run already seen
+- **WHEN** a new run launches its agent
+- **THEN** the window of the earlier run closes, and the worktree stays
 
 ### Requirement: An automation is checked when saved
 

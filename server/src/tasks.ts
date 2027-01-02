@@ -185,8 +185,11 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
   return dir;
 }
 
-/** The window a launch typed its line into, and the pid of the tmux server those ids are of (null when tmux did not say). */
-export type LaunchedAt = Pick<ExtLaunchResult, 'session' | 'window' | 'pane'> & { serverPid: number | null };
+/**
+ * The window a launch typed its line into, and the pid of the tmux server those ids are of (null when tmux did not say).
+ * `folder`: the one it opened, for a target that names an added folder and no open space.
+ */
+export type LaunchedAt = Pick<ExtLaunchResult, 'session' | 'window' | 'pane'> & { serverPid: number | null; folder?: string };
 
 /**
  * Launches a task: a new window running the agent (Claude Code, Antigravity or Copilot CLI) with
@@ -254,6 +257,7 @@ export async function launchTask(
   let pane: string | undefined;
   let dir = '#{pane_current_path}';
   let createdSpace = false;
+  let folder: string | undefined;
   // The temporary folder the agent starts in and trusts for its session (Antigravity; Claude Code and Copilot CLI are trusted in a file of their own).
   let trust: string | undefined;
   if (temp) {
@@ -287,7 +291,10 @@ export async function launchTask(
     space = opened.name;
     pane = opened.pane;
     createdSpace = !!opened.pane;
-    if (opened.dir) dir = tmuxArg(opened.dir);
+    if (opened.dir) {
+      folder = opened.dir;
+      dir = tmuxArg(folder);
+    }
   } else {
     throw new Error('Falta el destino');
   }
@@ -308,7 +315,7 @@ export async function launchTask(
   // Read before the agent is started: nothing that can fail comes after it.
   const [window, pid, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}\t#{window_name}'])).trim().split('\t');
   // Run by the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
-  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.({ session, window: window ?? '', pane, serverPid: Number(pid) || null }) });
+  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.({ session, window: window ?? '', pane, serverPid: Number(pid) || null, ...(folder ? { folder } : {}) }) });
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };
   const notice = [prepared && prepareNotice(prepared, worktree, base), started.notice].filter(Boolean).join('. ');
   if (notice) result.notice = notice;

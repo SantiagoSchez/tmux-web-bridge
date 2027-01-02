@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ActivityWorktree, WindowWorktree } from '../../shared/types.js';
-import { blockedReason, worktreeActivityText, worktreeRemoval, worktreeWarnings } from '../../shared/worktree-removal.js';
+import { blockedReason, worktreeActivityText, worktreeRemoval, worktreeStays, worktreeWarnings } from '../../shared/worktree-removal.js';
 
 /** A clean worktree on a branch that origin has whole, on a machine with no hook. */
 const worktree = (over: Partial<WindowWorktree> = {}): WindowWorktree => ({
@@ -66,6 +66,12 @@ test('with a hook on the machine, the dialog says the hook decides, and still gi
     '1 commit no está en ninguna rama: el hook decide qué pasa con él.',
   ]);
   assert.deepEqual(worktreeRemoval(detached), { path: detached.path, dirty: 0, untracked: 1, commits: 1 });
+});
+
+test('with nobody to ask, a worktree stays for its block even with nothing in it, and a clean one without does not', () => {
+  assert.equal(worktreeStays(worktree()), null);
+  assert.equal(worktreeStays(worktree({ blocked: { why: 'hook' } })), 'el hook WorktreeRemove de la máquina no se puede leer o ejecutar desde aquí');
+  assert.equal(worktreeStays(worktree({ blocked: { why: 'used', by: 'web › tests' } })), 'el worktree lo usa «web › tests»');
 });
 
 test('a blocked worktree says why, naming the window that uses it', () => {
