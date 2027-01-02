@@ -113,6 +113,11 @@ test('a work item window: its worktree with feat/ or bug/ for short, any other n
 
 test('worktree names: a run and its date, and what is not valid', () => {
   assert.equal(runWorktreeName('Deps nocturnas', new Date(2026, 10, 12, 18, 0)), 'deps-nocturnas-20261112-1800');
+  assert.equal(runWorktreeName('Deps nocturnas', new Date(2026, 10, 12, 18, 0), ['deps-nocturnas-20261112-1800', 'deps-nocturnas-20261112-1800-2']), 'deps-nocturnas-20261112-1800-3');
+  const long = runWorktreeName('x'.repeat(80), new Date(2026, 10, 12, 18, 0));
+  const second = runWorktreeName('x'.repeat(80), new Date(2026, 10, 12, 18, 0), [long]);
+  assert.match(second, /^x+-20261112-1800-2$/);
+  assert.equal(worktreeNameProblem(second), null);
   assert.equal(worktreeNameProblem('142-login'), null);
   assert.equal(worktreeNameProblem('feat/login'), null);
   assert.ok(worktreeNameProblem('con espacios'));

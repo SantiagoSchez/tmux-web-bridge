@@ -112,8 +112,12 @@
 
 ## 9. Check in a browser
 
-- [ ] 9.1 With an isolated hub (its own data folder, port and tmux socket) and a fake agent, look at the tab, the form and the history with a mouse and on a touch screen, in both themes, at the narrowest width of the column and with it folded
-- [ ] 9.2 With that hub, see a one-off launch at its time, a message reach an open agent and a closed one, and a second run close the first one once it was seen, and leave it while it was not
+- [x] 9.1 With an isolated hub (its own data folder, port and tmux socket) and a fake agent, look at the tab, the form and the history with a mouse and on a touch screen, in both themes, at the narrowest width of the column and with it folded
+  - Seen in Chromium at 1400 px with a mouse and at 360 px with touch, in both themes, and with the column at 240 px and folded: nothing overflows
+- [x] 9.2 With that hub, see a one-off launch at its time, a message reach an open agent and a closed one, and a second run close the first one once it was seen, and leave it while it was not
+  - The one-off launched at its time; the message reached the open agent, and opened again the closed one with the message as its first prompt
+  - The second run left the first one open while it was not seen (its entry says so), and the third closed it and deleted its worktree, while the second, not seen, stayed
+  - Two runs in the same minute shared a worktree, so neither could be closed: each now gets its own (new scenario «Two runs in the same minute»)
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

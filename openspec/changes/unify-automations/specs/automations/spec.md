@@ -124,6 +124,12 @@ An automation SHALL do one of two things: launch a new agent with a prompt in a 
 - **WHEN** it runs
 - **THEN** a window opens in the space of «shop», in a worktree named after the automation and the time, with its prompt
 
+#### Scenario: Two runs in the same minute
+
+- **GIVEN** an automation that launches its agents in a new worktree and has just run
+- **WHEN** the owner runs it again in the same minute, once its agent waits for them
+- **THEN** the second agent works in a worktree of its own
+
 #### Scenario: The limit is used up
 
 - **GIVEN** a machine whose account has used its 5-hour limit

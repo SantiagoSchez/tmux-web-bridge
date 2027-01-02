@@ -514,8 +514,9 @@ export class Automations extends EventEmitter {
         // The store may have ended it before its id was here: an idle agent takes it at once.
         Object.assign(run, this.outcome(a, run));
       } else {
-        // Named after the time it was due, which for a one-off run late is not now.
-        if (a.worktree) run.worktree = runWorktreeName(a.name, new Date(due ?? at));
+        // Named after the time it was due, which for a one-off run late is not now. Two runs by hand in
+        // a minute would share one, and neither could be closed while the other is there.
+        if (a.worktree) run.worktree = runWorktreeName(a.name, new Date(due ?? at), (this.runs[a.id] ?? []).map((r) => r.worktree));
         this.keep(a, run);
         await this.launch(a, run, onTyped);
       }

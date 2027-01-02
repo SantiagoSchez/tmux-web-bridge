@@ -794,6 +794,22 @@ test(
 );
 
 test(
+  'two runs in the same minute work in a worktree each',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const panes = new Map<string, PaneState | null>();
+    const { auto, launched } = setup(dir, clock, panes);
+    const { id } = auto.upsert(base);
+    await auto.runNow(id);
+    panes.set('%1', 'idle');
+    clock.now = at('2026-11-12T09:00:20');
+    await auto.runNow(id);
+    assert.deepEqual(launched.map((l) => l.worktree), ['deps-nocturnas-20261112-0900', 'deps-nocturnas-20261112-0900-2']);
+    assert.deepEqual(auto.info[0].runs.map((r) => r.worktree), ['deps-nocturnas-20261112-0900-2', 'deps-nocturnas-20261112-0900']);
+  }),
+);
+
+test(
   'a nightly automation changed to run once is pending until its time, is not skipped for the agent still at work, and is finished then',
   withDir(async (dir) => {
     const clock = { now: at('2026-11-12T17:59:00') };
