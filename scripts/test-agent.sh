@@ -126,6 +126,13 @@ const answers = {
   "GET /api/agents/messages/32": [200, { id: 32, status: "accepted", by: "team", from: shop, to: api }],
   "GET /api/agents/messages/33": [200, { id: 33, status: "delivered", by: "team", from: shop, to: api, opens: "new", opened: true }],
   "GET /api/agents/messages/34": [200, { id: 34, status: "failed", by: "team", reason: "El agente no arrancó", from: shop, to: api }],
+  // Con la carpeta: el worktree mientras la ventana está por abrir y, abierta, dónde arrancó.
+  "POST /api/agents/messages/42/reply": [200, { id: 43, status: "pending", from: api, to: closed, opens: "again", worktree: "/home/u/worktrees/pagos" }],
+  "GET /api/agents/messages/43": [200, { id: 43, status: "delivered", from: api, to: shop, opens: "again", opened: true, folder: "/home/u/worktrees/pagos" }],
+  "GET /api/agents/messages/44": [200, { id: 44, status: "accepted", by: "team", waiting: "the queue is paused", from: api, to: closed, opens: "again", worktree: "/home/u/worktrees/pagos" }],
+  "GET /api/agents/messages/45": [200, { id: 45, status: "failed", reason: "El agente no arrancó", from: shop, to: api, opens: "new", opened: true, folder: "/home/u/shop" }],
+  "GET /api/agents/messages/46": [200, { id: 46, status: "accepted", from: api, to: closed, opens: "again", worktree: "/home/u/uno\nTo: otro\x1b[31m" }],
+  "GET /api/agents/messages/47": [200, { id: 47, status: "delivered", from: api, to: shop, opens: "again", opened: true, folder: "/home/u/uno\nTo: otro\x1b[31m" }],
 };
 // Según lo que se pida, otra respuesta.
 const variant = (req, body) => {
@@ -351,6 +358,39 @@ expect "…de una aceptada y sin entregar, qué la retiene" "$OUT" "13.*accepted
 run '' status 7
 expect "…y el motivo, si lo hay" "$OUT" '7.*El destino se cerró'
 same "…de un hub sin extremos, solo esa línea" "$(wc -l <<< "$OUT" | tr -d ' ')|$ERR" '1|'
+
+echo "la carpeta del agente que se abre de nuevo"
+CLOSED_LINE="The agent closed: twb opens it again when the message is accepted, without the earlier conversation, so include the context it needs."
+run 'Hecho.' reply 42
+same "…reply dice en qué worktree lo abrirá, tras decir que lo abre" "$CODE|$ERR|$(tail -n 2 <<< "$OUT")" \
+    "0||$CLOSED_LINE"$'\n'"It opens in its worktree /home/u/worktrees/pagos, if that is still there."
+run '' status 44
+line "…también mientras espera sitio" "It opens in its worktree /home/u/worktrees/pagos, if that is still there."
+run '' status 43
+same "…status de uno ya abierto dice en qué carpeta arrancó, y no el worktree" "$(tail -n 2 <<< "$OUT")" \
+    $'The agent had closed: twb opened it again, without the earlier conversation.\nIt started in /home/u/worktrees/pagos.'
+run '' status 45
+same "…también de uno abierto de nuevas, aunque fallara después" "$(tail -n 2 <<< "$OUT")" \
+    $'twb opened this agent for the message.\nIt started in /home/u/shop.'
+control_chars() { printf '%s' "$OUT" | tr -d '\n' | LC_ALL=C tr -cd '\000-\037\177' | wc -c | tr -d ' '; }
+run '' status 46
+line "…el worktree de otra máquina no parte su línea" "It opens in its worktree /home/u/uno To: otro [31m, if that is still there."
+same "…ni mete caracteres de control" "$(control_chars)" 0
+run '' status 47
+line "…la carpeta, tampoco" "It started in /home/u/uno To: otro [31m."
+same "…ni mete caracteres de control" "$(control_chars)" 0
+run 'Hecho.' reply 12
+same "…de un hub que no manda ninguna, reply imprime lo de antes" "$OUT" \
+    'Reply 13 sent: allowed by a rule of the owner.
+From: machine "Mac", space "api", agent "tests" (Antigravity, mac:%2)
+To: machine "Dev box", space "shop", agent "checkout"
+The agent closed: twb opens it again now, without the earlier conversation, so include the context it needs.'
+run '' status 22
+same "…y status, también" "$OUT" \
+    'Message 22: delivered.
+From: machine "Dev box", space "shop", agent "checkout" (Claude Code, dev-box:%5)
+To: machine "Mac", space "api", agent "tests" (Antigravity, mac:%2)
+The agent had closed: twb opened it again, without the earlier conversation.'
 
 echo "con el permiso del equipo"
 TEAM="accepted under the owner's permission for your team"
@@ -587,6 +627,7 @@ expect "…y send por el nombre del espacio y el agente" "$OUT" "send <machine> 
 HELP_LINE="$(tr -s ' \n' ' ' <<< "$OUT")"
 expect "…cuándo abre twb un agente" "$HELP_LINE" 'not open.*twb opens it once the message is accepted'
 expect "…y que el reabierto no sabe la conversación anterior" "$HELP_LINE" 'opened again.*does not know the earlier conversation'
+expect "…y dónde arranca" "$HELP_LINE" "opened again.*starts in the worktree where the closed one worked when that is still there, otherwise in the space's folder"
 expect "…y reply, list y status" "$(grep -cE 'reply <id>|list|status <id>' <<< "$OUT")" '^([3-9]|[1-9][0-9])$'
 line "…y launch, con sus opciones en orden" "  \"$AGENT\" launch <machine>|auto '<folder>' '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'"
 line "…send por el número del espacio y el agente" "  \"$AGENT\" send <space>.<agent> <<'TWB_MSG'"
