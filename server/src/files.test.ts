@@ -434,7 +434,8 @@ test('a folder asked for as a file is refused, saying where the folder is', asyn
 function revealTools(os: string, tools: string[], env = ''): string {
   const bin = mkdtempSync(join(tmpdir(), 'twb-reveal-'));
   writeFileSync(join(bin, 'uname'), `#!/bin/sh\necho ${os}\n`, { mode: 0o755 });
-  const log = (tool: string, what: string) => `#!/bin/sh\nprintf '%s\\n' ${what} > "${join(bin, `${tool}.log`)}"\n`;
+  // Written beside its place and moved there: the log exists only once it is whole.
+  const log = (tool: string, what: string) => `#!/bin/sh\nprintf '%s\\n' ${what} > "${join(bin, `${tool}.tmp`)}"\n/bin/mv "${join(bin, `${tool}.tmp`)}" "${join(bin, `${tool}.log`)}"\n`;
   if (tools.includes('open')) writeFileSync(join(bin, 'open'), log('open', '"$*"'), { mode: 0o755 });
   if (tools.includes('xdg-open')) writeFileSync(join(bin, 'xdg-open'), log('xdg-open', '"$1 DISPLAY=$DISPLAY XAUTHORITY=$XAUTHORITY DESKTOP=$XDG_CURRENT_DESKTOP DBUS=$DBUS_SESSION_BUS_ADDRESS"'), { mode: 0o755 });
   if (tools.includes('systemctl')) {

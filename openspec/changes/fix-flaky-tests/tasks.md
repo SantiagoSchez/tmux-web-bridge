@@ -23,10 +23,10 @@
 - [x] 3.4 Test first, in `gemini-accounts.test.ts`: the last agy closes while the rewrite is held back by the minute, and the next look completes the switch; a login that cannot be read leaves nothing pending. Verify they fail, or see them fail with a mutation when they already pass, then write D3, and verify they pass
   - red: the switch ended with the rewrite held back; the login that cannot be read already passed, and fails when only the account read counts
 - [x] 3.5 In `gemini-accounts.test.ts`, replace the fixed waits by the end of the job they stand for, and see each rewritten test fail with its behaviour removed
-  - each rewritten test seen failing with its behaviour removed. 20 of 20 with load, 10 of 10 without
+  - each rewritten test seen failing with its behaviour removed. 20 of 20 with load, 10 of 10 without; after the last changes of `gemini-accounts.ts` (a failed write has the machine read again, seen red), 10 of 10 with load and 5 of 5 without
 - [x] 3.6 In `files.test.ts`, slow the fake tool between the creation of its log and its writing and see the test fail as the issue says; then move the whole log into place (D4), and verify it passes with the same delay
   - red: 0.3 s between the creation of the log and its writing fail 4 tests with an empty input, as in the issue; with the fix and the same delay, 54 of 54. 20 of 20 with load, 10 of 10 without
-- [ ] 3.7 Commit the group with `/ka:commit` once its test files pass
+- [x] 3.7 Commit the group with `/ka:commit` once its test files pass
 
 ## 4. Web: the focus and the Escape of what opens
 
@@ -42,7 +42,7 @@
 
 ## 5. Web: tests that measure too early
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer `web`, tasks 5.2 to 5.4 and `design.md` (D6 and D7)
+- [x] 5.1 Delegate this group to `ka-developer`: layer `web`, tasks 5.2 to 5.4 and `design.md` (D6 and D7)
 - [ ] 5.2 In `board-messages.spec.ts`, force the card to move to its column during the measure of the rows and see the test fail as it did in Firefox; then locate the card in «Te esperan», and do the same in every test of the file with that race
 - [ ] 5.3 In `board-messages.spec.ts`, see the envelope's tests fail with the page held past the product's times; then move the clock from every test of the envelope (D6), and see them fail with the behaviour each one checks removed from the product
 - [ ] 5.4 In the helper that opens the drawer, wait for the end of the slide (D7), and verify `board-back.spec.ts` passes
@@ -50,7 +50,7 @@
 
 ## 6. Host kit: the scripts that test the spaces
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 6.2 to 6.5 and `design.md` (D8)
+- [x] 6.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 6.2 to 6.5 and `design.md` (D8)
 - [ ] 6.2 Force the folder that vanishes while `find` walks and see the script stop; then count the marks without depending on it, in `test-spaces.sh` and `test-window-title.sh`, and see the checks of «nothing ran» fail with a mark left on purpose
 - [ ] 6.3 Put fakes of `claude` and `agy` first in the `PATH` of every pane of `test-spaces.sh`, and verify no real agent starts
 - [ ] 6.4 Replace each fixed wait that stands for a condition by the wait for it, and verify the script passes with load

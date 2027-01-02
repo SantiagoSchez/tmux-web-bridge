@@ -26,6 +26,8 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '')
 const DONE = '✅';
 const IDLE = '🤖';
 const WORKING = '🔨';
+// Longer than any pause the hub could make instead of waiting for the kit.
+const SLOW_SECONDS = 1.5;
 
 // In /tmp and not in $TMPDIR: a tmux socket path holds about 100 characters.
 const dir = realTmux ? mkdtempSync('/tmp/twb-seen-') : '';
@@ -52,6 +54,18 @@ function mark(pane: string, state: 'done' | 'busy' | 'idle'): void {
   tmux('set-option', '-p', '-t', pane, '@agent', 'claude');
 }
 const icons = (task: string) => panes[task].map((pane) => tmux('show-options', '-p', '-v', '-t', pane, '@pane_icon').trim());
+/** Runs `fn` with, as the server's kit, one whose title script does `before` and then is this clone's. */
+async function withKit(name: string, before: string, fn: () => Promise<void>): Promise<void> {
+  const kit = join(dir, name);
+  mkdirSync(join(kit, 'host-kit'), { recursive: true });
+  writeFileSync(join(kit, 'host-kit', 'tmux-window-title.sh'), `#!/bin/sh\n${before}\nexec '${REPO}/host-kit/tmux-window-title.sh' "$@"\n`, { mode: 0o755 });
+  tmux('set-option', '-g', '@twb_kit_dir', kit);
+  try {
+    await fn();
+  } finally {
+    tmux('set-option', '-g', '@twb_kit_dir', REPO);
+  }
+}
 /** The times the hub asked the kit to turn a mark. */
 const focused = () => (readFileSync(calls, 'utf8').match(/ focus %\d+/g) ?? []).map((m) => m.trim().split(' ')[1]);
 
@@ -76,6 +90,7 @@ const WINDOWS = {
   team: ['done', 'busy', 'done'],
   busy: ['busy'],
   gone: ['done'],
+  slow: ['done'],
 } as const;
 
 before(async () => {
@@ -166,6 +181,21 @@ test('a machine that does not answer: 409 that says the turn was not marked', { 
   assert.deepEqual(await post('gone'), { status: 409, body: { error: 'No se ha podido marcar como leída: la máquina de la tarea no responde ahora' } });
   rmSync(offline);
   assert.deepEqual(icons('gone'), [DONE]);
+});
+
+test('a kit that fails to turn the mark: 502 that says the turn was not marked', { skip }, async () => {
+  await withKit('broken', 'exit 1', async () => {
+    assert.deepEqual(await post('slow'), { status: 502, body: { error: 'No se ha podido marcar como leída: revisa el agente' } });
+  });
+  assert.deepEqual(icons('slow'), [DONE]);
+});
+
+test('a kit that takes long to turn the mark: the hub reads the machine once it is turned', { skip }, async () => {
+  await withKit('slow-kit', `sleep ${SLOW_SECONDS}`, async () => {
+    assert.deepEqual(await post('slow'), { status: 200, body: { ok: true } });
+    assert.deepEqual(icons('slow'), [IDLE]);
+    await until(async () => (await column('slow')) === 'resting', 'the hub did not read the machine again');
+  });
 });
 
 test('only the panel marks a turn as read: 401 with a token, and the mark stays', { skip }, async () => {

@@ -38,21 +38,22 @@ export const TITLE_SCRIPT = {
     `s=#{q:@twb_kit_dir}/host-kit/tmux-window-title.sh; [ -x "$s" ] || s="$HOME/.scripts/tmux-window-title.sh"; exec "$s" ${args}`,
 };
 
-/** Runs host-kit's tmux-window-title.sh inside the host's tmux server, if installed there. */
+/** Runs host-kit's tmux-window-title.sh inside the host's tmux server, if installed there, without waiting for it. */
 export function runTitleScript(host: HostMonitor, ...args: string[]): Promise<string> {
-  return host.exec.run(['if-shell', TITLE_SCRIPT.has, `run-shell -b '${TITLE_SCRIPT.run(args.join(' '))}'`]);
+  return titleScript(host, 'run-shell -b', args);
 }
 
-/** How long the kit, which runs in the background, takes to turn a mark before the machine is read again. */
-const FOCUS_MS = 300;
+function titleScript(host: HostMonitor, runShell: 'run-shell' | 'run-shell -b', args: string[]): Promise<string> {
+  return host.exec.run(['if-shell', TITLE_SCRIPT.has, `${runShell} '${TITLE_SCRIPT.run(args.join(' '))}'`]);
+}
 
 /**
  * Counts as seen the finished turn of each of these panes, as when tmux focuses it: the kit's
  * `focus` turns ✅ into 🤖 and leaves any other mark as it is. Then reads the machine again.
+ * `focus` runs without -b, so tmux answers once the mark is turned, however long the machine takes.
  */
 export async function markTurnsSeen(host: HostMonitor, panes: string[]): Promise<void> {
-  await Promise.all(panes.map((pane) => runTitleScript(host, 'focus', pane)));
-  await new Promise((resolve) => setTimeout(resolve, FOCUS_MS));
+  await Promise.all(panes.map((pane) => titleScript(host, 'run-shell', ['focus', pane])));
   await host.refresh();
 }
 
