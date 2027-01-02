@@ -11,6 +11,8 @@ const PHONE = { width: 390, height: 780 };
 
 const button = (page: Page) => page.getByRole('button', { name: 'Limpiar «Hechas»' });
 const done = (page: Page) => page.locator('#tb-panel-done');
+/** What scrolls in «Hechas», which takes the focus when «Limpiar» goes. */
+const scroller = (page: Page) => page.getByRole('group', { name: 'Hechas', exact: true });
 const cardOf = (page: Page, id: string) => page.locator(`.tb-card[data-task="${id}"]`);
 const dialog = (page: Page) => page.getByRole('dialog', { name: '¿Limpiar «Hechas»?' });
 const confirm = (page: Page) => dialog(page).getByRole('button', { name: 'Limpiar' });
@@ -241,8 +243,7 @@ test.describe('the focus around «Limpiar»', () => {
 
     panel.show(board([]));
     await expect(button(page)).toHaveCount(0);
-    await expect(done(page)).toBeFocused();
-    await expect(done(page)).toHaveAccessibleName(/^Hechas/);
+    await expect(scroller(page)).toBeFocused();
   });
 
   test('goes to the column when there is no button left to go back to', async ({ panel, page }) => {
@@ -253,7 +254,7 @@ test.describe('the focus around «Limpiar»', () => {
     await expect(button(page)).toHaveCount(0);
     await cancel(page).click();
 
-    await expect(done(page)).toBeFocused();
+    await expect(scroller(page)).toBeFocused();
   });
 
   test('stays where it is when the button goes without having it', async ({ panel, page }) => {
@@ -265,6 +266,54 @@ test.describe('the focus around «Limpiar»', () => {
     await expect(button(page)).toHaveCount(0);
 
     await expect(cardOf(page, 'busy').locator('.tb-card-hit')).toBeFocused();
+  });
+});
+
+test.describe('Page Down in «Hechas»', () => {
+  /** On the gap under the first card, where nothing takes the focus. */
+  async function clickBetween(page: Page): Promise<void> {
+    const cards = done(page).locator('.tb-card');
+    const first = (await cards.nth(0).boundingBox())!;
+    const second = (await cards.nth(1).boundingBox())!;
+    await page.mouse.click(first.x + first.width / 2, (first.y + first.height + second.y) / 2);
+  }
+
+  const scrolled = (page: Page) => done(page).locator('.tb-column-scroll').evaluate((el) => el.scrollTop);
+
+  async function pageDownScrolls(page: Page): Promise<void> {
+    expect(await scrolled(page)).toBe(0);
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+  }
+
+  test('scrolls the cards after a click between them', async ({ panel, page }) => {
+    await openDone(panel, page, board(Array.from({ length: 25 }, (_, i) => finished(`t${i}`))));
+
+    await clickBetween(page);
+
+    await pageDownScrolls(page);
+  });
+
+  test('scrolls the cards that stay after clearing with the keyboard', async ({ panel, page }) => {
+    answers(panel, { removed: 1, open: 0, offline: 0 });
+    // Twenty agents still open, which stay, and one task that goes.
+    const names = Array.from({ length: 20 }, (_, i) => `busy${i}`);
+    const linux = machine('linux-box', 1111, [space('$1', 'shop', 1, names.map((name, i) => win(`@${i + 1}`, i + 1, name, { agent: 'claude', state: 'idle' })))]);
+    const held = names.map((name, i): BoardTask => ({ ...card(name, linux, `@${i + 1}`), column: 'done', doneAt: Date.now() - 60_000 }));
+    const fleet: Fleet = { hosts: [linux], order: [['linux-box', 'shop']], tasks: [...held, finished('one')] };
+    await openDone(panel, page, fleet);
+
+    await button(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(cancel(page)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => requests(panel)).toEqual([['one']]);
+    await expect(button(page)).toBeFocused();
+    panel.show({ ...fleet, tasks: held });
+    await expect(button(page)).toHaveCount(0);
+
+    await pageDownScrolls(page);
   });
 });
 

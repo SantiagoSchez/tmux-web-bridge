@@ -70,7 +70,11 @@ The search's «Acciones» gets no entry: it lists what the panel does from anywh
 
 ### D6. The focus goes back to the button, or to the column when it is gone
 
-The dialog leaves the focus on the page's body. The button takes it back when its dialog closes, as `TaskMenuButton` does, and when it is removed while it has the focus it hands it to the column, which takes the focus only from code and, on a computer, has a name of its own for it.
+The dialog leaves the focus on the page's body. The button takes it back when its dialog closes, as `TaskMenuButton` does, and when it is removed while it has the focus it hands it to the column.
+
+What takes the focus is the part of the column that scrolls, a group named «Hechas», and not the section around it. With the section focused, Page Down would not scroll the cards, neither after clearing nor after a click between them, since a click gives the focus to the closest element that can have it. «Limpiar» is outside that part, so in Safari on macOS, where a click does not focus a button, a press on it leaves the focus on the page, and the button gets it back when the dialog closes.
+
+The focus ring is drawn around the whole column, over its cards: on the part that scrolls, the cards cover it and the rounded corners cut it.
 
 A dialog opened with the keyboard takes the focus on «Cancelar», as the one of the «⋯» menu does. Without that the focus stays behind it, on the board.
 

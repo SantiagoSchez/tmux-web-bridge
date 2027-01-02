@@ -110,6 +110,18 @@ Pressing «Limpiar» SHALL open a confirmation before anything is removed. It SH
 - **WHEN** the owner goes on to «Limpiar», confirms, the tasks leave and «Limpiar» goes with them
 - **THEN** the focus is on the column «Hechas», not at the start of the page
 
+#### Scenario: A click between the cards
+
+- **GIVEN** «Hechas» with more cards than fit
+- **WHEN** the owner clicks between two of them and presses Page Down
+- **THEN** the cards scroll, as in the other columns
+
+#### Scenario: Page Down after clearing
+
+- **GIVEN** «Hechas» cleared with the keyboard, and more cards that stay than fit
+- **WHEN** the owner presses Page Down
+- **THEN** the cards that stay scroll
+
 #### Scenario: The hub cannot be asked
 
 - **GIVEN** the confirmation open and the hub out of reach

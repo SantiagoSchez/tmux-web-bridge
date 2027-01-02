@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "0205d707348653fac00223b61c9618775ea7a3a2",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2027-01-01T23:59:27.041Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Tasks.tsx",
+      "symbol": "Tasks",
+      "line": 118,
+      "title": "La columna «Hechas» toma el foco también con un clic, contra D6, y deja de desplazarse con el teclado al pulsar entre sus tarjetas",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "0205d707348653fac00223b61c9618775ea7a3a2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "server/src/index.ts",
+      "symbol": null,
+      "line": null,
+      "title": "Ningún test cubre el escenario «An agent asks for it»: sin `panelOnly`, o sin la ruta `POST /api/tasks/clear-done`, toda la batería sigue pasando",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "0205d707348653fac00223b61c9618775ea7a3a2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "closures": [],
+  "outcome": null,
+  "humanReview": null
+}

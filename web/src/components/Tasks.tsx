@@ -106,7 +106,8 @@ export function Tasks() {
             const away = !desktop && c !== tab;
             // A card held in another column may be the one that waits: «Te esperan» is then empty, and does not say that nobody does.
             const empty = !view[c].length && !(c === 'needsOwner' && view.waiting.length);
-            // «Hechas» takes the focus from code, when «Limpiar» goes; a computer's has no tab to name it.
+            // «Limpiar» hands the focus to what scrolls in «Hechas» when it goes (ClearDone.tsx): with the
+            // section focused instead, Page Down would not scroll the cards.
             return (
               <section
                 key={c}
@@ -114,8 +115,6 @@ export function Tasks() {
                 class="tb-column"
                 role={desktop ? undefined : 'tabpanel'}
                 aria-labelledby={desktop ? undefined : `tb-tab-${c}`}
-                aria-label={desktop && c === 'done' ? columnName(c) : undefined}
-                tabIndex={c === 'done' ? -1 : undefined}
                 inert={away}
               >
                 {desktop && (
@@ -127,7 +126,12 @@ export function Tasks() {
                   </div>
                 )}
                 {!desktop && c === 'done' && <ClearDone />}
-                <div class="tb-column-scroll scroll">
+                <div
+                  class="tb-column-scroll scroll"
+                  role={c === 'done' ? 'group' : undefined}
+                  aria-label={c === 'done' ? columnName(c) : undefined}
+                  tabIndex={c === 'done' ? -1 : undefined}
+                >
                   <ul class="tb-list" aria-label={columnName(c)}>
                     {view[c].map((t) => (
                       <TaskCard key={t.id} t={t} open={t.id === open?.id} covered={covered || away} />

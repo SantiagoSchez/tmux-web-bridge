@@ -12,7 +12,8 @@ import { taskCalls } from './taskCalls';
 
 const planNow = () => clearPlan(shownTasks.value, boardDrawn.value.places, (host) => hosts.value.find((h) => h.id === host));
 
-const focusColumn = () => document.getElementById('tb-panel-done')?.focus({ preventScroll: true });
+// What scrolls in «Hechas», not its section, so that Page Down then scrolls the cards (Tasks.tsx).
+const focusColumn = () => document.querySelector<HTMLElement>('#tb-panel-done .tb-column-scroll')?.focus({ preventScroll: true });
 
 /** The button, and nothing when there is nothing to remove. Stays mounted then, for the focus of a dialog still open. */
 export function ClearDone() {

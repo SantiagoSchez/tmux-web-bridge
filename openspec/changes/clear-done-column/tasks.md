@@ -38,50 +38,61 @@
   - At 1400 px the five heads are 40 px tall and every list starts at the same line, with and without the button, in both themes. At 390 px the button has a row of its own over the cards, 44 px tall. On a touch screen of 1200 px the heads are 52 px tall and the strip scrolls sideways to «Hechas», as before. Nothing is cut off, and the dialog reads well in both sizes
 - [x] 4.7 Commit the group with `/ka:commit` once `board-clear`, `board-teams` and `board-messages` pass
 
-## 5. Run tests, typecheck and lint
+## 5. Fix of the review before the pull request
+
+- [x] 5.1 Delegate this group to `ka-developer`: layers web and server, findings R1-01 and R1-02, tasks 5.2 and 5.3, `design.md` and the spec deltas
+- [x] 5.2 R1-01, test-first in `board-clear.spec.ts`: Page Down scrolls «Hechas» after a click between its cards, and after clearing with the keyboard when the cards that stay do not fit. The focus goes to the part of the column that scrolls (D6)
+- [x] 5.3 R1-02, in `task-routes.test.ts`: `POST /api/tasks/clear-done` in the table of the routes that refuse a token, a request of the panel that removes a done task and answers its counts, and one with no list that gets 400. Seen failing with `panelOnly` taken off the route and with the route taken out
+- [x] 5.4 Commit the group with `/ka:commit` once the full test commands pass
+  - server: 3724 of 3725 pass, the one of 6.1 fails; web: 1249 pass, 14 skipped
+
+## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [x] 6.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
   - 3723 of 3724 pass. «every finished turn of a session's window counts as seen, and the agent at work is left alone» fails on `master` too, 8 of 8 times on the same computer: it is issue 278
-- [ ] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
-- [x] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
-- [ ] 5.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+- [x] 6.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+  - The first run had one failure, in `form.spec.ts` («launches at once with Control+Enter»), which then passed 15 of 15 times alone; the run of 5.4 passes whole
+- [x] 6.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [x] 6.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
 
-## 6. Update the documentation and the changelog
+## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 6.1 Run `/ka:update-docs`: the server standards (the rule of what can leave Done), the web standards (`board-clear.ts` in the list of `shared/`, the browser tests of the board) and the README's paragraph of the board
-- [x] 6.2 Record the changelog entry with `/ka:changelog`
-- [x] 6.3 Commit the group with `/ka:commit`
+- [x] 7.1 Run `/ka:update-docs`: the server standards (the rule of what can leave Done), the web standards (`board-clear.ts` in the list of `shared/`, the browser tests of the board) and the README's paragraph of the board
+- [x] 7.2 Record the changelog entry with `/ka:changelog`
+- [x] 7.3 Commit the group with `/ka:commit`
 
-## 7. Review loop
+## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
-- [ ] 7.2 Run `/ka:adversarial-review clear-done-column`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 6 again when a file changed, and commit with `/ka:commit` once they pass
+  - Again after group 5: every scenario has its test, the two of Page Down included
+- [x] 8.2 Run `/ka:adversarial-review clear-done-column`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+  - Two REQUIRED findings, R1-01 and R1-02, fixed in group 5; no suggestion and no question
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
-## 8. Update the feature catalogue
+## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features clear-done-column`
-- [ ] 8.2 `ka features-check --strict` exits 0
-- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass
+- [ ] 9.1 Run `/ka:update-features clear-done-column`
+- [ ] 9.2 `ka features-check --strict` exits 0
+- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
 
-## 9. Green E2E pipeline run
+## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite: this step does not apply. Record it here
+- [ ] 10.1 The project has no E2E suite: this step does not apply. Record it here
 
-## 10. Human review
+## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request, and record the answer here
-- [ ] 10.3 Handle the reviewer's findings until the approval
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 11.3 Handle the reviewer's findings until the approval
 
-## 11. Features check before the archive
+## 12. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 `ka features-check --strict` exits 0
+- [ ] 12.1 `ka features-check --strict` exits 0
