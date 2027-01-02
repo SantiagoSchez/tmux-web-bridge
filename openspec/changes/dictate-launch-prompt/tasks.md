@@ -147,14 +147,14 @@
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features dictate-launch-prompt`.
-- [ ] 11.2 Run `ka features-check --strict`, which must exit 0.
-- [ ] 11.3 Run `ka pr-check --before-review` if a delta was edited and the test commands of group 8, and commit with `/ka:commit` once they pass.
+- [x] 11.1 Run `/ka:update-features dictate-launch-prompt`.
+- [x] 11.2 Run `ka features-check --strict`, which must exit 0.
+- [x] 11.3 Run `ka pr-check --before-review` if a delta was edited and the test commands of group 8, and commit with `/ka:commit` once they pass.
 
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 Record that it does not apply: the project has no E2E suite.
+- [x] 12.1 Record that it does not apply: the project has no E2E suite.
 
 ## 13. Human review
 <!-- ka-step: 9 -->
