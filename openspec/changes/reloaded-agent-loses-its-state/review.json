@@ -21,7 +21,7 @@
       "reason": "SessionEnd clears the pane's state without asking whether the agent that ends is still the pane's",
       "round": null,
       "category": null,
-      "class": null,
+      "class": "late-event-of-a-replaced-owner",
       "at": "2027-01-02T10:46:12.880Z"
     }
   ],

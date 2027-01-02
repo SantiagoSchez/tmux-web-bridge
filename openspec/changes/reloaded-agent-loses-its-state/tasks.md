@@ -25,22 +25,26 @@
 
 ## 4. Check with real agents
 
-- [ ] 4.1 With a real Claude Code in a tmux of its own (`-S`, `-f /dev/null`) and a throwaway configuration, delay its `SessionEnd` 0.8 s and reload it with the kit's `reload` and with `respawn-pane -k`, with the previous code and with the branch's; check `/clear` and `/exit` too. Write the results under this task
-- [ ] 4.2 With a hub of its own on that tmux, send a message to the reloaded agent without typing in its pane, with the previous code and with the branch's, and write under this task whether it is delivered
+- [x] 4.1 With a real Claude Code in a tmux of its own (`-S`, `-f /dev/null`) and a throwaway configuration, delay its `SessionEnd` 0.8 s and reload it with the kit's `reload` and with `respawn-pane -k`, with the previous code and with the branch's; check `/clear` and `/exit` too. Write the results under this task
+  - Previous code: after 3 `respawn-pane -k` and 2 `reload`, the pane has no mark and no state in the 5. Branch: it keeps both in the 5. In every one the new `SessionStart` ended before the old `SessionEnd`
+  - `/clear` keeps the mark and `/exit` clears it, in both
+- [x] 4.2 With a hub of its own on that tmux, send a message to the reloaded agent without typing in its pane, with the previous code and with the branch's, and write under this task whether it is delivered
+  - Previous code: the message, once accepted, is still `accepted` after 25 s and is not on the agent's screen
+  - Branch: `delivered` at the first look, 0.5 s after it was accepted, and on the agent's screen
 - [ ] 4.3 Ask an agent on a Mac of the owner, when one is available, to run `scripts/test-window-title.sh` of the branch without `install.sh`, and write the result under this task, or that it could not be tried
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [ ] 5.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 With `/ka:update-docs`, bring `host-kit-standards.md` up to date with what `cmd_clear` checks
-- [ ] 6.2 Add the changelog entry with `/ka:changelog`
-- [ ] 6.3 Commit the group with `/ka:commit`
+- [x] 6.1 With `/ka:update-docs`, bring `host-kit-standards.md` up to date with what `cmd_clear` checks
+- [x] 6.2 Add the changelog entry with `/ka:changelog`
+- [x] 6.3 Commit the group with `/ka:commit`
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

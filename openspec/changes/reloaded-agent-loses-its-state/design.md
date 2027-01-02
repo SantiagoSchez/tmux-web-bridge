@@ -42,6 +42,14 @@ Alternative: ask for the agent that ends (`TWB_AGENT`). It deletes the state of 
 
 A late end is the hook run from outside the pane's process while an agent runs in it, which is how the test script already calls the hooks. An agent that ends by itself runs its hook from inside, so those cases use `new_inside`, with a fake `claude` added beside `agy` and `copilot`. The existing Copilot CLI case that calls `SessionEnd` from outside with the agent alive describes a late end now, so it moves inside.
 
+## Earlier decisions
+
+All of these stay:
+
+- **`2026-12-23-idle-teammates-finish-notice` D2**: `clear` keeps the teammates' marks when the reason is `clear`. `/clear` ends the session from inside the pane, so it gets there as before. A late end leaves the marks alone with the rest of the state.
+- **`2026-12-19-agent-provider-layer` D6**: the agent of a pane is in `<pane>.agent`, and a pane without it reads as `claude`. D2 reads it so.
+- **`2026-12-20-agy-agent-provider`**: `agy` runs no hook when it exits, and its watcher clears the pane. It does not go through `cmd_clear`.
+
 ## Risks / Trade-offs
 
 - [`ps` or tmux gives no answer] → The agent does not count as running and the pane is cleared, as today.
