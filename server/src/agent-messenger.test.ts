@@ -9,7 +9,7 @@ import { deliveredText, launchNoticeText, noticeText, pasteSafe } from '../../sh
 import { endTask } from '../../shared/board-messages.js';
 import { listSpaces, type SpaceRef } from '../../shared/space-order.js';
 import { PaneLocks } from './answers.js';
-import type { ActivityEvent, AgentLaunch, AgentRef, BoardTask, HostInfo, PaneState, PushPayload, SavedFolder, TaskSettings } from '../../shared/types.js';
+import type { ActivityEvent, AgentLaunch, AgentRef, BoardTask, HostInfo, PaneState, PushPayload, SavedFolder, TaskSettings, WorktreeAt } from '../../shared/types.js';
 import { agyBox, AGY_ATTACHED_BOX, AGY_EMPTY_BOX, box, CUT_BOX, EMPTY_BOX, FakeMachine, folder, PERMISSION, RULE, starts, type Call, type FakePane, type Spaces } from './fixtures/agent-machine.js';
 import { capture } from './fixtures/screen.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
@@ -2757,4 +2757,81 @@ test('a number reaches the window twb has just opened for a message, whose agent
   await w.messenger.settled();
   const res = await toNumber(w, '2.3');
   assert.equal(res.to.address, w.messenger.status('dev-box', first.id).to.address);
+}));
+
+// ---------------------------------------------------------------- the worktree of each end
+
+const PAGOS: WorktreeAt = { folder: '/home/u/worktrees/pagos', repo: '/home/u/shop/.git' };
+const TESTS: WorktreeAt = { folder: '/home/u/worktrees/tests', repo: '/home/u/shop/.git' };
+/** The agent of a pane works in a folder the hub read. */
+const worksIn = (machine: FakeMachine, pane: string, path: string, worktreeAt?: WorktreeAt | null) => Object.assign(machine.pane(pane), { path, worktreeAt });
+/** A window of no agent, so that its space stays open without the others. */
+const stays = (machine: FakeMachine, space: string) => (machine.spaces[space].stays = [{ id: '%40', command: 'zsh', state: null }]);
+
+test('the sender, the receiver and the launcher keep their worktree once closed, after tmux restarts and in a hub started again from its files', world(async (w) => {
+  worksIn(w.devBox, '%3', PAGOS.folder, PAGOS);
+  worksIn(w.mac, '%2', TESTS.folder, TESTS);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  const launch = launchedIn(w);
+  const kept = (messages = w.messages, launches = w.launches) => [messages.get(1)!.from.worktree, messages.get(1)!.to.worktree, launches.get(launch)!.from.worktree];
+  const expected = [PAGOS, TESTS, PAGOS];
+  await check(w);
+  assert.deepEqual(kept(), expected);
+
+  worksIn(w.devBox, '%3', '/tmp');
+  await check(w);
+  assert.deepEqual(kept(), expected, 'in a folder of no repository');
+
+  delete w.devBox.spaces.shop.checkout;
+  delete w.mac.spaces.api.server;
+  await check(w);
+  assert.ok(w.messages.get(1)!.from.closed && w.messages.get(1)!.to.closed);
+  assert.deepEqual(kept(), expected, 'closed');
+
+  w.devBox.serverPid = w.mac.serverPid = 200;
+  await check(w);
+  w.now.t += 30_000;
+  await check(w);
+  assert.deepEqual(kept(), expected, 'after tmux restarted');
+
+  const messages = new AgentMessageStore(w.dir, () => w.now.t);
+  const launches = new AgentLaunchStore(w.dir, messages, () => w.now.t);
+  await check(w, makeMessenger({ ...w, messages, launches }));
+  assert.deepEqual(kept(messages, launches), expected, 'in a hub started again');
+}));
+
+test('a message stored with no worktree takes it, and keeps it on disk, at the next look while its pane is open', world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  assert.equal(w.messages.get(1)!.from.worktree, undefined);
+  worksIn(w.devBox, '%3', PAGOS.folder, PAGOS);
+  await check(w);
+  assert.deepEqual(new AgentMessageStore(w.dir, () => w.now.t).get(1)!.from.worktree, PAGOS);
+}));
+
+test("a reply's end carries the worktree of the one it answers, each of two agents of one name its own", world(async (w) => {
+  w.devBox.sameNames = true;
+  w.devBox.twin('shop', 'checkout', [{ id: '%30' }]);
+  worksIn(w.devBox, '%3', PAGOS.folder, PAGOS);
+  worksIn(w.devBox, '%30', TESTS.folder, TESTS);
+  const first = await accept(w, 'mac:%2', 'uno');
+  const second = await accept(w, 'mac:%2', 'dos', '%30');
+  await check(w);
+  stays(w.devBox, 'shop');
+  delete w.devBox.spaces.shop.checkout;
+  delete w.devBox.spaces.shop['checkout (twin)'];
+  await check(w);
+  const answered = async (id: number) => w.messages.get((await w.messenger.reply('mac', id, { from: '%2', text: 'hecho' })).id)!.to;
+  assert.deepEqual([(await answered(second)).worktree, (await answered(first)).worktree], [TESTS, PAGOS]);
+}));
+
+test("a reply's end keeps the worktree of a sender that is still there in a folder of no repository, and drops it in the main checkout", world(async (w) => {
+  worksIn(w.devBox, '%3', PAGOS.folder, PAGOS);
+  worksIn(w.devBox, '%8', TESTS.folder, TESTS);
+  const first = await accept(w, 'mac:%2', 'uno');
+  const second = await accept(w, 'mac:%2', 'dos', '%8');
+  await check(w);
+  worksIn(w.devBox, '%3', '/tmp');
+  worksIn(w.devBox, '%8', '/home/u/shop', null);
+  const answered = async (id: number) => w.messages.get((await w.messenger.reply('mac', id, { from: '%2', text: 'hecho' })).id)!.to;
+  assert.deepEqual([(await answered(first)).worktree, (await answered(second)).worktree], [PAGOS, undefined]);
 }));

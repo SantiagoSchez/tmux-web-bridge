@@ -22,6 +22,7 @@ import type {
   PaneInfo,
   SessionInfo,
   WindowInfo,
+  WorktreeAt,
 } from './types.js';
 
 /** The longest text a message may carry, in characters. */
@@ -77,7 +78,7 @@ export function checkAgentTarget(t: Partial<AgentTarget>): string | null {
 
 /** What findAgentWindow() reads of a session: its name, and its windows with their panes. */
 interface SearchedSession extends Pick<SessionInfo, 'name'> {
-  windows: readonly (Pick<WindowInfo, 'id' | 'name'> & { panes: readonly Pick<PaneInfo, 'id' | 'agent'>[] })[];
+  windows: readonly (Pick<WindowInfo, 'id' | 'name'> & { panes: readonly (Pick<PaneInfo, 'id' | 'agent' | 'worktreeAt'> & Partial<Pick<PaneInfo, 'path'>>)[] })[];
 }
 
 /**
@@ -131,33 +132,50 @@ export interface WindowReading {
   highest: number;
   /** Each session with the windows that run an agent, by their plain names. */
   sessions: readonly { name: string; agents: ReadonlyMap<string, readonly string[]> }[];
+  /** Each pane that runs an agent and whose folder is in a repository: that folder, and its linked worktree. */
+  folders: ReadonlyMap<string, { path: string; worktreeAt: WorktreeAt | null }>;
 }
 
 export function readWindows(sessions: readonly SearchedSession[], serverPid: number | null): WindowReading {
   const panes = new Map<string, string>();
   const windows = new Set<string>();
+  const folders = new Map<string, { path: string; worktreeAt: WorktreeAt | null }>();
   let highest = 0;
   const read = sessions.map((s) => {
     const agents = new Map<string, string[]>();
     for (const w of s.windows) {
       windows.add(w.id);
       highest = Math.max(highest, windowNumber(w.id));
-      for (const p of w.panes) panes.set(p.id, w.id);
+      for (const p of w.panes) {
+        panes.set(p.id, w.id);
+        if (p.path && p.worktreeAt !== undefined && agentOf(p)) folders.set(p.id, { path: p.path, worktreeAt: p.worktreeAt });
+      }
       if (!w.panes.some((p) => agentOf(p)?.messages)) continue;
       const name = plainName(w.name);
       agents.set(name, [...(agents.get(name) ?? []), w.id]);
     }
     return { name: s.name, agents };
   });
-  return { serverPid, panes, windows, highest, sessions: read };
+  return { serverPid, panes, windows, highest, sessions: read, folders };
+}
+
+/** The linked worktree of an end as its pane says it now; the one it had when the pane says nothing of it. */
+function seenWorktree({ pane, worktree: kept }: AgentRef, { folders }: WindowReading): WorktreeAt | undefined {
+  const read = pane !== null ? folders.get(pane) : undefined;
+  if (!read) return kept;
+  const { path, worktreeAt: found } = read;
+  if (found && found.folder === kept?.folder && found.repo === kept.repo) return kept;
+  // Another repository inside the kept worktree, as a submodule, is still work in that worktree.
+  if (kept && found?.repo !== kept.repo && path.startsWith(`${kept.folder}/`)) return kept;
+  return found ?? undefined;
 }
 
 /**
  * An end of a message as a reading of its machine leaves it, the same object when nothing changes.
  * Only the tmux server that gave its ids says anything of them. While its pane or its window is
  * there it is open, and `namesake` says whether another window has its name. Once both are gone
- * it keeps what was open then (`closed`), and never loses `namesake`. An end with no window says
- * nothing more.
+ * it keeps what was open then (`closed`), and never loses `namesake`. Its own pane, while it
+ * runs an agent, says its `worktree`. An end with no window says nothing more.
  */
 export function seenEnd(ref: AgentRef, read: WindowReading): AgentRef {
   if (ref.window === null || ref.serverPid !== read.serverPid) return ref;
@@ -166,9 +184,10 @@ export function seenEnd(ref: AgentRef, read: WindowReading): AgentRef {
   const others = findSession(read.sessions, ref.space)?.agents.get(plainName(ref.windowName)) ?? [];
   const beside = others.some((id) => id !== own && !(closed && openedLater(id, closed.window)));
   const namesake = beside || (closed !== undefined && ref.namesake === true);
-  if (closed === ref.closed && namesake === (ref.namesake === true)) return ref;
-  const { closed: _, namesake: __, ...rest } = ref;
-  return { ...rest, ...(closed && { closed }), ...(namesake && { namesake }) };
+  const worktree = seenWorktree(ref, read);
+  if (closed === ref.closed && namesake === (ref.namesake === true) && worktree === ref.worktree) return ref;
+  const { closed: _, namesake: __, worktree: ___, ...rest } = ref;
+  return { ...rest, ...(closed && { closed }), ...(namesake && { namesake }), ...(worktree && { worktree }) };
 }
 
 /** Whether the tmux server read now is not the one that gave an end its ids, or saw it close. */

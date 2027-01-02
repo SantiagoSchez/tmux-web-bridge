@@ -40,6 +40,8 @@ export interface PaneInfo {
   agentSession?: string;
   /** The git worktree or branch of its folder, when it is in a repo (read by the hub every few seconds). */
   git?: PaneGit;
+  /** The linked worktree of its folder; null in a repository outside one, missing in no repository or not read. */
+  worktreeAt?: WorktreeAt | null;
   /** The repository of its folder, «github.com/acme/shop», from the remote `origin` (read with `git`); missing with none. */
   repo?: string;
   /** The active OpenSpec changes of its repository, when it runs the ka harness (read with `git`); missing when there is none. */
@@ -54,6 +56,12 @@ export interface PaneInfo {
  * `branch`, which both have: what shows one name shows the worktree's.
  */
 export type PaneGit = { worktree: string; branch?: string } | { branch: string; worktree?: undefined };
+
+/** A linked git worktree: its top folder and the git dir of its repository, both absolute. */
+export interface WorktreeAt {
+  folder: string;
+  repo: string;
+}
 
 /** A linked git worktree the panes of a window work in, which its closing dialog offers to delete. */
 export interface WindowWorktree {
@@ -2214,6 +2222,8 @@ export interface AgentRef {
   closed?: { serverPid: number | null; window: string };
   /** Another window of its space had its name and ran an agent: after a restart of tmux its name decides nothing. */
   namesake?: true;
+  /** The linked worktree its agent was last seen working in: where twb opens its window again. */
+  worktree?: WorktreeAt;
 }
 
 /**

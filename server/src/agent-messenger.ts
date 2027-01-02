@@ -504,7 +504,8 @@ export class AgentMessenger {
   private async inWindow(h: HostMonitor, query: WindowQuery, opens: AgentWindowOpening, end?: AgentRef): Promise<Receiver> {
     const { space, windowName } = query;
     const found = findAgentWindow(h.snapshot.sessions, query);
-    if (found.kind === 'agent') return { ref: this.ref(h, found.pane) };
+    // The worktree of the one answered stands until its pane says another.
+    if (found.kind === 'agent') return { ref: { ...this.ref(h, found.pane), ...(end?.worktree && { worktree: end.worktree }) } };
     if (found.kind === 'several') {
       const addresses = found.panes.map((p) => agentAddress(h.id, p)).join(', ');
       throw new AgentError(`Hay más de un agente «${windowName}» en el espacio «${space}» de ${h.name}: ${addresses}. Envía a una de esas direcciones`, 409);
@@ -526,6 +527,7 @@ export class AgentMessenger {
     const kept = end && emptied(end);
     if (kept?.closed) ref.closed = kept.closed;
     if (kept?.namesake) ref.namesake = true;
+    if (kept?.worktree) ref.worktree = kept.worktree;
     return { ref, opens, ...(!found.session && { addedFolder: true }) };
   }
 

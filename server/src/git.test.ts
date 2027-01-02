@@ -258,6 +258,88 @@ function heldScanner() {
   return { scanner, pending, scripts, finish, changes: () => changed };
 }
 
+/** A repository with one commit. */
+function repository(dir: string, home: string): (...args: string[]) => void {
+  const git = (...args: string[]) =>
+    void execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'protocol.file.allow=always', ...args], { env: { PATH: process.env.PATH, HOME: home }, stdio: 'pipe' });
+  mkdirSync(dir, { recursive: true });
+  git('init', '-q', '-b', 'main');
+  git('commit', '-q', '--allow-empty', '-m', 'x');
+  return git;
+}
+
+test("a folder in a linked worktree gives its top folder and repository; one in a repository's own checkout, null; one outside, nothing", async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    // Under a folder called «worktrees», which alone makes no linked worktree.
+    const repo = join(home, 'worktrees', 'shop');
+    const git = repository(repo, home);
+    const lib = join(home, 'lib');
+    repository(lib, home)('checkout', '-q', '--detach');
+    const linked = join(home, 'pagos');
+    git('worktree', 'add', '-q', '-b', 'pagos', linked);
+    mkdirSync(join(linked, 'server'));
+    // Its git dir is <repository>/worktrees/pagos/modules/vendor/lib.
+    git('-C', linked, 'submodule', 'add', '-q', lib, 'vendor/lib');
+    mkdirSync(join(home, 'suelta'));
+    const paths = [linked, join(linked, 'server'), join(linked, 'vendor/lib'), repo, lib, join(home, 'suelta'), join(home, 'no-existe')];
+    const { worktrees } = parseGit(await sh(gitScript(paths), home));
+    const pagos = { folder: linked, repo: join(repo, '.git') };
+    assert.deepEqual([...worktrees], [[linked, pagos], [join(linked, 'server'), pagos], [join(linked, 'vendor/lib'), null], [repo, null], [lib, null]]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('each pane takes the worktree of its folder: null in a repository outside one, nothing outside a repository', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    const repo = join(home, 'shop');
+    const linked = join(home, 'pagos');
+    repository(repo, home)('worktree', 'add', '-q', '-b', 'pagos', linked);
+    let changed = 0;
+    const scanner = new GitScanner({ shell: (script) => sh(script, home) }, () => changed++);
+    const panes = () => tree(...[linked, repo, home].map((path, i) => ({ ...pane(`%${i}`, 'busy'), path })));
+    scanner.apply(panes());
+    while (!changed) await sleep(10);
+    const shown = panes();
+    scanner.apply(shown);
+    const [inWorktree, inCheckout, outside] = shown[0].windows[0].panes;
+    assert.deepEqual(inWorktree!.worktreeAt, { folder: linked, repo: join(repo, '.git') });
+    assert.equal(inCheckout!.worktreeAt, null);
+    assert.ok(!('worktreeAt' in outside!));
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a scan that fails says nothing of the worktrees', async () => {
+  const scanner = new GitScanner({ shell: () => Promise.reject(new Error('timed out')) }, () => {});
+  scanner.apply(tree(pane('%1', 'busy')));
+  await settle();
+  const shown = tree(pane('%1', 'busy'));
+  scanner.apply(shown);
+  assert.ok(!('worktreeAt' in shown[0].windows[0].panes[0]));
+});
+
+test('a linked worktree moved to another folder of the same name sends the tree out again', async () => {
+  const { scanner, finish, changes } = heldScanner();
+  const read = (top: string) => `H\t/home/u\nG\t/srv/a\t${top}\t/srv/repo/.git/worktrees/a\tmain\n`;
+  let state: PaneState = 'busy';
+  const panes = () => tree(pane('%1', state));
+
+  scanner.apply(panes());
+  await finish(read('/srv/one/a'));
+  state = 'done';
+  scanner.apply(panes());
+  await finish(read('/srv/two/a'));
+
+  assert.equal(changes(), 2);
+  const shown = panes();
+  scanner.apply(shown);
+  assert.deepEqual(shown[0].windows[0].panes[0].worktreeAt, { folder: '/srv/two/a', repo: '/srv/repo/.git' });
+});
+
 test('a switch of branch inside a linked worktree sends the tree out again', async () => {
   const { scanner, finish, changes } = heldScanner();
   const read = (branch: string) => `H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/repo/.git/worktrees/a\t${branch}\n`;

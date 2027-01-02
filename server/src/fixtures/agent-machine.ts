@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import type { HostInfo, PaneState, SavedFolder } from '../../../shared/types.js';
+import type { HostInfo, PaneState, SavedFolder, WorktreeAt } from '../../../shared/types.js';
 import type { HostMonitor } from '../host.js';
 import { environmentScript } from '../tmux-env.js';
 import { capture } from './screen.js';
@@ -47,6 +47,8 @@ export interface FakePane {
   low?: boolean;
   /** Where it works, as the hub reads it (PaneInfo.path). */
   path?: string;
+  /** What the hub read of that folder (PaneInfo.worktreeAt). */
+  worktreeAt?: WorktreeAt | null;
 }
 export type Spaces = Record<string, Record<string, FakePane[]>>;
 export interface Call {
@@ -160,7 +162,7 @@ export class FakeMachine {
         id: this.windowId(panes),
         name: this.twinNames.get(panes) ?? wname,
         index: this.indexes[`${name}:${wname}`] ?? w + 1,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false, path: p.path })),
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false, path: p.path, worktreeAt: p.worktreeAt })),
       })),
     }));
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;

@@ -1,5 +1,5 @@
 import { childPath } from '../../shared/folders.js';
-import type { ChangeProgress, PaneGit, PaneInfo, SessionInfo, TaskTarget } from '../../shared/types.js';
+import type { ChangeProgress, PaneGit, PaneInfo, SessionInfo, TaskTarget, WorktreeAt } from '../../shared/types.js';
 import { CHANGES_SCRIPT, parseChanges } from './change-progress.js';
 import { shPath, shQuote as quote, type TmuxExec } from './exec.js';
 
@@ -139,12 +139,20 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
 /**
  * What gitScript printed: the home folder; for each folder its branch and, in a linked
  * worktree (whose git dir is …/worktrees/<id>), the worktree's name, that of its folder;
- * the active changes of each folder in a repository that has any; and the URL of the `origin`
- * remote of each one that has it (repositories).
+ * for each folder in a repository the linked worktree it is in, null outside one; the active
+ * changes of each folder in a repository that has any; and the URL of the `origin` remote of
+ * each one that has it (repositories).
  */
-export function parseGit(out: string): { home?: string; git: Map<string, PaneGit | null>; changes: Map<string, ChangeProgress[]>; remotes: Map<string, string> } {
+export function parseGit(out: string): {
+  home?: string;
+  git: Map<string, PaneGit | null>;
+  worktrees: Map<string, WorktreeAt | null>;
+  changes: Map<string, ChangeProgress[]>;
+  remotes: Map<string, string>;
+} {
   let home: string | undefined;
   const git = new Map<string, PaneGit | null>();
+  const worktrees = new Map<string, WorktreeAt | null>();
   const remotes = new Map<string, string>();
   const topOf = new Map<string, string>();
   const lines = out.split('\n');
@@ -156,8 +164,10 @@ export function parseGit(out: string): { home?: string; git: Map<string, PaneGit
     else if (kind === 'R' && path && top) remotes.set(path, top);
     else if (kind === 'G' && path) {
       if (top) topOf.set(path, top);
-      if (/\/worktrees\/[^/]+$/.test(gitDir ?? '') && top) git.set(path, { worktree: top.replace(/\/+$/, '').split('/').pop()!, ...(branch && { branch }) });
+      const repo = /^(\/.*)\/worktrees\/[^/]+$/.exec(gitDir ?? '')?.[1];
+      if (repo && top) git.set(path, { worktree: top.replace(/\/+$/, '').split('/').pop()!, ...(branch && { branch }) });
       else git.set(path, branch ? { branch } : null);
+      if (top && gitDir) worktrees.set(path, repo ? { folder: top, repo } : null);
     }
   }
   const byTop = parseChanges(lines);
@@ -166,7 +176,7 @@ export function parseGit(out: string): { home?: string; git: Map<string, PaneGit
     const found = byTop.get(top);
     if (found?.length) changes.set(path, found);
   }
-  return { home, git, changes, remotes };
+  return { home, git, worktrees, changes, remotes };
 }
 
 /**
@@ -178,6 +188,7 @@ export function parseGit(out: string): { home?: string; git: Map<string, PaneGit
 export class GitScanner {
   home?: string;
   private known = new Map<string, PaneGit | null>();
+  private worktrees = new Map<string, WorktreeAt | null>();
   private changes = new Map<string, ChangeProgress[]>();
   private repos = new Map<string, string>();
   private scanning = false;
@@ -229,6 +240,9 @@ export class GitScanner {
           const g = this.known.get(p.path);
           if (g) p.git = g;
           else delete p.git;
+          const at = this.worktrees.get(p.path);
+          if (at !== undefined) p.worktreeAt = at;
+          else delete p.worktreeAt;
           const r = this.repos.get(p.path);
           if (r) p.repo = r;
           else delete p.repo;
@@ -254,10 +268,11 @@ export class GitScanner {
       const repos = await repositories(this.exec, read.remotes);
       // Read at the end: the setting may have gone off while the machine was answering.
       const changes = this.showChanges ? read.changes : new Map<string, ChangeProgress[]>();
-      const held = () => JSON.stringify([this.home, [...this.known], [...this.changes], [...this.repos]]);
+      const held = () => JSON.stringify([this.home, [...this.known], [...this.worktrees], [...this.changes], [...this.repos]]);
       const before = held();
       this.home = home;
       this.known = git;
+      this.worktrees = read.worktrees;
       this.changes = changes;
       this.repos = repos;
       if (held() !== before) this.onChange();

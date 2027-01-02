@@ -1,0 +1,105 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `bugfix/reopen-agent-in-its-worktree` from `master` in its own worktree
+  - Created for this session by the agent that launched it, from `master` at af38cf11
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of `git.ts`, `agent-messages.ts`, `agent-window.ts`, `agent-messenger.ts`, `agent-store.ts` and `twb-agent.sh`, and write one line per module: up to date, or updated in this change
+  - `git.test.ts`: tests added in this change (the worktree's folder and repository)
+  - `agent-messages.test.ts`: tests added in this change (the worktree an end keeps, the header's line)
+  - `agent-window.test.ts`: tests added in this change (the window in a worktree)
+  - `agent-messenger.test.ts`: tests added in this change; the ones of a window opened again in the space's folder are of agents in no worktree and stay as they are
+  - `agent-store.test.ts`: tests up to date
+  - `scripts/test-agent.sh`: tests added in this change (the folder in the answers)
+- [x] 2.2 Before the fix, run `ka review-rounds escape --pr 244 --reason "A closed agent's window opens again in the space's folder, never in the worktree its agent worked in"` and verify it is recorded: no line holds the bug, since nothing kept or checked the worktree
+- [x] 2.3 With `/ka:update-docs`, write in `server-standards.md` the question that would have caught it: when twb opens again what closed, in which folder does it start, and what of the closed one does the hub still know to tell? Name the section instead if it already asks it
+
+## 3. Keep the worktree of each end
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `server` (`shared/` included), tasks 3.2 to 3.5, `design.md` (D1) and the spec delta «The hub keeps the worktree of each end of a message»
+- [x] 3.2 Test first, in `git.test.ts`, with real repositories: a folder in a linked worktree, and a subfolder of it, give the worktree's top folder and the common git dir; the main checkout, detached too, gives `null`; a folder in no repository, and a scan that fails, give nothing. Verify it fails, then fill `PaneInfo.worktreeAt` in `parseGit` and `GitScanner.apply()`, and verify it passes
+  - Red before the change: no `worktrees` in what `parseGit` gives; `undefined` where `{ folder, repo }` is expected in the pane; one change sent out where two are expected when the worktree moves. The scan that fails passed before, and fails with a mutation that keeps `null` for it
+- [x] 3.3 Test first, in `agent-messages.test.ts`: each row of the table of D1 in `seenEnd`, that only the end's own pane with an agent on its own tmux server changes it, and that the same object comes back when nothing changes. Verify they fail, then change `readWindows` and `seenEnd`, and verify they pass
+  - Red before the change: the end without `worktree` where the pane's is expected, still with it once in the main checkout, and the kept one where a worktree inside it is expected. What changes nothing (a folder of no repository, another pane, no agent, another tmux server, a submodule) passed before, and fails with mutations of `seenWorktree()` and of the filter by agent
+- [x] 3.4 Test first, in `agent-messenger.test.ts`: the sender, the receiver and the launcher keep their worktree once closed, after a restart of tmux and with a hub started again from its files, and a reply's end carries it. Verify they fail, then copy it in `inWindow()`, and verify they pass
+  - Red before the change: `undefined` for the three ends where their worktrees are expected, and for the end of a reply
+- [x] 3.5 Audit every producer and consumer of `PaneInfo` and `AgentRef`, whose payloads gain a field, and write the result under this task
+  - `PaneInfo`: written by `host.ts` and `GitScanner.apply()`. No reader but `readWindows()` uses the field; the board copies `git` and `repo` only into its cards, and the panel gets it in the tree and ignores it
+  - `AgentRef`: written by `ref()`, `inWindow()`, `emptied()`, `placed()` and `seenEnd()`, and saved whole by the two stores. The answers to the kit (`agentEnd()`) and «Actividad» pick their fields. `agent-mail.ts` carries the end to the panel, whose readers ignore the field. The browser extension, the Stream Deck plugin and the kit never receive either
+- [x] 3.6 Commit the group with `/ka:commit` once its test files pass, with the change's artifacts
+
+## 4. Open the window in the worktree and say so
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer `server` (`shared/` included), tasks 4.2 to 4.6, `design.md` (D2 to D7) and the spec delta
+- [ ] 4.2 Test first, in `agent-window.test.ts`, with a real tmux on a socket of its own and real repositories: the window starts in the worktree with the space open and with it closed; in the space's folder when the worktree was deleted, when its folder is a plain one inside the main checkout, and when it is a worktree of another repository; a folder name that tmux would expand is kept; a check that fails opens no window. Verify they fail, then add the check to `openAgentWindow` (D2, D3), and verify they pass
+- [ ] 4.3 Test first, in `agent-window.test.ts`: with `addedOnly`, a worktree of the added folder's repository outside that folder opens; one of another repository opens the added folder; with no added folder nothing opens. Verify they fail where the behaviour is new, and see the others fail with a mutation (D5)
+- [ ] 4.4 Test first, in `agent-messages.test.ts`: the header's line for each way a window opens again, with other agents in the worktree, with control characters in a path, and for a message stored without `openedIn`, whose header is the one of today. Verify they fail, then write them in `deliveredText` (D4, D7), and verify they pass
+- [ ] 4.5 Test first, in `agent-messenger.test.ts`: a reply to a closed sender and a message whose receiver closed open in the worktree; two agents of one name each in their own; another agent open in the worktree is named in the header; the check that fails ends the message as `not-opened`, opens nothing and tells the sender; a second message for the window just opened names the same folder; the answers carry `worktree` before the window opens and `folder` after; a message stored without the worktree opens as today; the agent's command trusts no folder. Verify they fail, then write `openWindow()`, `openedIn` and `answer()`, and verify they pass
+- [ ] 4.6 Audit every producer and consumer of `AgentMessage`, `AgentSendResult` and `AgentStatusResult`, whose payloads gain fields, and write the result under this task
+- [ ] 4.7 Commit the group with `/ka:commit` once its test files pass
+
+## 5. Print the folder in the command
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 5.2 and 5.3, `design.md` (D7) and the spec delta «The command says where a message comes from and goes»
+- [x] 5.2 Test first, in `scripts/test-agent.sh`: `reply` prints the worktree the agent would open in, `status` prints the folder it opened in, control characters in them are taken out, a hub that sends neither prints what it does today, and the help says where an agent opened again starts. Verify they fail before the text is written
+  - Red before the change: none of the lines of the folder is printed, nor the sentence of the help. The hub that sends neither passed before, and fails with a mutation that prints both lines always (`It started in null.`)
+- [x] 5.3 Print both in `describe_ends()` and add the sentence to `cmd_help()`, and verify `scripts/test-agent.sh` passes
+- [x] 5.4 Commit the group with `/ka:commit` once its test files pass
+
+## 6. Check with a hub of its own
+
+- [ ] 6.1 With a hub of its own (data folder, port and tmux socket apart from the owner's, `-f /dev/null`) and a fake agent, have an agent in a real worktree write to another, close its window and answer it: once with the worktree there, once with it deleted, and once after tmux and the hub restart. Write under this task the folder each window started in and what the agent and the command were told
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [ ] 7.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [ ] 7.3 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass: the panel compiles against the shared types
+- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
+
+## 8. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 With `/ka:update-docs`, bring `README.md` and the standards up to date with the change, and verify no document still says that an agent opened again always starts in the space's folder
+- [ ] 8.2 Add the changelog entry with `/ka:changelog`
+- [ ] 8.3 Commit the group with `/ka:commit`
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 9.2 Run `/ka:adversarial-review reopen-agent-in-its-worktree`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 10. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features reopen-agent-in-its-worktree` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+
+## 11. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+
+## 13. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive reopen-agent-in-its-worktree -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.

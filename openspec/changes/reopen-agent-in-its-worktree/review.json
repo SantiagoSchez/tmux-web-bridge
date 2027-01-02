@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": null,
+      "line": null,
+      "commitLine": null,
+      "commit": "b3f6d12c510ef52eaabd1908c698500e9033ee9f",
+      "pr": 244,
+      "reason": "A closed agent's window opens again in the space's folder, never in the worktree its agent worked in",
+      "round": null,
+      "category": null,
+      "class": null,
+      "at": "2027-01-01T23:59:03.575Z"
+    }
+  ],
+  "closures": [],
+  "outcome": null,
+  "humanReview": null
+}
