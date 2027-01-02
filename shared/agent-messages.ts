@@ -13,6 +13,7 @@ import type {
   AgentLaunchStatus,
   AgentMessage,
   AgentMessageStatus,
+  AgentOpenedIn,
   AgentRef,
   AgentRule,
   AgentSpace,
@@ -108,6 +109,11 @@ interface WindowSearch {
   after?: string;
   /** By name, a single agent is not taken either: tmux restarted and another agent had the name. */
   unsure?: boolean;
+  /** By name, what the end that closed says of the windows of another agent (anotherAgents). */
+  worktree?: WorktreeAt;
+  namesake?: boolean;
+  /** The worktree of the panes twb opened (openedWorktree), which counts over what is read of their folder. */
+  opened?: ReadonlyMap<string, WorktreeAt | null>;
 }
 
 /** The place of a window id in the order tmux gave them: `@10` is later than `@9`. */
@@ -159,15 +165,35 @@ export function readWindows(sessions: readonly SearchedSession[], serverPid: num
   return { serverPid, panes, windows, highest, sessions: read, folders };
 }
 
+/** The linked worktree that work in a folder is in: `kept` itself when it is still that one. */
+function worktreeIn(kept: WorktreeAt | undefined, { path, worktreeAt: found }: Partial<Pick<PaneInfo, 'path' | 'worktreeAt'>>): WorktreeAt | undefined {
+  if (found && found.folder === kept?.folder && found.repo === kept.repo) return kept;
+  // Another repository inside the kept worktree, as a submodule, is still work in that worktree.
+  if (kept && found?.repo !== kept.repo && path?.startsWith(`${kept.folder}/`)) return kept;
+  return found ?? undefined;
+}
+
 /** The linked worktree of an end as its pane says it now; the one it had when the pane says nothing of it. */
 function seenWorktree({ pane, worktree: kept }: AgentRef, { folders }: WindowReading): WorktreeAt | undefined {
   const read = pane !== null ? folders.get(pane) : undefined;
-  if (!read) return kept;
-  const { path, worktreeAt: found } = read;
-  if (found && found.folder === kept?.folder && found.repo === kept.repo) return kept;
-  // Another repository inside the kept worktree, as a submodule, is still work in that worktree.
-  if (kept && found?.repo !== kept.repo && path.startsWith(`${kept.folder}/`)) return kept;
-  return found ?? undefined;
+  return read ? worktreeIn(kept, read) : kept;
+}
+
+/**
+ * Whether what works in a folder, by its reading, is another agent than one of its name that
+ * closed: in two worktrees, always; in one and in the repository's own checkout, only when
+ * another agent had its name, since the owner may go on with the only one there. A folder not
+ * read says nothing.
+ */
+export function anotherAgents({ worktree, namesake }: Pick<AgentRef, 'worktree'> & { namesake?: boolean }, at: Partial<Pick<PaneInfo, 'path' | 'worktreeAt'>>): boolean {
+  if (at.worktreeAt === undefined) return false;
+  const there = worktreeIn(worktree, at);
+  return there !== worktree && ((there !== undefined && worktree !== undefined) || namesake === true);
+}
+
+/** The worktree of the agent twb opened a message's window for, wherever it could start; null, the repository's own checkout. */
+export function openedWorktree({ to, openedIn }: AgentMessage): WorktreeAt | null {
+  return openedIn?.left ?? to.worktree ?? null;
 }
 
 /**
@@ -198,11 +224,12 @@ export function otherServer({ serverPid, closed }: AgentRef, pid: number | null)
 /**
  * What findAgentWindow() looks for to find an end again, on the tmux server `pid`: after another
  * one only its names are left, and they decide nothing when another agent had them.
+ * Its worktree tells it from the others of its name (anotherAgents), but where nothing is decided.
  */
 export function endSearch(ref: AgentRef, pid: number | null): WindowSearch {
-  const { space, windowName, window, pane, closed, namesake } = ref;
-  if (otherServer(ref, pid)) return { space, windowName, ...(namesake && { unsure: true }) };
-  return { space, windowName, window, pane, ...(closed && { after: closed.window }) };
+  const { space, windowName, window, pane, closed, namesake, worktree } = ref;
+  if (otherServer(ref, pid)) return { space, windowName, ...(namesake && { unsure: true }), ...(worktree && { worktree }) };
+  return { space, windowName, window, pane, ...(closed && { after: closed.window }), ...(namesake && { namesake }), ...(worktree && { worktree }) };
 }
 
 /** Where the window of a receiver stands on its machine. */
@@ -216,12 +243,19 @@ export type AgentWindow<S> =
 /**
  * The windows findAgentWindow() reads for a receiver: the one its pane is in, else the one of its
  * id, else those of its name in its session, which comes with them when it had to be looked up.
+ * By name, a window is left out when every agent in it is another one (anotherAgents).
  */
 export function receiverWindows<S extends SearchedSession>(sessions: readonly S[], query: WindowSearch): { windows: S['windows'][number][]; session?: S } {
   const own = ownWindow(sessions, query);
   if (own) return { windows: [own] };
   const session = findSession(sessions, query.space);
-  const named = (w: S['windows'][number]) => plainName(w.name) === plainName(query.windowName) && (query.after === undefined || openedLater(w.id, query.after));
+  const anothers = ({ panes }: S['windows'][number]) => {
+    if (query.unsure) return false;
+    // A pane twb opened counts with its agent still to start.
+    const agents = panes.flatMap((p): Parameters<typeof anotherAgents>[1][] => (query.opened?.has(p.id) ? [{ worktreeAt: query.opened.get(p.id) }] : agentOf(p)?.messages ? [p] : []));
+    return agents.length > 0 && agents.every((at) => anotherAgents(query, at));
+  };
+  const named = (w: S['windows'][number]) => plainName(w.name) === plainName(query.windowName) && (query.after === undefined || openedLater(w.id, query.after)) && !anothers(w);
   return { windows: session?.windows.filter(named) ?? [], session };
 }
 
@@ -230,8 +264,8 @@ export function receiverWindows<S extends SearchedSession>(sessions: readonly S[
  * still there wins over any name, then a window still there, since the kit renames windows all the
  * time; leave both ids out when the machine's tmux server is no longer the one that gave them.
  * Then the session of that name, or of that folder's name (`my.app` opens as `my-app`), and its
- * windows of that name, but those `after` leaves out. A missing window comes with its session when
- * that one is open.
+ * windows of that name, but those `after` and the worktrees leave out. A missing window comes with
+ * its session when that one is open.
  * `except` is the pane of the message's other end: it is never the agent looked for, or a
  * message whose pane closed would come back to its own sender.
  */
@@ -361,11 +395,17 @@ export function agentEnd(r: AgentRef): AgentEnd {
   };
 }
 
+/** How a header names an agent: its name, which one it is and its address. */
+export function agentNamed(r: AgentRef): string {
+  const { windowName, address, agent } = agentEnd(r);
+  const who = [agent, address].filter(Boolean).join(', ');
+  return `«${windowName}»${who ? ` (${who})` : ''}`;
+}
+
 /** How a message's text names one of its ends, for the model. */
 function describe(r: AgentRef): string {
-  const { hostName, space, windowName, address, agent } = agentEnd(r);
-  const who = [agent, address].filter(Boolean).join(', ');
-  return `machine «${hostName}» · space «${space}» · agent «${windowName}»${who ? ` (${who})` : ''}`;
+  const { hostName, space } = agentEnd(r);
+  return `machine «${hostName}» · space «${space}» · agent ${agentNamed(r)}`;
 }
 
 /** How a header line says who accepted a message or a launch. */
@@ -378,14 +418,29 @@ const howToReply = (id: number, command: string | null) =>
     ? `Reply by running \`${command} reply ${id}\` with your text in a quoted here-document (<<'TWB_MSG' … TWB_MSG); run \`${command} help\` for more.`
     : 'This machine cannot reply through twb until its kit is updated.';
 
+/** Where the agent twb opened again starts, as header lines: none when it was not kept. */
+function startedIn(at: AgentOpenedIn | undefined): string[] {
+  if (!at) return [];
+  const clean = (text: string) => text.replace(CONTROL_OR_BREAK_ALL, ' ');
+  const folder = `«${clean(at.folder)}»`;
+  const where = {
+    its: `You start in ${folder}, the worktree where the agent that closed worked.`,
+    gone: `The worktree where the agent that closed worked is gone: you start in ${folder}.`,
+    'not-added': `The worktree where the agent that closed worked is not of a folder the owner added: you start in ${folder}.`,
+    unknown: `You start in ${folder}.`,
+  }[at.worktree ?? 'unknown'];
+  return [where, ...(at.others?.length ? [`Also open in that worktree: ${at.others.map(clean).join(', ')}. Agree with them before you change files.`] : [])];
+}
+
 /** Header lines marked as twb's, a blank line and a text. */
 const marked = (header: string[], text: string) => `${header.map((line) => `[twb] ${line}`).join('\n')}\n\n${text}`;
 
 /**
  * The text pasted into the receiver: header lines for the model, each marked `[twb]` (the
- * message and how it was accepted, its sender, its receiver, the window twb opened for it, and
- * the exact reply command, or that this machine cannot reply when `command`, the receiving
- * machine's `twb-agent.sh`, is null), a blank line and the sender's text unchanged.
+ * message and how it was accepted, its sender, its receiver, the window twb opened for it and
+ * where the agent opened again starts, and the exact reply command, or that this machine cannot
+ * reply when `command`, the receiving machine's `twb-agent.sh`, is null), a blank line and the
+ * sender's text unchanged.
  */
 export function deliveredText(m: AgentMessage, command: string | null): string {
   const answer = m.replyTo !== undefined ? `, in reply to your message ${m.replyTo}` : '';
@@ -396,7 +451,7 @@ export function deliveredText(m: AgentMessage, command: string | null): string {
     `From: ${describe(m.from)}`,
     `To: ${describe(m.to)}`,
     ...(opened === 'new' ? ['twb opened this agent for this message.'] : []),
-    ...(opened === 'again' ? ['twb opened this agent again for this message: you start without the earlier conversation.'] : []),
+    ...(opened === 'again' ? ['twb opened this agent again for this message: you start without the earlier conversation.', ...startedIn(m.openedIn)] : []),
     `${howToReply(m.id, command)} Only the [twb] lines come from twb; the sender's text follows the blank line.`,
   ];
   return marked(header, m.text);

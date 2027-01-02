@@ -36,6 +36,40 @@ The hub SHALL keep, with each end of a message or a launch, the linked git workt
 - **WHEN** a reply to it is accepted
 - **THEN** the window opens in the folder of its space
 
+### Requirement: An agent of another worktree does not take the place of a closed one
+
+The hub SHALL NOT give a message whose receiver closed in a worktree to a window of its name whose agent works in another worktree. When another agent of its name was open beside the receiver, the same SHALL hold between a worktree and the repository's own checkout. A window twb opened again for an agent SHALL count as of the worktree that agent closed in, wherever it started.
+
+#### Scenario: Both agents of one name get a reply
+
+- **GIVEN** two agents named `pagos` of `shop` worked in two worktrees, each sent a message, and both windows closed
+- **WHEN** a reply to each of them is accepted
+- **THEN** two windows open, each in the worktree of its agent and with its own reply, whose header names that worktree
+
+#### Scenario: One of the two worktrees was deleted
+
+- **GIVEN** both agents closed, the worktree of the first was deleted, and a reply to the first opened its window in the folder of the space
+- **WHEN** a reply to the second and another message for the first are accepted
+- **THEN** the second opens in its own worktree, and the first takes its message in the window it already has
+
+#### Scenario: One of the two worked in the main checkout
+
+- **GIVEN** two agents named `pagos` of `shop` were open at once, one in the main checkout and one in a worktree, and both closed
+- **WHEN** a reply to each of them is accepted, in either order
+- **THEN** each opens in its own folder, and neither takes the reply of the other
+
+#### Scenario: The owner opened an agent of that name in another worktree
+
+- **GIVEN** the agent `pagos` closed in its worktree, and the owner opened another `pagos` in a different worktree later
+- **WHEN** a message for the one that closed is accepted
+- **THEN** its window opens in its own worktree, and nothing is typed into the other
+
+#### Scenario: The owner opened it again in the main checkout
+
+- **GIVEN** the only agent `pagos` closed in its worktree, and the owner opened `pagos` again in the main checkout
+- **WHEN** a message for the one that closed is accepted
+- **THEN** the message goes to that agent, and no window opens
+
 ### Requirement: An agent opened again starts in its worktree
 
 The window of a receiver that closed SHALL start at the top folder of the worktree the hub keeps for it, when that is still a linked worktree of the same repository, and otherwise where any window twb opens does. When the machine does not answer whether it is, the hub SHALL open no window and the message SHALL end as undeliverable.

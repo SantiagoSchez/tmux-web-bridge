@@ -2254,6 +2254,22 @@ export type AgentWindowOpening = 'new' | 'again';
  */
 export type AgentFailure = 'no-agent' | 'several' | 'not-opened' | 'not-started' | 'not-typed' | 'closed' | 'unsure';
 
+/** Where the window twb opened for a message started. */
+export interface AgentOpenedIn {
+  /** Its folder, an absolute path. */
+  folder: string;
+  /**
+   * For an agent that closed in a worktree: `its`, it is that one; `gone`, that one is there no
+   * longer; `not-added`, that one is of no folder the owner added, and nobody was asked. Missing
+   * when none was known.
+   */
+  worktree?: 'its' | 'gone' | 'not-added';
+  /** That worktree, when it is not `its`: the window is still the one of that agent. */
+  left?: WorktreeAt;
+  /** `its`: the other agents open in that worktree then, each as a header names it. */
+  others?: string[];
+}
+
 /** A message from one agent (a pane running it) to another, carried by the hub. */
 export interface AgentMessage {
   id: number;
@@ -2281,6 +2297,8 @@ export interface AgentMessage {
   opens?: AgentWindowOpening;
   /** When twb started to open the receiver's window (epoch ms), saved right before it does; missing while it has not. */
   openedAt?: number;
+  /** Where that window started, saved with its ids. */
+  openedIn?: AgentOpenedIn;
   /**
    * The message is the prompt of the agent started in the window opened for it, saved right before
    * its line is typed: it is never pasted. Accepted until that agent is seen to take it.
@@ -2432,6 +2450,10 @@ export interface AgentSendResult {
   opens?: AgentWindowOpening;
   /** twb already opened the window. */
   opened?: boolean;
+  /** The window is still to open again: the worktree where the agent that closed worked, which it starts in if that is still there. */
+  worktree?: string;
+  /** opened: the folder the window started in. */
+  folder?: string;
   /** `team`: the team permission let it through, with no rule of the owner. */
   by?: 'team';
   /** Accepted under the team permission: why twb does not open its window yet, in English. */

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -83,7 +83,10 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
     tie: (child, parent) => w.ties.push([child, parent]),
     placeSpace: (space, parent) => w.placed.push([space, parent]),
     listed: () => listSpaces(w.order, [w.devBox.snapshot, w.mac.snapshot]),
-    machineFolders: (host) => ({ folders: (host.id === 'mac' ? w.mac : w.devBox).folders, command: 'claude' }),
+    machineFolders: ({ id }) => {
+      const { folders, command } = id === 'mac' ? w.mac : w.devBox;
+      return { folders, command };
+    },
     push: {
       send: async (p, _only, options) => {
         w.pushes.push(p);
@@ -2834,4 +2837,474 @@ test("a reply's end keeps the worktree of a sender that is still there in a fold
   worksIn(w.devBox, '%8', '/home/u/shop', null);
   const answered = async (id: number) => w.messages.get((await w.messenger.reply('mac', id, { from: '%2', text: 'hecho' })).id)!.to;
   assert.deepEqual([(await answered(first)).worktree, (await answered(second)).worktree], [PAGOS, undefined]);
+}));
+
+// ---------------------------------------------------------------- an agent opened again in its worktree
+
+const git = (path: string, ...args: string[]) =>
+  void execFileSync('git', ['-C', path, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env: { PATH: process.env.PATH, HOME: path }, stdio: 'pipe' });
+/** A repository in a folder of a machine, which is added for it unless it says not; its path. */
+function repository(machine: FakeMachine, name: string, added = true): string {
+  const path = join(machine.home, name);
+  if (added) folder(machine, name);
+  else mkdirSync(path);
+  git(path, 'init', '-q', '-b', 'main');
+  git(path, 'commit', '-q', '--allow-empty', '-m', 'x');
+  return path;
+}
+/** A linked worktree of a repository, outside every folder added, as the hub reads it. */
+function linked(machine: FakeMachine, repo: string, name: string): WorktreeAt {
+  const path = join(machine.home, 'worktrees', name);
+  git(repo, 'worktree', 'add', '-q', '--detach', path);
+  return { folder: path, repo: join(repo, '.git') };
+}
+/** `checkout` of shop works in that folder, sends message 1 to mac, and its window closes. */
+async function closedIn(w: World, path: string, worktreeAt?: WorktreeAt | null): Promise<void> {
+  worksIn(w.devBox, '%3', path, worktreeAt);
+  await accept(w, 'mac:%2', 'hola');
+  stays(w.devBox, 'shop');
+  delete w.devBox.spaces.shop.checkout;
+  await check(w);
+}
+/** mac answers a message, and the owner accepts the answer; its id. */
+async function answerTo(w: World, id: number, text = 'hecho', messenger = w.messenger): Promise<number> {
+  const reply = await messenger.reply('mac', id, { from: '%2', text });
+  messenger.decide(reply.id, 'accept');
+  await messenger.settled();
+  return reply.id;
+}
+/** The folder each window the hub opened on a machine was asked to start in. */
+const startedIn = (w: World, host: string) => opened(w, host).map((args) => args[args.indexOf('-c') + 1]);
+/** The texts pasted into the agents of a machine. */
+const pastedInto = (w: World, host: string) => typed(w, host).flatMap((c) => (c.args[0] === 'load-buffer' ? [c.input!] : []));
+
+test('a reply to an agent that closed in a subfolder of its worktree opens it at its top, told so, and the answers name it before and after', world(async (w) => {
+  const pagos = linked(w.devBox, repository(w.devBox, 'shop'), 'página de pagos');
+  await closedIn(w, `${pagos.folder}/server`, pagos);
+
+  const reply = await w.messenger.reply('mac', 1, { from: '%2', text: 'hecho' });
+  assert.deepEqual([reply.status, reply.opens, reply.worktree, reply.folder], ['pending', 'again', pagos.folder, undefined]);
+  const other = await w.messenger.reply('mac', 1, { from: '%2', text: 'no' });
+  w.messenger.decide(other.id, 'reject');
+  assert.equal(w.messenger.status('mac', other.id).worktree, undefined, 'it will open nowhere');
+  w.messenger.decide(reply.id, 'accept');
+  await w.messenger.settled();
+
+  assert.deepEqual(startedIn(w, 'dev-box'), [pagos.folder]);
+  const m = w.messages.get(2)!;
+  assert.deepEqual([m.openedIn, m.to.worktree], [{ folder: pagos.folder, worktree: 'its' }, pagos]);
+  assert.match(w.devBox.launches[0].command, new RegExp(`You start in «${pagos.folder}», the worktree where the agent that closed worked`));
+  assert.doesNotMatch(w.devBox.launches[0].command, /Also open in that worktree/);
+  const status = w.messenger.status('mac', 2);
+  assert.deepEqual([status.opened, status.worktree, status.folder], [true, undefined, pagos.folder]);
+  assert.deepEqual(new AgentMessageStore(w.dir, () => w.now.t).get(2)!.openedIn, m.openedIn, 'kept on disk');
+}));
+
+test('a message whose receiver closed in a worktree, its space too, opens the space with the window there', world(async (w) => {
+  const pagos = linked(w.mac, repository(w.mac, 'api'), 'pagos');
+  worksIn(w.mac, '%2', pagos.folder, pagos);
+  const { id } = await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  delete w.mac.spaces.api;
+  await check(w);
+  assert.equal(w.messenger.status('dev-box', id).worktree, pagos.folder);
+  w.messenger.decide(id, 'accept');
+  await w.messenger.settled();
+  assert.deepEqual(opened(w, 'mac').map((args) => args[0]), ['new-session']);
+  assert.deepEqual(startedIn(w, 'mac'), [pagos.folder]);
+  assert.deepEqual(w.messages.get(id)!.openedIn, { folder: pagos.folder, worktree: 'its' });
+}));
+
+test('an agent whose worktree was deleted opens in the folder of its space, told so, and its end keeps no worktree', world(async (w) => {
+  const shop = repository(w.devBox, 'shop');
+  const pagos = linked(w.devBox, shop, 'pagos');
+  await closedIn(w, pagos.folder, pagos);
+  rmSync(pagos.folder, { recursive: true });
+  const id = await answerTo(w, 1);
+  assert.deepEqual(startedIn(w, 'dev-box'), [shop]);
+  assert.deepEqual([w.messages.get(id)!.openedIn, w.messages.get(id)!.to.worktree], [{ folder: shop, worktree: 'gone', left: pagos }, undefined]);
+  assert.match(w.devBox.launches[0].command, new RegExp(`The worktree where the agent that closed worked is gone: you start in «${shop}»`));
+  assert.equal(w.messenger.status('mac', id).folder, shop);
+}));
+
+test('an agent that closed in the main checkout, or whose message was stored with no worktree, opens in the folder of its space', world(async (w) => {
+  const shop = repository(w.devBox, 'shop');
+  await closedIn(w, shop, null);
+  const id = await answerTo(w, 1);
+  assert.deepEqual(startedIn(w, 'dev-box'), [shop]);
+  assert.deepEqual(w.messages.get(id)!.openedIn, { folder: shop });
+  assert.match(w.devBox.launches[0].command, new RegExp(`You start in «${shop}»\\.`));
+  assert.equal(w.messenger.status('mac', id).worktree, undefined);
+}));
+
+test('an agent that moved to /tmp and closed there opens in its worktree, with tmux and the hub started again in between', world(async (w) => {
+  const pagos = linked(w.devBox, repository(w.devBox, 'shop'), 'pagos');
+  await accept(w, 'mac:%2', 'cero');
+  worksIn(w.devBox, '%3', pagos.folder, pagos);
+  await check(w);
+  await closedIn(w, '/tmp');
+  w.devBox.serverPid = 200;
+  const { messages, messenger } = restart(w);
+  const id = await answerTo(w, 1, 'hecho', messenger);
+  await check(w, messenger);
+  assert.deepEqual(opened(w, 'dev-box'), [], 'tmux may still restore it');
+  w.now.t += 30_000;
+  await check(w, messenger);
+  assert.deepEqual(startedIn(w, 'dev-box'), [pagos.folder]);
+  assert.deepEqual(messages.get(id)!.openedIn, { folder: pagos.folder, worktree: 'its' });
+}));
+
+/**
+ * Two agents named `checkout` of shop send a message each to mac, 1 and 2, and then both close:
+ * the first worked in the worktree `pagos`, and the second in `tests` or in the main checkout.
+ */
+async function twoClosed(w: World, second: 'tests' | 'main' = 'tests'): Promise<{ shop: string; pagos: WorktreeAt; tests: WorktreeAt }> {
+  const shop = repository(w.devBox, 'shop');
+  w.devBox.twin('shop', 'checkout', [{ id: '%30' }]);
+  const pagos = linked(w.devBox, shop, 'pagos');
+  const tests = linked(w.devBox, shop, 'tests');
+  worksIn(w.devBox, '%3', pagos.folder, pagos);
+  if (second === 'tests') worksIn(w.devBox, '%30', tests.folder, tests);
+  else worksIn(w.devBox, '%30', shop, null);
+  await accept(w, 'mac:%2', 'uno');
+  await accept(w, 'mac:%2', 'dos', '%30');
+  await check(w);
+  stays(w.devBox, 'shop');
+  delete w.devBox.spaces.shop.checkout;
+  delete w.devBox.spaces.shop['checkout (twin)'];
+  w.devBox.sameNames = true;
+  await check(w);
+  return { shop, pagos, tests };
+}
+/** The pane each message is for, the folder its window started in, and the folder its agent was told of, if it was started with it. */
+const toldIn = (w: World, ...ids: number[]) =>
+  ids.map((id) => {
+    const { to, openedIn } = w.messages.get(id)!;
+    const command = w.devBox.launches.find((l) => l.pane === to.pane)?.command ?? '';
+    assert.ok(command.includes(`[twb] Message ${id},`), `message ${id} did not start the agent of ${to.pane}: ${command.slice(0, 200)}`);
+    return [to.pane, openedIn?.folder, /You start in «(.*?)»/.exec(command)?.[1]];
+  });
+/** The shells of dev-box read nothing and no start times out, until `reads`. */
+function holdShop(w: World): void {
+  w.devBox.holding = true;
+  w.clock.frozen = true;
+}
+async function reads(w: World): Promise<void> {
+  w.clock.frozen = false;
+  w.devBox.release();
+  await w.messenger.settled();
+}
+
+for (const [id, name] of [[1, 'pagos'], [2, 'tests']] as const) {
+  test(`of two agents of one name that closed in two worktrees, the answer to the one of «${name}» opens that one`, world(async (w) => {
+    await twoClosed(w);
+    await answerTo(w, id);
+    assert.deepEqual(startedIn(w, 'dev-box'), [join(w.devBox.home, 'worktrees', name)]);
+  }));
+}
+
+test('of two agents of one name that closed in two worktrees, each answer accepted in one pass opens its own', world(async (w) => {
+  const { pagos, tests } = await twoClosed(w);
+  for (const id of [1, 2]) await w.messenger.reply('mac', id, { from: '%2', text: `hecho ${id}` });
+  w.messenger.decide(3, 'accept');
+  w.messenger.decide(4, 'accept');
+  await w.messenger.settled();
+  assert.deepEqual(toldIn(w, 3, 4), [['%20', pagos.folder, pagos.folder], ['%21', tests.folder, tests.folder]]);
+  for (const pane of ['%20', '%21']) starts(w.devBox, pane);
+  for (let i = 0; i < 3; i++) await check(w);
+  assert.deepEqual([3, 4].map((id) => [w.messages.get(id)!.status, w.messages.get(id)!.to.pane]), [['delivered', '%20'], ['delivered', '%21']]);
+  assert.deepEqual(pastedInto(w, 'dev-box'), []);
+}));
+
+/** What the hub sees of the window opened for the first answer when the second is accepted. */
+const FIRST_IS: [string, (w: World, at: WorktreeAt) => Promise<void>][] = [
+  ['its terminal has no agent yet', async () => {}],
+  [
+    'its agent has started and its folder is not read yet',
+    async (w) => {
+      await reads(w);
+      starts(w.devBox, '%20');
+    },
+  ],
+  [
+    'its folder is read',
+    async (w, at) => {
+      await reads(w);
+      starts(w.devBox, '%20');
+      worksIn(w.devBox, '%20', at.folder, { ...at });
+      await check(w);
+    },
+  ],
+];
+for (const [when, sees] of FIRST_IS) {
+  for (const written of ['before', 'then'] as const) {
+    test(`the answer to the second agent of a name, written ${written === 'then' ? 'and accepted' : 'before and accepted'} when the first is open again and ${when}, opens its own`, world(async (w) => {
+      const { pagos, tests } = await twoClosed(w);
+      const second = () => w.messenger.reply('mac', 2, { from: '%2', text: 'hecho 2' });
+      holdShop(w);
+      await w.messenger.reply('mac', 1, { from: '%2', text: 'hecho 1' });
+      if (written === 'before') await second();
+      w.messenger.decide(3, 'accept');
+      await w.messenger.idle();
+      await until(() => w.messages.get(3)!.prompted === true);
+      await sees(w, pagos);
+      if (written === 'then') await second();
+      await w.messenger.check();
+      assert.deepEqual([w.messages.get(4)!.to.pane, w.messages.get(4)!.opens], [null, 'again'], 'its card says accepting it opens one');
+      w.messenger.decide(4, 'accept');
+      await reads(w);
+      assert.deepEqual(toldIn(w, 3, 4), [['%20', pagos.folder, pagos.folder], ['%21', tests.folder, tests.folder]]);
+      assert.deepEqual(pastedInto(w, 'dev-box'), []);
+    }));
+  }
+}
+
+test('an answer to the second agent of a name written while the window of the first is being opened opens its own', world(async (w) => {
+  const { pagos, tests } = await twoClosed(w);
+  let second: Promise<unknown> | undefined;
+  // The window is there and the hub has not saved its pane yet.
+  w.devBox.onRun = (args) => {
+    if (args[0] === 'set-option') second ??= w.messenger.reply('mac', 2, { from: '%2', text: 'hecho 2' });
+  };
+  await answerTo(w, 1);
+  await second;
+  assert.ok(second, 'written in the middle');
+  w.messenger.decide(4, 'accept');
+  await w.messenger.settled();
+  assert.deepEqual(toldIn(w, 3, 4), [['%20', pagos.folder, pagos.folder], ['%21', tests.folder, tests.folder]]);
+}));
+
+for (const [when, decideBoth, started] of [['together with the one to the first', true, false], ['while the first starts', false, false], ['once the first runs', false, true]] as const) {
+  test(`after tmux restarts with neither agent of a name back, the answer to the second, accepted ${when}, is undeliverable`, world(async (w) => {
+    const { pagos } = await twoClosed(w);
+    w.devBox.serverPid = 200;
+    for (const id of [1, 2]) await w.messenger.reply('mac', id, { from: '%2', text: `hecho ${id}` });
+    holdShop(w);
+    w.messenger.decide(3, 'accept');
+    if (decideBoth) w.messenger.decide(4, 'accept');
+    await w.messenger.idle();
+    w.now.t += 30_000;
+    await w.messenger.check();
+    await until(() => w.messages.get(3)!.prompted === true);
+    if (!decideBoth && !started) await refuses(() => w.messenger.reply('mac', 2, { from: '%2', text: 'otra' }), 409, /otro agente se llamaba «checkout».*dev-box:%20/);
+    if (started) {
+      await reads(w);
+      starts(w.devBox, '%20');
+    }
+    if (!decideBoth) w.messenger.decide(4, 'accept');
+    await w.messenger.check();
+    await reads(w);
+    assert.deepEqual([w.messages.get(4)!.status, w.messages.get(4)!.failure], ['failed', 'unsure']);
+    assert.deepEqual([startedIn(w, 'dev-box'), pastedInto(w, 'dev-box')], [[pagos.folder], []]);
+  }));
+}
+
+test('once both agents of a name are open again, each takes the next answer to its own messages', world(async (w) => {
+  const { pagos, tests } = await twoClosed(w);
+  await answerTo(w, 2);
+  await answerTo(w, 1);
+  starts(w.devBox, '%20');
+  starts(w.devBox, '%21');
+  for (let i = 0; i < 2; i++) await check(w);
+  const ids = [await answerTo(w, 1, 'más para pagos'), await answerTo(w, 2, 'más para tests')];
+  for (let i = 0; i < 2; i++) await check(w);
+  assert.deepEqual(ids.map((id) => [w.messages.get(id)!.status, w.messages.get(id)!.to.pane]), [['delivered', '%21'], ['delivered', '%20']]);
+  const pasted = pastedInto(w, 'dev-box');
+  for (const [i, at] of [pagos, tests].entries()) assert.ok(!pasted[i].includes('You start in «') || pasted[i].includes(`You start in «${at.folder}»`), pasted[i]);
+  assert.equal(opened(w, 'dev-box').length, 2);
+}));
+
+test('the window opened in the folder of the space for an agent whose worktree was deleted is still its own, and not the one of the other of its name', world(async (w) => {
+  const { shop, pagos, tests } = await twoClosed(w);
+  rmSync(pagos.folder, { recursive: true });
+  await answerTo(w, 1);
+  assert.deepEqual(w.messages.get(3)!.openedIn, { folder: shop, worktree: 'gone', left: pagos });
+  starts(w.devBox, '%20');
+  worksIn(w.devBox, '%20', shop, null);
+  await check(w);
+  const [second, again] = [await answerTo(w, 2), await answerTo(w, 1, 'más')];
+  await check(w);
+  assert.deepEqual(startedIn(w, 'dev-box'), [shop, tests.folder]);
+  assert.deepEqual(toldIn(w, second), [['%21', tests.folder, tests.folder]]);
+  assert.deepEqual([w.messages.get(again)!.status, w.messages.get(again)!.to.pane], ['delivered', '%20']);
+  assert.deepEqual(pastedInto(w, 'dev-box').map((text) => text.split('\n').at(-1)), ['más']);
+}));
+
+for (const [order, ids] of [['the worktree first', [1, 2]], ['the main checkout first', [2, 1]]] as const) {
+  for (const pass of ['one pass', 'two passes'] as const) {
+    test(`of two agents of one name, one in a worktree and one in the main checkout, each answer opens its own: ${order}, in ${pass}`, world(async (w) => {
+      const { shop, pagos } = await twoClosed(w, 'main');
+      const replies = new Map<number, number>();
+      if (pass === 'two passes') for (const id of ids) replies.set(id, await answerTo(w, id));
+      else {
+        for (const id of ids) replies.set(id, (await w.messenger.reply('mac', id, { from: '%2', text: 'hecho' })).id);
+        for (const id of replies.values()) w.messenger.decide(id, 'accept');
+        await w.messenger.settled();
+      }
+      const told = new Map(toldIn(w, replies.get(1)!, replies.get(2)!).map(([pane, folder, said], i) => [i + 1, [folder, said, pane]]));
+      assert.deepEqual([told.get(1)!.slice(0, 2), told.get(2)![0]], [[pagos.folder, pagos.folder], shop]);
+      assert.notEqual(told.get(1)![2], told.get(2)![2]);
+      for (const pane of ['%20', '%21']) starts(w.devBox, pane);
+      for (let i = 0; i < 2; i++) await check(w);
+      assert.deepEqual([...replies.values()].map((id) => w.messages.get(id)!.status), ['delivered', 'delivered']);
+      assert.deepEqual(pastedInto(w, 'dev-box'), []);
+    }));
+  }
+}
+
+test('an agent of the name the owner opened later in another worktree is not written to: the one that closed opens in its own', world(async (w) => {
+  const shop = repository(w.devBox, 'shop');
+  const pagos = linked(w.devBox, shop, 'pagos');
+  const tests = linked(w.devBox, shop, 'tests');
+  await closedIn(w, pagos.folder, pagos);
+  w.devBox.sameNames = true;
+  w.devBox.spaces.shop.checkout = [{ id: '%50' }];
+  worksIn(w.devBox, '%50', tests.folder, tests);
+  const id = await answerTo(w, 1);
+  assert.deepEqual(toldIn(w, id), [['%20', pagos.folder, pagos.folder]]);
+  assert.deepEqual(pastedInto(w, 'dev-box'), []);
+}));
+
+test('the only agent of a name, opened again by the owner in the main checkout, takes the answer with no window opened', world(async (w) => {
+  const shop = repository(w.devBox, 'shop');
+  const pagos = linked(w.devBox, shop, 'pagos');
+  await closedIn(w, pagos.folder, pagos);
+  w.devBox.spaces.shop.checkout = [{ id: '%50' }];
+  worksIn(w.devBox, '%50', shop, null);
+  const id = await answerTo(w, 1);
+  assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.to.pane, opened(w, 'dev-box')], ['delivered', '%50', []]);
+}));
+
+test('another agent open in the worktree does not keep the window out of it, and the header names it and no other', world(async (w) => {
+  const shop = repository(w.devBox, 'shop');
+  const pagos = linked(w.devBox, shop, 'pagos');
+  const tests = linked(w.devBox, shop, 'tests');
+  await closedIn(w, pagos.folder, pagos);
+  Object.assign(w.devBox.spaces.shop, { tests: [{ id: '%30', command: 'agy' }, { id: '%31', command: 'zsh', state: null }], docs: [{ id: '%32' }] });
+  worksIn(w.devBox, '%30', `${pagos.folder}/server`, { ...pagos });
+  worksIn(w.devBox, '%31', pagos.folder, pagos);
+  worksIn(w.devBox, '%32', tests.folder, tests);
+  worksIn(w.devBox, '%8', shop, null);
+  const id = await answerTo(w, 1);
+  assert.deepEqual(startedIn(w, 'dev-box'), [pagos.folder]);
+  assert.deepEqual(w.messages.get(id)!.openedIn!.others, ['«tests» (Antigravity, dev-box:%30)']);
+  assert.match(w.devBox.launches[0].command, /Also open in that worktree: «tests» \(Antigravity, dev-box:%30\)\. Agree with them before you change files\./);
+}));
+
+test('a machine that does not answer whether the worktree is there opens nothing: the message is undeliverable and its sender is told', world(async (w) => {
+  const pagos = linked(w.devBox, repository(w.devBox, 'shop'), 'pagos');
+  await closedIn(w, pagos.folder, pagos);
+  w.devBox.failing = 'shell';
+  const id = await answerTo(w, 1);
+  await check(w);
+  const m = w.messages.get(id)!;
+  assert.deepEqual([m.status, m.failure, m.reason], ['failed', 'not-opened', `No se pudo abrir el agente: Dev box no contesta si el worktree «${pagos.folder}» sigue ahí`]);
+  assert.deepEqual([opened(w, 'dev-box'), w.devBox.launches], [[], []]);
+  assert.match(pastedInto(w, 'mac').at(-1)!, /^\[twb\] Your message 2 to .* could not be delivered: twb could not open the agent\./);
+  // Answered again once the machine does.
+  w.devBox.failing = '';
+  await answerTo(w, 1);
+  assert.deepEqual(startedIn(w, 'dev-box'), [pagos.folder]);
+}));
+
+test('a second message for the window just opened again names the same folder, accepted while the one that closed was open or once it opens', world(async (w) => {
+  const pagos = linked(w.mac, repository(w.mac, 'api'), 'pagos');
+  worksIn(w.mac, '%2', pagos.folder, pagos);
+  w.mac.pane('%2').state = 'question';
+  await accept(w, 'mac:%2', 'primero');
+  await accept(w, 'mac:%2', 'segundo');
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'tercero' });
+  delete w.mac.spaces.api.server;
+  w.calls.length = 0;
+  w.now.t += 1000;
+  await check(w);
+  w.messenger.decide(3, 'accept');
+  await check(w);
+  assert.equal(opened(w, 'mac').length, 1);
+  starts(w.mac, '%20');
+  for (let i = 0; i < 4; i++) await check(w);
+  assert.deepEqual([1, 2, 3].map((id) => [w.messages.get(id)!.status, w.messages.get(id)!.openedIn]), Array(3).fill(['delivered', { folder: pagos.folder, worktree: 'its' }]));
+  const pasted = pastedInto(w, 'mac');
+  assert.deepEqual(pasted.map((t) => t.split('\n').at(-1)), ['segundo', 'tercero']);
+  for (const text of pasted) assert.ok(text.includes(`twb opened this agent again for this message: you start without the earlier conversation.\n[twb] You start in «${pagos.folder}», the worktree where the agent that closed worked.\n`), text);
+  assert.deepEqual(w.messenger.status('dev-box', 2).folder, pagos.folder);
+}));
+
+test('a message that shares a window opened in the folder of the space keeps no worktree either', world(async (w) => {
+  const api = repository(w.mac, 'api');
+  const pagos = linked(w.mac, api, 'pagos');
+  worksIn(w.mac, '%2', pagos.folder, pagos);
+  w.mac.pane('%2').state = 'question';
+  await accept(w, 'mac:%2', 'primero');
+  await accept(w, 'mac:%2', 'segundo');
+  delete w.mac.spaces.api.server;
+  rmSync(pagos.folder, { recursive: true });
+  await check(w);
+  starts(w.mac, '%20');
+  for (let i = 0; i < 3; i++) await check(w);
+  const { openedIn, to, status } = w.messages.get(2)!;
+  assert.deepEqual([status, openedIn, to.worktree], ['delivered', { folder: api, worktree: 'gone', left: pagos }, undefined]);
+}));
+
+test('the agent opened in its worktree is trusted with no folder: while it asks, its message waits and nothing is typed', world(async (w) => {
+  const pagos = linked(w.devBox, repository(w.devBox, 'shop'), 'pagos');
+  w.devBox.command = 'agy';
+  await closedIn(w, pagos.folder, pagos);
+  const id = await answerTo(w, 1);
+  assert.equal(w.devBox.launches[0].command, taskCommand({ command: 'agy', skipPermissions: false, prompt: pasteSafe(deliveredText(w.messages.get(id)!, KIT_REPLY(w))) }));
+  assert.doesNotMatch(w.devBox.launches[0].command, /trustedWorkspaces/);
+
+  Object.assign(w.devBox.pane('%20'), { command: 'claude', state: null, screen: TRUST });
+  w.calls.length = 0;
+  await check(w);
+  assert.deepEqual([w.messages.get(id)!.status, typed(w, 'dev-box')], ['accepted', []]);
+  starts(w.devBox, '%20');
+  await check(w);
+  assert.equal(w.messages.get(id)!.status, 'delivered');
+}));
+
+/** `server` of mac, opened by the orchestrator, tells it something from that worktree and closes; the team permission is given. */
+async function childClosedIn(w: World, at: WorktreeAt): Promise<void> {
+  family(w);
+  w.teams.grant(shopAgent(w));
+  worksIn(w.mac, '%2', at.folder, at);
+  await w.messenger.send('mac', { from: '%2', to: 'dev-box:%3', text: 'hecho' });
+  await w.messenger.settled();
+  await check(w);
+  delete w.mac.spaces.api.server;
+  await check(w);
+}
+
+test('under the permission an agent opens again in its worktree, of the repository of the added folder and outside it', world(async (w) => {
+  const api = repository(w.mac, 'api');
+  const pagos = linked(w.mac, api, 'pagos');
+  await childClosedIn(w, pagos);
+  const { id, status, by } = await w.messenger.reply('dev-box', 1, { from: '%3', text: 'sigue' });
+  assert.deepEqual([status, by], ['accepted', 'team']);
+  await w.messenger.settled();
+  assert.deepEqual(startedIn(w, 'mac'), [pagos.folder]);
+  assert.deepEqual(w.messages.get(id)!.openedIn, { folder: pagos.folder, worktree: 'its' });
+}));
+
+test('under the permission an agent that closed in a worktree of another repository opens in the added folder, told so', world(async (w) => {
+  const api = repository(w.mac, 'api');
+  const libX = linked(w.mac, repository(w.mac, 'lib', false), 'lib-x');
+  await childClosedIn(w, libX);
+  const { id } = await w.messenger.reply('dev-box', 1, { from: '%3', text: 'sigue' });
+  await w.messenger.settled();
+  assert.deepEqual(startedIn(w, 'mac'), [api]);
+  assert.deepEqual([w.messages.get(id)!.openedIn, w.messages.get(id)!.to.worktree], [{ folder: api, worktree: 'not-added', left: libX }, undefined]);
+  assert.match(w.mac.launches[0].command, new RegExp(`is not of a folder the owner added: you start in «${api}»`));
+}));
+
+test('under the permission no window opens in a worktree once its space has no added folder', world(async (w) => {
+  const pagos = linked(w.mac, repository(w.mac, 'api'), 'pagos');
+  await childClosedIn(w, pagos);
+  w.settings.paused = true;
+  const { id } = await w.messenger.reply('dev-box', 1, { from: '%3', text: 'sigue' });
+  await w.messenger.settled();
+  w.mac.folders.length = 0;
+  w.settings.paused = false;
+  await check(w);
+  assert.deepEqual(opened(w, 'mac'), []);
+  assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure], ['failed', 'not-opened']);
 }));

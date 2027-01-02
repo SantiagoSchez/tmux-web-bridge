@@ -31,6 +31,7 @@ message accepted -> openAgentWindow(worktree) -> git check on the machine
 - Guessing the worktree of a receiver named only by its space and agent.
 - Resuming conversations, restoring worktrees, trusting folders.
 - Showing the folder in the panel.
+- The board's cards. `endTask` finds the card of an end by its names too, and a card knows no worktree: with two agents of one name closed and only one opened again, its card can show a message that waits for the other. The message still reaches the right agent.
 
 ## Decisions
 
@@ -77,7 +78,24 @@ The agent starts with the machine's command and no `trust`, as any window opened
 
 ### D7. The message keeps where its window opened, for the header and the command
 
-`AgentMessage.openedIn` is `{ folder, worktree?: 'its' | 'gone' | 'not-added', others?: string[] }`. `folder` is tmux's `#{pane_start_path}` of the new pane, so it is right in the three ways a window opens. It is saved with the new ids, and goes with `openedAt` wherever another message takes it. `deliveredText` adds a line for an agent opened `again`, with the control characters of the paths taken out. `AgentSendResult` gets `worktree` while the window is still to open, and `folder` once it opened. `twb-agent.sh` prints a line for each when it is there.
+`AgentMessage.openedIn` is `{ folder, worktree?: 'its' | 'gone' | 'not-added', left?: WorktreeAt, others?: string[] }`. `left` is the worktree the agent closed in when the window could not start there (D8). `folder` is tmux's `#{pane_start_path}` of the new pane, so it is right in the three ways a window opens. It is saved with the new ids, and goes with `openedAt` wherever another message takes it. `deliveredText` adds a line for an agent opened `again`, with the control characters of the paths taken out. `AgentSendResult` gets `worktree` while the window is still to open, and `folder` once it opened. `twb-agent.sh` prints a line for each when it is there.
+
+### D8. A window of another worktree is another agent's
+
+By name, a closed end takes any window of its name opened after it closed. With two agents of one name closed, the window twb opens for the first would take the message of the second, in the wrong worktree and with a header that says otherwise. So the search by name leaves out the windows that are of another agent by their worktree:
+
+| The end closed in | The window works in | Another agent's |
+|---|---|---|
+| a worktree | another worktree | always |
+| a worktree | the repository's own checkout | only if the end had a `namesake` |
+| no worktree | a worktree | only if the end had a `namesake` |
+| either | not read | no, as today |
+
+The two middle rows need `namesake` because an owner who closes an agent in its worktree and opens it again in the main checkout goes on with the same agent, and a message stored before has no worktree. A window twb opened says its worktree by the message it was opened for, before any reading of its folder: `openedIn.left` when it could not start in it, else the worktree of that message's receiver. The same rule holds for a window still opening (`recentOpening`), for the card of a message that waits and for a reply.
+
+After tmux restarts, a `namesake` still decides nothing («A shared name decides nothing after tmux restarts»): a message that finds a window of the name, also one twb has just opened for the other agent, ends as undeliverable with its notice, and never reaches the wrong agent.
+
+**Alternative.** One id for each agent, kept through its closing, would need the hub to know that a window the owner opens by hand is the same agent, which nothing says.
 
 ## Risks / Trade-offs
 
@@ -85,4 +103,5 @@ The agent starts with the machine's command and no `trust`, as any window opened
 - [An agent that closes before its folder was ever read] has no worktree stored and opens in the main folder. → The scanner reads a folder as soon as it shows up, within seconds.
 - [The worktree was deleted and made again at the same path for another task] passes the check. → It is a worktree of the same repository, and the header says which folder it is.
 - [An agent that moved to the main checkout for a moment and closed there] opens in the main checkout. → The last reading is the only fact the hub has of where it worked.
+- [Two agents of one name, one of which was opened again and then moved to the main checkout, or opened in the main checkout for want of its worktree and then closed] a later message for it can open one window more. → It starts in the right folder and no message reaches another agent.
 - [A path in the tree of each pane in a worktree] makes the panel's data a little larger. → Only panes in a repository carry the field.

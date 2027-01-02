@@ -139,20 +139,22 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
 /**
  * What gitScript printed: the home folder; for each folder its branch and, in a linked
  * worktree (whose git dir is …/worktrees/<id>), the worktree's name, that of its folder;
- * for each folder in a repository the linked worktree it is in, null outside one; the active
- * changes of each folder in a repository that has any; and the URL of the `origin` remote of
- * each one that has it (repositories).
+ * for each folder in a repository the linked worktree it is in, null outside one, and the git
+ * dir its repository's worktrees share; the active changes of each folder in a repository that
+ * has any; and the URL of the `origin` remote of each one that has it (repositories).
  */
 export function parseGit(out: string): {
   home?: string;
   git: Map<string, PaneGit | null>;
   worktrees: Map<string, WorktreeAt | null>;
+  gitDirs: Map<string, string>;
   changes: Map<string, ChangeProgress[]>;
   remotes: Map<string, string>;
 } {
   let home: string | undefined;
   const git = new Map<string, PaneGit | null>();
   const worktrees = new Map<string, WorktreeAt | null>();
+  const gitDirs = new Map<string, string>();
   const remotes = new Map<string, string>();
   const topOf = new Map<string, string>();
   const lines = out.split('\n');
@@ -167,7 +169,10 @@ export function parseGit(out: string): {
       const repo = /^(\/.*)\/worktrees\/[^/]+$/.exec(gitDir ?? '')?.[1];
       if (repo && top) git.set(path, { worktree: top.replace(/\/+$/, '').split('/').pop()!, ...(branch && { branch }) });
       else git.set(path, branch ? { branch } : null);
-      if (top && gitDir) worktrees.set(path, repo ? { folder: top, repo } : null);
+      if (top && gitDir) {
+        worktrees.set(path, repo ? { folder: top, repo } : null);
+        gitDirs.set(path, repo ?? gitDir);
+      }
     }
   }
   const byTop = parseChanges(lines);
@@ -176,7 +181,7 @@ export function parseGit(out: string): {
     const found = byTop.get(top);
     if (found?.length) changes.set(path, found);
   }
-  return { home, git, worktrees, changes, remotes };
+  return { home, git, worktrees, gitDirs, changes, remotes };
 }
 
 /**

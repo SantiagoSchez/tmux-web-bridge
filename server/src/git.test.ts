@@ -283,9 +283,11 @@ test("a folder in a linked worktree gives its top folder and repository; one in 
     git('-C', linked, 'submodule', 'add', '-q', lib, 'vendor/lib');
     mkdirSync(join(home, 'suelta'));
     const paths = [linked, join(linked, 'server'), join(linked, 'vendor/lib'), repo, lib, join(home, 'suelta'), join(home, 'no-existe')];
-    const { worktrees } = parseGit(await sh(gitScript(paths), home));
+    const { worktrees, gitDirs } = parseGit(await sh(gitScript(paths), home));
     const pagos = { folder: linked, repo: join(repo, '.git') };
     assert.deepEqual([...worktrees], [[linked, pagos], [join(linked, 'server'), pagos], [join(linked, 'vendor/lib'), null], [repo, null], [lib, null]]);
+    const shared = [linked, join(linked, 'server'), repo].map((path) => [path, join(repo, '.git')]);
+    assert.deepEqual([...gitDirs].filter(([path]) => !path.endsWith('vendor/lib')), [...shared, [lib, join(lib, '.git')]], 'every worktree of a repository shares its git dir');
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

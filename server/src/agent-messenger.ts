@@ -16,6 +16,8 @@
 import {
   agentAddress,
   agentEnd,
+  agentNamed,
+  anotherAgents,
   checkAgentTarget,
   checkAgentText,
   decideMessage,
@@ -25,6 +27,7 @@ import {
   expireMessage,
   findAgentWindow,
   openedLater,
+  openedWorktree,
   otherServer,
   ownWindow,
   readWindows,
@@ -52,6 +55,7 @@ import type {
   AgentList,
   AgentMessage,
   AgentNoticeStatus,
+  AgentOpenedIn,
   AgentRef,
   AgentReplyRequest,
   AgentSendRequest,
@@ -65,6 +69,7 @@ import type {
   PaneInfo,
   PaneState,
   PushPayload,
+  SessionInfo,
 } from '../../shared/types.js';
 import { closeWindow, type MachineFolders } from './actions.js';
 import { holdsAgent, windowCountText } from '../../shared/vocabulary.js';
@@ -166,7 +171,8 @@ const answer = (m: AgentMessage): AgentSendResult => ({
   to: agentEnd(m.to),
   ...(stillOpens(m) ? { opens: m.opens } : {}),
   // `openedAt` is saved before the window is asked for: it has a pane only once it did open.
-  ...(m.opens && m.openedAt !== undefined && m.to.pane !== null ? { opened: true } : {}),
+  ...(m.opens && m.openedAt !== undefined && m.to.pane !== null ? { opened: true, ...(m.openedIn && { folder: m.openedIn.folder }) } : {}),
+  ...(m.opens === 'again' && m.to.pane === null && m.to.worktree && (m.status === 'pending' || m.status === 'accepted') ? { worktree: m.to.worktree.folder } : {}),
   ...(m.by === 'team' && { by: m.by }),
 });
 
@@ -294,7 +300,7 @@ export class AgentMessenger {
     const back = this.sight()(replied);
     // The one replying is not who the reply is for, even alone in the window looked for.
     const except = back.host === host ? from.pane : null;
-    const query = { ...endSearch(back, h.snapshot.serverPid ?? null), except };
+    const query = { ...this.search(back, h.snapshot), except };
     return this.take(from, await this.withFolder(from, await this.inWindow(h, query, 'again', back)), text, id);
   }
 
@@ -503,7 +509,7 @@ export class AgentMessenger {
    */
   private async inWindow(h: HostMonitor, query: WindowQuery, opens: AgentWindowOpening, end?: AgentRef): Promise<Receiver> {
     const { space, windowName } = query;
-    const found = findAgentWindow(h.snapshot.sessions, query);
+    const found = this.find(h, query);
     // The worktree of the one answered stands until its pane says another.
     if (found.kind === 'agent') return { ref: { ...this.ref(h, found.pane), ...(end?.worktree && { worktree: end.worktree }) } };
     if (found.kind === 'several') {
@@ -555,26 +561,53 @@ export class AgentMessenger {
   /**
    * The latest message twb opened that window for, or is opening it for, while its agent may still
    * be starting. A window that is there takes only its own opening; a closed one, none of a window
-   * that was open beside it.
+   * that was open beside it, nor one of another agent of its name.
    */
   private recentOpening(h: HostMonitor, query: WindowQuery): AgentMessage | undefined {
-    const now = this.now();
-    const { space, windowName, except, after } = query;
+    const { except, after } = query;
     const own = ownWindow(h.snapshot.sessions, query);
     const mayBe = ({ window, pane }: AgentRef) =>
       own ? window === own.id || own.panes.some((p) => p.id === pane) : after === undefined || openedLater(window!, after);
-    return this.deps.messages.list
-      .filter(
-        (m) =>
-          m.openedAt !== undefined &&
-          now - m.openedAt < START_MS &&
-          m.to.host === h.id &&
-          plainName(spaceName(m.to.space)) === plainName(spaceName(space)) &&
-          plainName(m.to.windowName) === plainName(windowName) &&
-          m.status !== 'failed' &&
-          (m.to.pane === null ? !own : m.to.pane !== except && m.to.serverPid === (h.snapshot.serverPid ?? null) && mayBe(m.to) && !this.failedAt(m.to)),
-      )
+    return this.openingsNamed(h, query)
+      .filter((m) => (m.to.pane === null ? !own : m.to.pane !== except && m.to.serverPid === (h.snapshot.serverPid ?? null) && mayBe(m.to) && !this.failedAt(m.to)))
+      .filter((m) => own || query.unsure || !anotherAgents(query, { worktreeAt: openedWorktree(m) }))
       .sort((a, b) => b.openedAt! - a.openedAt!)[0];
+  }
+
+  /** The messages twb opened a window of that name for, or is opening it for, within the time of a start. */
+  private openingsNamed(h: HostMonitor, { space, windowName }: WindowQuery): AgentMessage[] {
+    const now = this.now();
+    return this.deps.messages.list.filter(
+      (m) =>
+        m.openedAt !== undefined &&
+        now - m.openedAt < START_MS &&
+        m.to.host === h.id &&
+        plainName(spaceName(m.to.space)) === plainName(spaceName(space)) &&
+        plainName(m.to.windowName) === plainName(windowName) &&
+        m.status !== 'failed',
+    );
+  }
+
+  /** What finds an end again in a reading of its machine, which says of each window twb opened whose it is. */
+  private search(end: AgentRef, snap: HostInfo): WindowQuery {
+    const pid = snap.serverPid ?? null;
+    const opened = new Map(this.deps.messages.list.flatMap((m) => (m.openedAt !== undefined && m.to.pane !== null && m.to.host === snap.id && m.to.serverPid === pid ? [[m.to.pane, openedWorktree(m)] as const] : [])));
+    return { ...endSearch(end, pid), opened };
+  }
+
+  /**
+   * Where the window looked for is. One there with no agent is missing when twb is opening one of
+   * that name for another agent and has not saved its pane yet, and in doubt when nothing tells
+   * the agents of the name apart and the one starting there is another.
+   */
+  private find(h: HostMonitor, query: WindowQuery): ReturnType<typeof findAgentWindow<SessionInfo>> {
+    const { sessions } = h.snapshot;
+    const found = findAgentWindow(sessions, query);
+    const anothers = (m: AgentMessage) => anotherAgents({ worktree: query.worktree, namesake: query.namesake || query.unsure }, { worktreeAt: openedWorktree(m) });
+    if (found.kind !== 'no-agent' || ownWindow(sessions, query)) return found;
+    const opening = this.recentOpening(h, query);
+    if (opening) return query.unsure && opening.to.pane !== null && anothers(opening) ? { kind: 'unsure', pane: opening.to.pane } : found;
+    return this.openingsNamed(h, query).some((m) => m.to.pane === null && anothers(m)) ? { kind: 'missing', session: receiverWindows(sessions, query).session } : found;
   }
 
   /** Whether a message to that pane has failed: of a window twb has just opened, no agent is coming to it. */
@@ -804,7 +837,7 @@ export class AgentMessenger {
     const snap = host.snapshot;
     if (snap.status !== 'ok') return;
     if (waiting.prompted) return this.awaitPrompted(waiting, host, snap);
-    const { found, except, restarted, restoring } = this.lookFor(waiting, snap);
+    const { found, except, restarted, restoring } = this.lookFor(waiting, host);
     if (found.kind !== 'agent') {
       // The restored windows have their time to come back.
       if (restoring) return;
@@ -817,7 +850,7 @@ export class AgentMessenger {
     const agent = agentOf(pane)!;
     const serverPid = snap.serverPid ?? null;
     this.started.add(paneKey({ host: host.id, serverPid, pane: pane.id }));
-    const m = this.moved(waiting, { window: window.id, pane: pane.id, agent: agent.id, serverPid }, this.openedAt(waiting, pane.id, serverPid));
+    const m = this.moved(waiting, { window: window.id, pane: pane.id, agent: agent.id, serverPid }, this.openingAt(waiting, pane.id, serverPid));
     // Nothing goes in before the agent has taken the message it was started with.
     if (this.deps.messages.list.some((o) => o.status === 'accepted' && o.prompted && paneKey(o.to) === paneKey(m.to))) return;
     if (!claim(`${host.id}:${pane.id}`)) return;
@@ -856,15 +889,16 @@ export class AgentMessenger {
 
   /**
    * Where the window of a message's receiver stands in a reading of its machine: by its ids, or
-   * by its names alone once the tmux server that gave them is gone (endSearch). `except`: the
-   * sender's pane, when this server has it. `restoring`: the windows of this server may still be
-   * coming back.
+   * by its names and its worktree once the tmux server that gave them is gone (endSearch).
+   * `except`: the sender's pane, when this server has it. `restoring`: the windows of this server
+   * may still be coming back.
    */
-  private lookFor({ from, to }: AgentMessage, snap: HostInfo) {
+  private lookFor({ from, to }: AgentMessage, host: HostMonitor) {
+    const snap = host.snapshot;
     const pid = snap.serverPid ?? null;
     const restarted = otherServer(to, pid);
     const except = from.host === to.host && from.serverPid === pid ? from.pane : null;
-    const found = findAgentWindow(snap.sessions, { ...endSearch(to, pid), except });
+    const found = this.find(host, { ...this.search(to, snap), except });
     return { found, except, restarted, restoring: this.restoring(snap, restarted) };
   }
 
@@ -877,7 +911,7 @@ export class AgentMessenger {
     const host = this.deps.hosts.get(m.to.host);
     if (!host || host.snapshot.status !== 'ok') return m;
     const snap = host.snapshot;
-    const { found, restoring } = this.lookFor(m, snap);
+    const { found, restoring } = this.lookFor(m, host);
     if (found.kind === 'agent') {
       const { pane, window } = host.findPane(found.pane)!;
       const serverPid = snap.serverPid ?? null;
@@ -893,7 +927,7 @@ export class AgentMessenger {
       return rest;
     }
     // A window twb is opening, or has just opened, may not be in this reading yet.
-    const opening = this.recentOpening(host, endSearch(m.to, snap.serverPid ?? null));
+    const opening = this.recentOpening(host, this.search(m.to, snap));
     if (opening && !this.hasStarted(opening)) return m;
     return this.place(m, { window: null, pane: null, agent: m.to.agent, serverPid: null }, openingFor(m));
   }
@@ -937,12 +971,12 @@ export class AgentMessenger {
 
   /** The window of a message is there with no agent: its agent may be starting; else the message ends. */
   private awaitAgent(m: AgentMessage, host: HostMonitor, restarted: boolean, except: string | null): void {
-    const query = endSearch(m.to, host.snapshot.serverPid ?? null);
+    const query = this.search(m.to, host.snapshot);
     const opening = this.recentOpening(host, { ...query, except });
     if (opening) {
       // Opened for another message: this one takes where it is, so that its header says so too.
       const { window, pane, agent, serverPid } = opening.to;
-      if (pane !== null) this.moved(m, { window, pane, agent, serverPid }, opening.openedAt);
+      if (pane !== null) this.moved(m, { window, pane, agent, serverPid }, opening);
       return;
     }
     // The start of its window's agent is still under way.
@@ -963,7 +997,7 @@ export class AgentMessenger {
       if (!this.hasStarted(m) && !this.failedAt(m.to) && this.now() - m.openedAt < START_MS) return;
       return this.fail(m, 'closed', CLOSED);
     }
-    const opening = this.recentOpening(host, endSearch(m.to, host.snapshot.serverPid ?? null));
+    const opening = this.recentOpening(host, this.search(m.to, host.snapshot));
     // Opened a moment ago for another message and not seen with its agent yet: it may not be read yet.
     if (opening && opening.to.pane !== null && !this.hasStarted(opening)) return;
     // Under a permission nobody is asked, so an opening keeps to the added folders and the limits.
@@ -983,8 +1017,12 @@ export class AgentMessenger {
     this.deps.messages.update(next);
     try {
       const machine = this.deps.machineFolders(host);
-      const { newSpace, ...at } = await openAgentWindow(host, machine, next.to, { addedOnly: underTeam });
-      const opened: AgentMessage = { ...next, to: placed(next.to, at) };
+      const kept = next.opens === 'again' ? next.to.worktree : undefined;
+      const { newSpace, folder, worktree, ...at } = await openAgentWindow(host, machine, next.to, { addedOnly: underTeam, worktree: kept });
+      const others = worktree === 'its' ? this.agentsIn(host, kept!.folder, at.pane) : [];
+      const openedIn: AgentOpenedIn = { folder, ...(worktree && { worktree }), ...(kept && worktree !== 'its' && { left: kept }), ...(others.length && { others }) };
+      // An agent that starts elsewhere works in the worktree no more.
+      const opened: AgentMessage = { ...next, to: inWorktree(placed(next.to, at), worktree === 'its' ? kept : undefined), openedIn };
       this.deps.messages.update(opened);
       console.log(`[agentes] mensaje ${m.id}: agente abierto en ${logged(opened.to)}`);
       const { host: from, serverPid, window } = m.from;
@@ -996,6 +1034,12 @@ export class AgentMessenger {
     } catch (err) {
       this.fail(next, 'not-opened', `No se pudo abrir el agente: ${(err as Error).message}`);
     }
+  }
+
+  /** The agents open in a worktree by the last reading of its machine, but the one of `except`, as a header names them. */
+  private agentsIn(h: HostMonitor, folder: string, except: string): string[] {
+    const panes = h.snapshot.sessions.flatMap((s) => s.windows.flatMap((w) => w.panes));
+    return panes.filter((p) => p.id !== except && p.worktreeAt?.folder === folder && agentOf(p)).map((p) => agentNamed(this.ref(h, p.id)));
   }
 
   /**
@@ -1050,24 +1094,35 @@ export class AgentMessenger {
   }
 
   /**
-   * When twb opened the window of a waiting message that found its agent in `pane`, if it did:
-   * for this message, wherever its pane is by now, or for another one whose window this one shares.
-   * It shares it when it was taken with the window missing, or before anything was delivered there.
+   * The message twb opened the window of a waiting one for, when that one found its agent in `pane`:
+   * itself, wherever its pane is by now, or another whose window it shares. It shares it when it
+   * was taken with the window missing, or before anything was delivered there.
    */
-  private openedAt(m: AgentMessage, pane: string, serverPid: number | null): number | undefined {
-    if (m.openedAt !== undefined) return m.openedAt;
+  private openingAt(m: AgentMessage, pane: string, serverPid: number | null): AgentMessage | undefined {
+    if (m.openedAt !== undefined) return m;
     const here = ({ to }: AgentMessage) => to.host === m.to.host && to.pane === pane && to.serverPid === serverPid;
     const list = this.deps.messages.list;
     if (!m.opens && list.some((o) => o.status === 'delivered' && here(o) && o.endedAt! <= m.at)) return undefined;
-    return list.find((o) => o.openedAt !== undefined && here(o))?.openedAt;
+    return list.find((o) => o.openedAt !== undefined && here(o));
   }
 
-  /** Keeps where the window of a waiting message stands now; the message as it is then. */
-  private moved(m: AgentMessage, at: Pick<AgentRef, 'window' | 'pane' | 'agent' | 'serverPid'>, openedAt: number | undefined): AgentMessage {
-    const same = m.to.window === at.window && m.to.pane === at.pane && m.to.agent === at.agent && m.to.serverPid === at.serverPid && m.openedAt === openedAt;
-    if (same) return m;
-    const { openedAt: _, ...rest } = m;
-    const next: AgentMessage = { ...rest, to: placed(m.to, at), ...(openedAt !== undefined ? { openedAt } : {}) };
+  /**
+   * Keeps where the window of a waiting message stands now, and how twb opened it when it did, for
+   * the message `opening`; the message as it is then. One that shares the window of another works
+   * where that one does.
+   */
+  private moved(m: AgentMessage, at: Pick<AgentRef, 'window' | 'pane' | 'agent' | 'serverPid'>, opening: AgentMessage | undefined): AgentMessage {
+    const there = m.to.window === at.window && m.to.pane === at.pane && m.to.serverPid === at.serverPid;
+    if (there && m.to.agent === at.agent && m.openedAt === opening?.openedAt && m.openedIn === opening?.openedIn) return m;
+    const { openedAt: _, openedIn: __, ...rest } = m;
+    const to = placed(m.to, at);
+    const next: AgentMessage = {
+      ...rest,
+      to: opening && opening !== m ? inWorktree(to, opening.to.worktree) : to,
+      // Taken before that window opened, for one that has closed since: its agent starts again too.
+      ...(opening?.opens && m.at < opening.openedAt! && { opens: m.opens ?? opening.opens }),
+      ...(opening && { openedAt: opening.openedAt, ...(opening.openedIn && { openedIn: opening.openedIn }) }),
+    };
     this.deps.messages.update(next);
     return next;
   }
@@ -1219,6 +1274,12 @@ function placed(to: AgentRef, at: Pick<AgentRef, 'window' | 'pane' | 'agent' | '
   if (at.window === to.window && at.serverPid === to.serverPid) return { ...to, ...at };
   const { closed: _, ...rest } = to;
   return { ...rest, ...at };
+}
+
+/** An end whose agent works in that worktree, or in none. */
+function inWorktree(end: AgentRef, worktree: AgentRef['worktree']): AgentRef {
+  const { worktree: _, ...rest } = end;
+  return { ...rest, ...(worktree && { worktree }) };
 }
 
 /** A pane of a run of tmux, as the starts under way and the agents seen are kept by. */

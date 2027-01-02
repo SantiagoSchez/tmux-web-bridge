@@ -74,6 +74,10 @@ export class FakeMachine {
   /** The machine's HOME, where its folders are, and the folders added for it. */
   home = '';
   folders: SavedFolder[] = [];
+  /** What its «Comando al abrir» starts. */
+  command = 'claude';
+  /** The folder each pane it opened was asked to start in. */
+  private startPaths = new Map<string, string>();
   /** The PATH of its scripts; this process's when missing. */
   path?: string;
   /** Its scripts never end. */
@@ -175,10 +179,13 @@ export class FakeMachine {
     if (args[0] === 'new-window') {
       const session = Object.keys(this.spaces)[Number(after('-t').slice(1, -1))];
       const opened = this.open(session, args.includes('-n') ? after('-n') : 'zsh');
+      const current = Object.values(this.spaces[session])[0]?.[0].path;
+      this.startPaths.set(opened.pane, after('-c') === '#{pane_current_path}' ? (current ?? this.home) : after('-c'));
       return after('-F') === '#{pane_id}' ? opened.pane : `${opened.window} ${opened.pane}`;
     }
     if (args[0] === 'new-session') {
       const { pane } = this.open(after('-s'), args.includes('-n') ? after('-n') : 'zsh');
+      this.startPaths.set(pane, after('-c'));
       return `$${Object.keys(this.spaces).indexOf(after('-s'))} ${pane}`;
     }
     if (args[0] === 'kill-window') {
@@ -194,6 +201,7 @@ export class FakeMachine {
       // The reading of a start: tmux answers empty fields for a pane that is not there.
       if (args.at(-1)!.startsWith('#{pane_id}')) return window ? `${after('-t')}\t0\t${this.pane(after('-t')).command ?? 'claude'}\t\t\n` : '\t\t\t\t\n';
       if (!window) throw new Error(`no pane ${after('-t')}`);
+      if (args.at(-1)!.includes('pane_start_path')) return `${this.startPaths.get(after('-t')) ?? this.home}\n`;
       return `${window.id}\t${this.serverPid}\n`;
     }
     // The kit's `focus`, which turns a finished turn into a seen one (actions.ts markTurnsSeen).
