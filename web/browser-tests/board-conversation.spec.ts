@@ -2,6 +2,7 @@
 // their messages opens what they wrote to each other, over the board and over the task's detail.
 
 import type { Locator, Page } from '@playwright/test';
+import { senderName } from '../../shared/agent-messages';
 import type { AgentMessage } from '../../shared/types';
 import { openBoard } from './board-fleet';
 import { expect, test, type Fleet, type Panel } from './panel';
@@ -234,6 +235,14 @@ test.describe('the conversation', () => {
     await expect(decisions(talk)).toHaveCount(0);
   });
 
+  test('says of one from an automation that it was withdrawn, and why', async ({ panel, page }) => {
+    await opened(panel, page, (shown) => [
+      said(shown, 1, 'checkout', 'tests', 'Sigue', { from: { automation: 'a1', name: 'Seguir' }, by: 'automation', status: 'rejected', reason: 'Se pausó antes de entregar el mensaje' }),
+    ]);
+
+    await expect(conversation(page).locator('.tb-talk-outcome')).toHaveText(['Anulado · Se pausó antes de entregar el mensaje']);
+  });
+
   test('says why one accepted has not got there as its card does, its window found after all', async ({ panel, page }) => {
     const fleet = shop();
     // It keeps the `opens` it was taken with, and has its pane with no `openedAt`: twb opened nothing.
@@ -254,7 +263,7 @@ test.describe('the conversation while open', () => {
   /** The hub now keeps these too, and the board shows the last one. */
   function arrives(panel: Panel, fleet: Fleet, ...more: AgentMessage[]): void {
     panel.talks.tests = [...(panel.talks.tests as AgentMessage[]), ...more];
-    panel.show(carrying(fleet, mail(fleet, more.at(-1)!.id, more.at(-1)!.from.windowName, more.at(-1)!.to.windowName)));
+    panel.show(carrying(fleet, mail(fleet, more.at(-1)!.id, senderName(more.at(-1)!.from), more.at(-1)!.to.windowName)));
   }
 
   test('follows a new message', async ({ panel, page }) => {

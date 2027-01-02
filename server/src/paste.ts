@@ -51,15 +51,16 @@ export async function pasteIntoPane(
  * empties the box, the owner's draft included, and takes a pending file out of it with Escape when
  * the agent `waits` or has finished: a working one would be interrupted, so the file goes with the
  * text. Without `empty`, only a box that is already empty takes it. `pasting` is called once the box
- * is ready, right before the paste. Enter goes only once the box shows the text: a permission that
- * took its place would be answered by it. Returns whether Enter was sent.
+ * is ready, right before the paste, and nothing is pasted when it answers false. Enter goes only once
+ * the box shows the text: a permission that took its place would be answered by it. Returns whether
+ * Enter was sent.
  */
 export async function pasteIntoBox(
   exec: TmuxExec,
   pane: string,
   agent: Pick<AgentProvider, 'readBox' | 'emptyBoxKeys' | 'splitPaste'>,
   text: string,
-  opts: { empty: boolean; waits: boolean; pasting: () => void },
+  opts: { empty: boolean; waits: boolean; pasting: () => unknown },
 ): Promise<boolean> {
   const read = async () => agent.readBox(await exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane]));
   // A screen that cannot be read before the paste is a box not seen: try again later.
@@ -87,7 +88,7 @@ export async function pasteIntoBox(
   }
   const stays = box === 'attachment' && opts.empty && !opts.waits;
   if (box !== 'empty' && !stays) return false;
-  opts.pasting();
+  if (opts.pasting() === false) return false;
   const shown = async () => (await until(read, (b) => b === 'text', BOX_WAIT_MS)) === 'text';
   const split = agent.splitPaste?.(text);
   if (split) {

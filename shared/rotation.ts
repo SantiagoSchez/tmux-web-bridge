@@ -26,9 +26,19 @@ const RESET_STEP: Record<UsageLimit, number> = { fiveHour: 600, sevenDay: 3600 }
  * apart, and each is in turn the freshest. A reset of 0 (unknown) stays 0. The account
  * is part of it: two accounts' windows may reset at the same time.
  */
-function windowKey(account: string, limit: UsageLimit, reset: number): string {
+export function windowKey(account: string, limit: UsageLimit, reset: number): string {
   const step = RESET_STEP[limit];
   return `${account}:${limit}:${Math.round(reset / step) * step}`;
+}
+
+/**
+ * The keys an earlier reading of the window that resets at `reset` may have got, its own first.
+ * Two readings a few seconds apart can fall either side of the middle of a step of the grid and
+ * round to neighbouring ones, so a window is looked for under the steps beside its own too.
+ */
+export function windowKeys(account: string, limit: UsageLimit, reset: number): string[] {
+  const step = RESET_STEP[limit];
+  return [reset, reset - step, reset + step].map((r) => windowKey(account, limit, r));
 }
 
 /** What `failed` keeps of a reported failure: its window and its reason, so another reason is reported. */
@@ -185,6 +195,21 @@ function passed(account: string, u: AccountUsageNow, s: AccountRotationSettings)
   return p && { ...p, window: windowKey(account, p.limit, p.limit === 'fiveHour' ? u.fiveReset : u.sevenReset) };
 }
 
+/** The Claude account a machine is on and how much of its limits it has used. */
+export interface MachineAccountUsage {
+  /** The account's id. */
+  account: string;
+  alias: string;
+  usage: AccountUsageNow;
+}
+
+/** That of machine `hostId`, from the freshest reading the hub trusts; null when it has no account or its usage is unknown. */
+export function machineAccountUsage(hostId: string, info: { list: ClaudeAccount[]; hosts: Record<string, string | null> }, readings: RateLimits[], now: number): MachineAccountUsage | null {
+  const id = info.hosts[hostId];
+  const a = id ? rotationAccounts(info.list, readings, now).find((x) => x.id === id) : undefined;
+  return a?.usage ? { account: a.id, alias: a.alias, usage: a.usage } : null;
+}
+
 /**
  * The limit the Claude account of machine `hostId` has passed, by the thresholds of the
  * automatic switch, whether or not the machine takes part in it: the «Agentes» board launches
@@ -198,9 +223,8 @@ export function machineAccountPast(
   settings: AccountRotationSettings,
   now: number,
 ): { alias: string; limit: UsageLimit; pct: number } | null {
-  const id = info.hosts[hostId];
-  const a = id ? rotationAccounts(info.list, readings, now).find((x) => x.id === id) : undefined;
-  const p = a?.usage ? usagePast(a.usage, settings) : null;
+  const a = machineAccountUsage(hostId, info, readings, now);
+  const p = a ? usagePast(a.usage, settings) : null;
   return a && p ? { alias: a.alias, ...p } : null;
 }
 

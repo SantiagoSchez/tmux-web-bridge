@@ -1,4 +1,4 @@
-import { askIcon } from '../../../shared/agent-messages';
+import { askIcon, senderName } from '../../../shared/agent-messages';
 import { stateAgent } from '../../../shared/mascots';
 import type { HostInfo, PaneInfo } from '../../../shared/types';
 import { openWindow } from '../router';
@@ -27,7 +27,7 @@ export function PendingStrip({ host, pane }: { host: HostInfo; pane: PaneInfo })
           onClick={() => openAgentAsk(a.id)}
         >
           <span>{askIcon([a])}</span>
-          <span class="pchip-name">{a.from.windowName}</span>
+          <span class="pchip-name">{senderName(a.from)}</span>
           <span>→</span>
           <span class="pchip-name">{isMessage(a) ? a.to.windowName : a.title}</span>
         </button>

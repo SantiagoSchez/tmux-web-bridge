@@ -3,8 +3,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { agentById } from '../../../shared/agents';
+import { fromAutomation, senderName } from '../../../shared/agent-messages';
 import { conversations, endTask, mailHold, messageStart, stillOpens } from '../../../shared/board-messages';
-import type { AgentConversation, AgentMessage, AgentRef, BoardTask } from '../../../shared/types';
+import type { AgentConversation, AgentMessage, BoardTask, MessageSender } from '../../../shared/types';
 import { api } from '../api';
 import { dictating } from '../dictation';
 import { prefs } from '../prefs';
@@ -29,7 +30,8 @@ function outcome(message: AgentMessage, all: readonly BoardTask[]): string | nul
   const why = message.reason ? ` · ${message.reason}` : '';
   switch (message.status) {
     case 'rejected':
-      return 'Rechazado';
+      // Nobody decides on one from an automation: it is withdrawn as the automation is paused or deleted.
+      return fromAutomation(message.from) ? `Anulado${why}` : 'Rechazado';
     case 'expired':
       return message.decidedAt === undefined ? 'Caducó sin decidir' : `Caducó${why}`;
     case 'failed':
@@ -42,9 +44,9 @@ function outcome(message: AgentMessage, all: readonly BoardTask[]): string | nul
   }
 }
 
-/** The mascot of one end of a message, as an ornament that names its agent. */
-function EndMascot({ end }: { end: AgentRef }) {
-  if (!prefs.value.mascots) return null;
+/** The mascot of one end of a message, as an ornament that names its agent; an automation has none. */
+function EndMascot({ end }: { end: MessageSender }) {
+  if (!prefs.value.mascots || fromAutomation(end)) return null;
   const agent = end.agent ?? 'claude';
   return (
     <span class="tb-talk-mascot" role="img" aria-label={agentById(agent)?.name}>
@@ -91,7 +93,7 @@ function Said({ message, mine, answers, waits }: { message: AgentMessage; mine: 
       <EndMascot end={message.from} />
       <div class={`tb-talk-bubble ${held ? 'held' : ''}`}>
         <p class="tb-talk-head" title={endName(message.from)}>
-          <b>{message.from.windowName}</b>
+          <b>{senderName(message.from)}</b>
           <span>{ago(message.at)}</span>
         </p>
         {answers && <p class="tb-talk-answers">Responde a: {messageStart(answers.text).text}</p>}
@@ -243,7 +245,8 @@ export function AgentTalk({ talk }: { talk: TaskTalk }) {
   useEscape();
 
   const name = task?.window?.windowName ?? task?.origin.title ?? '';
-  const gone = [...(onBoard ? [] : [name]), ...(chosen && !chosen.task ? [chosen.end.windowName] : [])];
+  // An automation has no card to lose.
+  const gone = [...(onBoard ? [] : [name]), ...(chosen && !chosen.task && !fromAutomation(chosen.end) ? [chosen.end.windowName] : [])];
   return (
     <div ref={focus.root} class="tb-talk" role="dialog" aria-labelledby="tb-talk-of tb-talk-name">
       <div class="tb-talk-bar">
@@ -260,7 +263,7 @@ export function AgentTalk({ talk }: { talk: TaskTalk }) {
           {list.map((c) => (
             <button key={c.key} type="button" aria-pressed={c === chosen} title={endName(c.end)} onClick={() => (taskTalk.value = { task: talk.task, other: c.key })}>
               <EndMascot end={c.end} />
-              <span>{c.end.windowName}</span>
+              <span>{senderName(c.end)}</span>
             </button>
           ))}
         </nav>

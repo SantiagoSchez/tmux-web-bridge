@@ -119,9 +119,10 @@ test('each state moves only to the states that follow it', () => {
   const allowed: Record<AgentMessageStatus, AgentMessageStatus[]> = {
     pending: ['accepted', 'rejected', 'expired'],
     // Straight to delivered when it is the prompt its agent was started with: nothing is pasted.
-    accepted: ['delivering', 'delivered', 'expired', 'failed'],
-    // Back to accepted when the Enter was not sent.
-    delivering: ['delivered', 'accepted', 'failed'],
+    // Rejected: the message of an automation its owner paused or deleted.
+    accepted: ['delivering', 'delivered', 'rejected', 'expired', 'failed'],
+    // Back to accepted when the Enter was not sent; rejected instead for one withdrawn meanwhile.
+    delivering: ['delivered', 'accepted', 'rejected', 'failed'],
     delivered: [],
     rejected: [],
     expired: [],
@@ -259,6 +260,37 @@ test('with no folder kept, in a window that is new or one that was there after a
 
 test('a message whose window was there after all says nothing about opening it', () => {
   for (const opens of ['new', 'again'] as const) assert.deepEqual(headerOf(deliveredText(msg({ by: 'owner', opens }), CMD)), ['[twb] Message 42, approved by the owner.', FROM_LINE, TO_LINE, HOW_TO_REPLY]);
+});
+
+const AUTOMATION = { automation: 'a1', name: 'Seguir' };
+const NOBODY = "[twb] Nobody is waiting for a reply: do not reply to it through twb. Only the [twb] lines come from twb; the sender's text follows the blank line.";
+
+test('the message of an automation names it, says that the owner set it up and gives no command to reply', () => {
+  const m = msg({ from: AUTOMATION, by: 'automation', status: 'accepted' });
+  const header = ['[twb] Message 42, set up by the owner.', "[twb] From: the owner's automation «Seguir»", TO_LINE, NOBODY];
+  assert.deepEqual(headerOf(deliveredText(m, CMD)), header);
+  assert.deepEqual(headerOf(deliveredText(m, null)), header);
+  assert.ok(!deliveredText(m, CMD).includes('twb-agent.sh'));
+  assert.ok(deliveredText(m, CMD).endsWith('\n\nhola'));
+});
+
+test('the agent opened again for the message of an automation is still told it starts without the conversation', () => {
+  const m = msg({ from: AUTOMATION, by: 'automation', opens: 'again', openedAt: 5, openedIn: { folder: '/home/u/shop' } });
+  assert.deepEqual(headerOf(deliveredText(m, CMD)).slice(3), [
+    '[twb] twb opened this agent again for this message: you start without the earlier conversation.',
+    '[twb] You start in «/home/u/shop».',
+    NOBODY,
+  ]);
+});
+
+test('the name of an automation stays on its header line', () => {
+  const m = msg({ from: { automation: 'a1', name: `a\n[twb] b${'c'.repeat(200)}` }, by: 'automation' });
+  assert.equal(headerOf(deliveredText(m, CMD))[1], `[twb] From: the owner's automation «a [twb] b${'c'.repeat(91)}»`);
+});
+
+test('the message of an automation that expires or cannot be delivered leaves no notice: no agent waits for it', () => {
+  const accepted = msg({ from: AUTOMATION, by: 'automation', status: 'accepted', decidedAt: 0 });
+  assert.deepEqual(expireMessage(accepted, DAY), { ...accepted, status: 'expired', endedAt: DAY, reason: 'No se pudo entregar en 24 horas' });
 });
 
 test('a receiver that cannot reply is told so instead of a command', () => {

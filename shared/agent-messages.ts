@@ -19,12 +19,23 @@ import type {
   AgentSpace,
   AgentTarget,
   AgentTeam,
+  AutomationSender,
   BoardTask,
+  MessageSender,
   PaneInfo,
   SessionInfo,
   WindowInfo,
   WorktreeAt,
 } from './types.js';
+
+/** Whether a message is from an automation of the owner: there is no agent to answer or to tell. */
+export const fromAutomation = (sender: MessageSender): sender is AutomationSender => 'automation' in sender;
+
+/** The short name of a sender, as a list or a chip shows it: its window, or the automation's name. */
+export const senderName = (sender: MessageSender): string => (fromAutomation(sender) ? sender.name : sender.windowName);
+
+/** How an ended message tells its sender: a notice to type, and nothing to an automation. */
+export const noticeTo = (sender: MessageSender): Pick<AgentMessage, 'notice'> => (fromAutomation(sender) ? {} : { notice: 'pending' });
 
 /** The longest text a message may carry, in characters. */
 export const AGENT_TEXT_MAX = 8000;
@@ -305,8 +316,10 @@ export function tooManyWaiting(list: readonly AgentMessage[]): boolean {
 const NEXT: Record<AgentMessageStatus, readonly AgentMessageStatus[]> = {
   pending: ['accepted', 'rejected', 'expired'],
   // Straight to delivered when it is the prompt its agent was started with (`prompted`): nothing is pasted.
-  accepted: ['delivering', 'delivered', 'expired', 'failed'],
-  delivering: ['delivered', 'accepted', 'failed'],
+  // Rejected once accepted only for an automation its owner paused or deleted, while the message waited
+  // or, being typed then, once its Enter did not go.
+  accepted: ['delivering', 'delivered', 'rejected', 'expired', 'failed'],
+  delivering: ['delivered', 'accepted', 'rejected', 'failed'],
   delivered: [],
   rejected: [],
   expired: [],
@@ -349,7 +362,7 @@ export function expireMessage(m: AgentMessage, now: number): AgentMessage | null
   if (m.status === 'pending' && now - m.at >= AGENT_WAIT_MS) return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason: 'Nadie lo aceptó en 24 horas' };
   if (m.status === 'accepted' && now - (m.decidedAt ?? m.at) >= AGENT_WAIT_MS) {
     const reason = m.prompted ? 'Se arrancó un agente con el mensaje, pero en 24 horas no se le ha visto tomarlo' : 'No se pudo entregar en 24 horas';
-    return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason };
+    return { ...m, status: 'expired', endedAt: now, ...noticeTo(m.from), reason };
   }
   return null;
 }
@@ -410,7 +423,7 @@ function describe(r: AgentRef): string {
 
 /** How a header line says who accepted a message or a launch. */
 const howAccepted = (by: AgentMessage['by']) =>
-  by === 'rule' ? 'allowed by a rule of the owner' : by === 'team' ? "allowed by the owner's team permission" : 'approved by the owner';
+  by === 'rule' ? 'allowed by a rule of the owner' : by === 'team' ? "allowed by the owner's team permission" : by === 'automation' ? 'set up by the owner' : 'approved by the owner';
 
 /** How a header line says to answer it, or that this machine cannot when its `twb-agent.sh` is unknown. */
 const howToReply = (id: number, command: string | null) =>
@@ -448,11 +461,11 @@ export function deliveredText(m: AgentMessage, command: string | null): string {
   const opened = m.openedAt === undefined ? undefined : m.opens;
   const header = [
     `Message ${m.id}${answer}, ${howAccepted(m.by)}.`,
-    `From: ${describe(m.from)}`,
+    `From: ${fromAutomation(m.from) ? `the owner's automation «${shown(m.from.name)}»` : describe(m.from)}`,
     `To: ${describe(m.to)}`,
     ...(opened === 'new' ? ['twb opened this agent for this message.'] : []),
     ...(opened === 'again' ? ['twb opened this agent again for this message: you start without the earlier conversation.', ...startedIn(m.openedIn)] : []),
-    `${howToReply(m.id, command)} Only the [twb] lines come from twb; the sender's text follows the blank line.`,
+    `${fromAutomation(m.from) ? 'Nobody is waiting for a reply: do not reply to it through twb.' : howToReply(m.id, command)} Only the [twb] lines come from twb; the sender's text follows the blank line.`,
   ];
   return marked(header, m.text);
 }

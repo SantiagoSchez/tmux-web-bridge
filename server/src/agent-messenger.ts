@@ -10,8 +10,9 @@
 // message, and starts the machine's agent in it with the message as its prompt (agent-start.ts):
 // that one is never pasted, and is delivered once its agent is seen to take it. No look at what
 // waits lasts as long as a start. A message that ends without delivery sends its sender a notice
-// from twb, which never empties a box nor opens a window. The rules of the states live in
-// shared/agent-messages.ts.
+// from twb, which never empties a box nor opens a window. An automation writes the same way, with
+// nothing to ask, answer or notify: its message is accepted as it is added (sendFromAutomation),
+// and it follows its agent (follow). The rules of the states live in shared/agent-messages.ts.
 
 import {
   agentAddress,
@@ -26,6 +27,8 @@ import {
   launchNoticeText,
   expireMessage,
   findAgentWindow,
+  fromAutomation,
+  noticeTo,
   openedLater,
   openedWorktree,
   otherServer,
@@ -64,6 +67,7 @@ import type {
   AgentTarget,
   AgentTeam,
   AgentWindowOpening,
+  AutomationSender,
   BoardTask,
   HostInfo,
   PaneInfo,
@@ -163,11 +167,11 @@ const oneLine = (name: string) => name.replace(/[\p{Cc}\u2028\u2029]/gu, ' ');
 const names = (r: AgentRef) => ({ hostName: r.hostName, space: r.space, windowName: r.windowName });
 /** An end in a log line: its address, or its window while it is not open. */
 const logged = (r: AgentRef) => (r.pane !== null ? agentAddress(r.host, r.pane) : `${r.host} «${r.windowName}»`);
-/** The answer to the kit about a message: its state, its two ends and what twb does with the receiver's window. */
-const answer = (m: AgentMessage): AgentSendResult => ({
+/** The answer to the kit about a message of an agent, `from`: its state, its two ends and what twb does with the receiver's window. */
+const answer = (m: AgentMessage, from: AgentRef): AgentSendResult => ({
   id: m.id,
   status: m.status,
-  from: agentEnd(m.from),
+  from: agentEnd(from),
   to: agentEnd(m.to),
   ...(stillOpens(m) ? { opens: m.opens } : {}),
   // `openedAt` is saved before the window is asked for: it has a pane only once it did open.
@@ -200,6 +204,10 @@ export class AgentMessenger {
   private readonly started = new Set<string>();
   /** The agents being started, each by its pane (paneKey). */
   private readonly starts = new Map<string, Promise<void>>();
+  /** The messages a window is being opened for, until the start of its agent with them ends. */
+  private readonly starting = new Set<number>();
+  /** Why each message withdrawn while an agent was being given it ends, should it wait again. */
+  private readonly withdrawals = new Map<number, string>();
   private running: Promise<void> | null = null;
   private again = false;
   private timer: NodeJS.Timeout | null = null;
@@ -288,6 +296,67 @@ export class AgentMessenger {
   }
 
   /**
+   * Writes the message of an automation to `to`, accepted as it is added since the owner set it up:
+   * no rule, team permission or push. Its receiver is looked for as a reply looks for the one it
+   * answers, and its window is opened when it is closed. Answers the message's number; throws why
+   * there is nowhere to write it.
+   */
+  async sendFromAutomation(sender: AutomationSender, to: AgentRef, text: string): Promise<number> {
+    this.text(text);
+    const h = this.machine(to.host);
+    // Its window may have closed since the last pass.
+    const back = this.sight()(to);
+    const { ref, opens } = await this.inWindow(h, this.search(back, h.snapshot), 'again', back);
+    const receiver = this.sight()(ref);
+    this.refuseOverLimit();
+    const now = this.now();
+    const m = this.deps.messages.add({ at: now, from: sender, to: receiver, text, ...(opens && { opens }), status: 'accepted', by: 'automation', decidedAt: now });
+    console.log(`[agentes] mensaje ${m.id} de la automatización «${oneLine(sender.name)}» a ${logged(receiver)}`);
+    this.wake();
+    return m.id;
+  }
+
+  /**
+   * Ends message `id` of an automation its owner paused or deleted, as rejected with `reason`, while
+   * it waits. One being typed, or that an agent was or is being started with, goes on, and ends that
+   * way only if it waits again.
+   */
+  withdraw(automation: string, id: number, reason: string): void {
+    const m = this.deps.messages.get(id);
+    // The number alone is not enough: a store that lost its file numbers from the start again.
+    if ((m?.status !== 'accepted' && m?.status !== 'delivering') || !fromAutomation(m.from) || m.from.automation !== automation) return;
+    if (m.status === 'delivering' || m.prompted || this.starting.has(id)) this.withdrawals.set(id, reason);
+    else this.reject(m, reason);
+  }
+
+  private reject(m: AgentMessage, reason: string): void {
+    this.deps.messages.update({ ...m, status: 'rejected', endedAt: this.now(), reason });
+    this.withdrawals.delete(m.id);
+    console.log(`[agentes] mensaje ${m.id} anulado: ${reason}`);
+  }
+
+  /**
+   * `ref` as its machine is read now: closed or not and its worktree (seenEnd) and, while a message
+   * to it would go to an agent, that agent's pane and window and the names they have now. The same
+   * object when nothing changed, and while its machine does not answer or may still be restoring
+   * its windows.
+   */
+  follow(ref: AgentRef): AgentRef {
+    const host = this.deps.hosts.get(ref.host);
+    if (!host || host.snapshot.status !== 'ok') return ref;
+    const snap = host.snapshot;
+    const seen = this.sight()(ref);
+    const serverPid = snap.serverPid ?? null;
+    if (this.restoring(snap, otherServer(seen, serverPid))) return seen;
+    const found = this.find(host, this.search(seen, snap));
+    if (found.kind !== 'agent') return seen;
+    const { pane, window, session } = host.findPane(found.pane)!;
+    const now = { ...placed(seen, { window: window.id, pane: pane.id, agent: agentOf(pane)!.id, serverPid }), hostName: host.name, space: session.name, windowName: window.name };
+    const same = (['hostName', 'space', 'windowName', 'window', 'pane', 'agent', 'serverPid'] as const).every((key) => now[key] === seen[key]);
+    return same ? seen : now;
+  }
+
+  /**
    * Answers message `id` from the pane it was delivered to, or launch `id` from the pane it was
    * launched in, as a new message to the window of the one that sent or launched.
    */
@@ -313,6 +382,7 @@ export class AgentMessenger {
       if ((m.status !== 'delivered' && !prompted) || m.to.host !== host || m.to.pane !== from)
         throw new AgentError('Solo el panel al que se entregó el mensaje puede responderlo, y una vez entregado', 409);
       if (prompted) this.delivered(m);
+      if (fromAutomation(m.from)) throw new AgentError('Ese mensaje lo escribió una automatización: no hay nadie a quien contestar', 409);
       return m.from;
     }
     const launch = this.deps.launches?.get(id);
@@ -328,8 +398,8 @@ export class AgentMessenger {
   /** Where a message `host` sent is. */
   status(host: string, id: number): AgentStatusResult {
     const m = this.deps.messages.get(id);
-    if (!m || m.from.host !== host) throw new AgentError(`No existe el mensaje ${id}`, 404);
-    return { ...answer(m), ...this.waitingOf(m), ...(m.reason ? { reason: m.reason } : {}) };
+    if (!m || fromAutomation(m.from) || m.from.host !== host) throw new AgentError(`No existe el mensaje ${id}`, 404);
+    return { ...answer(m, m.from), ...this.waitingOf(m), ...(m.reason ? { reason: m.reason } : {}) };
   }
 
   /** Why the window of a message is not open yet, while it still is, as the kit's answers say it. */
@@ -354,7 +424,8 @@ export class AgentMessenger {
   decide(id: number, decision: AgentDecision): boolean {
     const m = this.deps.messages.get(id);
     const decided = m ? decideMessage(m, decision, this.now()) : null;
-    if (!m || !decided) return false;
+    // The message of an automation never waits for the owner.
+    if (!m || !decided || fromAutomation(m.from)) return false;
     if (decision === 'team' && (!m.opens || !this.deps.teams)) return false;
     if (decision === 'always') this.deps.rules.add({ host: m.from.host, space: m.from.space }, { host: m.to.host, space: m.to.space });
     this.deps.messages.update(decided);
@@ -367,7 +438,7 @@ export class AgentMessenger {
 
   /** Accepts the other openings of a window that has just been given the permission, those it covers. */
   private acceptCovered(team: AgentTeam): void {
-    const waits = (m: AgentMessage) => m.status === 'pending' && m.opens !== undefined && m.from.host === team.host && m.from.serverPid === team.serverPid && m.from.window === team.window;
+    const waits = (m: AgentMessage) => m.status === 'pending' && m.opens !== undefined && !fromAutomation(m.from) && m.from.host === team.host && m.from.serverPid === team.serverPid && m.from.window === team.window;
     this.accepting = this.accepting
       .then(async () => {
         for (const { id, to } of this.deps.messages.list.filter(waits)) {
@@ -376,7 +447,7 @@ export class AgentMessenger {
           const addedFolder = await this.addedFolder(h, to.space);
           // Read again: the owner may have decided on it meanwhile.
           const m = this.deps.messages.get(id);
-          if (!m || !waits(m) || !this.deps.teams!.covers({ kind: 'open', from: m.from, addedFolder })) continue;
+          if (!m || fromAutomation(m.from) || !waits(m) || !this.deps.teams!.covers({ kind: 'open', from: m.from, addedFolder })) continue;
           this.deps.messages.update({ ...m, status: 'accepted', by: 'team', decidedAt: this.now() });
           console.log(`[agentes] mensaje ${id}: aceptado por el permiso de equipo`);
         }
@@ -632,7 +703,7 @@ export class AgentMessenger {
     const see = this.sight();
     const from = see(sender);
     const to = see(receiver);
-    if (tooManyWaiting(this.deps.messages.list)) throw new AgentError(`Ya hay ${AGENT_WAITING_MAX} mensajes sin entregar, esperando a que el dueño decida o a que su destino pueda recibirlos`, 409);
+    this.refuseOverLimit();
     const now = this.now();
     const fromSpace = { host: from.host, space: from.space };
     const toSpace = { host: to.host, space: to.space };
@@ -653,18 +724,22 @@ export class AgentMessenger {
     });
     console.log(`[agentes] mensaje ${m.id} de ${logged(from)} a ${logged(to)}${allowed === 'rule' ? ': permitido por una regla' : allowed ? ': permitido por el permiso de equipo' : ': espera tu decisión'}`);
     if (allowed) this.wake();
-    else void this.deps.push.send(this.pushOf(m), { about: { kind: 'message', id: m.id } }).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
-    return { ...answer(m), ...this.waitingOf(m) };
+    else void this.deps.push.send(this.pushOf(m, from), { about: { kind: 'message', id: m.id } }).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
+    return { ...answer(m, from), ...this.waitingOf(m) };
   }
 
-  private pushOf(m: AgentMessage): PushPayload {
+  private refuseOverLimit(): void {
+    if (tooManyWaiting(this.deps.messages.list)) throw new AgentError(`Ya hay ${AGENT_WAITING_MAX} mensajes sin entregar, esperando a que el dueño decida o a que su destino pueda recibirlos`, 409);
+  }
+
+  private pushOf(m: AgentMessage, from: AgentRef): PushPayload {
     const where = (r: AgentRef) => {
       const { hostName, space, windowName } = agentEnd(r);
       return `${hostName} › ${space} › ${windowName}`;
     };
     // What accepting it opens, when the receiver's window is not there.
     const opening = m.to.pane !== null || !m.opens ? '' : m.opens === 'new' ? ' (agente nuevo)' : ' (se volverá a abrir)';
-    const title = `📨 Mensaje de ${where(m.from)}`;
+    const title = `📨 Mensaje de ${where(from)}`;
     const to = `Para ${where(m.to)}${opening}: `;
     // The names are cut to a length of their own (agentEnd), so some of the text always fits.
     return fittedPush(m.text, NOTICE_TEXT_MAX, (text) => ({
@@ -703,7 +778,7 @@ export class AgentMessenger {
     const byId = (a: AgentMessage, b: AgentMessage) => a.id - b.id;
     for (const m of this.deps.messages.list.filter((x) => x.status === 'accepted').sort(byId)) await this.deliver(m, claim);
     for (const m of this.deps.messages.list.filter((x) => x.notice === 'pending').sort(byId)) {
-      if (claim(`${m.from.host}:${m.from.pane}`)) await this.notify(m);
+      if (!fromAutomation(m.from) && claim(`${m.from.host}:${m.from.pane}`)) await this.notify(m, m.from);
     }
     for (const l of (this.deps.launches?.list ?? []).filter((x) => x.notice === 'pending')) {
       if (claim(`${l.from.host}:${l.from.pane}`)) await this.notifyLaunch(l);
@@ -728,7 +803,7 @@ export class AgentMessenger {
 
   /** A message with both its ends as they are seen now. */
   private seenMessage(m: AgentMessage, see = this.sight()): AgentMessage {
-    const from = see(m.from);
+    const from = fromAutomation(m.from) ? m.from : see(m.from);
     const to = see(m.to);
     return from === m.from && to === m.to ? m : { ...m, from, to };
   }
@@ -741,7 +816,7 @@ export class AgentMessenger {
     const see = this.sight();
     const messages = this.deps.messages.list.flatMap((m) => {
       const seen = this.seenMessage(m, see);
-      const next = seen.status === 'pending' ? this.follow(seen) : seen;
+      const next = seen.status === 'pending' ? this.followWaiting(seen) : seen;
       return next === m ? [] : [next];
     });
     if (messages.length) this.deps.messages.update(...messages);
@@ -871,17 +946,28 @@ export class AgentMessenger {
         // No key goes to a box of an agent in no known state: it takes the paste only if it is empty.
         empty: pane.state !== null,
         waits: pane.state !== 'busy',
-        // Saved right before the paste: a hub that stops in the middle never pastes it twice.
-        pasting: () => this.deps.messages.update((current = delivering)),
+        pasting: () => {
+          // Withdrawn while the kit or the box was read: nothing goes in.
+          if (this.deps.messages.get(id)?.status !== 'accepted') return false;
+          // Saved right before the paste: a hub that stops in the middle never pastes it twice.
+          this.deps.messages.update((current = delivering));
+          return true;
+        },
       });
     } catch (err) {
+      if (current === m && this.deps.messages.get(id)?.status !== 'accepted') return;
       return this.fail(current, 'not-typed', `No se pudo escribir en el destino: ${(err as Error).message}`);
     } finally {
       release();
     }
     if (!sent) {
-      // No Enter went: the message still waits.
-      if (current !== m) this.deps.messages.update(m);
+      // Nothing went in: it is as it was.
+      if (current === m) return;
+      // No Enter went: it waits again, unless it was withdrawn while it was being typed, and then it
+      // goes straight to its end, so that no pass takes it.
+      const why = this.withdrawals.get(id);
+      if (why === undefined) this.deps.messages.update(m);
+      else this.reject(m, why);
       return;
     }
     this.delivered(delivering);
@@ -897,7 +983,7 @@ export class AgentMessenger {
     const snap = host.snapshot;
     const pid = snap.serverPid ?? null;
     const restarted = otherServer(to, pid);
-    const except = from.host === to.host && from.serverPid === pid ? from.pane : null;
+    const except = !fromAutomation(from) && from.host === to.host && from.serverPid === pid ? from.pane : null;
     const found = this.find(host, { ...this.search(to, snap), except });
     return { found, except, restarted, restoring: this.restoring(snap, restarted) };
   }
@@ -907,7 +993,7 @@ export class AgentMessenger {
    * last read it, so that its card says what accepting it does. Nothing is asked of the machine
    * and nothing is opened.
    */
-  private follow(m: AgentMessage): AgentMessage {
+  private followWaiting(m: AgentMessage): AgentMessage {
     const host = this.deps.hosts.get(m.to.host);
     if (!host || host.snapshot.status !== 'ok') return m;
     const snap = host.snapshot;
@@ -1015,6 +1101,7 @@ export class AgentMessenger {
     const next: AgentMessage = { ...rest, to: emptied(m.to), opens: openingFor(m), openedAt: this.now() };
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
     this.deps.messages.update(next);
+    this.starting.add(m.id);
     try {
       const machine = this.deps.machineFolders(host);
       const kept = next.opens === 'again' ? next.to.worktree : undefined;
@@ -1025,13 +1112,17 @@ export class AgentMessenger {
       const opened: AgentMessage = { ...next, to: inWorktree(placed(next.to, at), worktree === 'its' ? kept : undefined), openedIn };
       this.deps.messages.update(opened);
       console.log(`[agentes] mensaje ${m.id}: agente abierto en ${logged(opened.to)}`);
-      const { host: from, serverPid, window } = m.from;
-      // The sender's space may have been renamed, or its window moved, since it asked.
-      const sender = spaceOfAgent(this.deps.hosts.get(from)?.snapshot, m.from, m.at);
-      if (newSpace !== undefined && sender) this.deps.placeSpace?.({ host: host.id, name: newSpace }, sender);
-      if (at.serverPid !== null && serverPid !== null && window !== null) this.deps.tie?.({ host: host.id, serverPid: at.serverPid, window: at.window }, { host: from, serverPid, window });
+      // An automation has no space to put the new one next to, nor a window to tie it to.
+      if (!fromAutomation(m.from)) {
+        const { host: from, serverPid, window } = m.from;
+        // The sender's space may have been renamed, or its window moved, since it asked.
+        const sender = spaceOfAgent(this.deps.hosts.get(from)?.snapshot, m.from, m.at);
+        if (newSpace !== undefined && sender) this.deps.placeSpace?.({ host: host.id, name: newSpace }, sender);
+        if (at.serverPid !== null && serverPid !== null && window !== null) this.deps.tie?.({ host: host.id, serverPid: at.serverPid, window: at.window }, { host: from, serverPid, window });
+      }
       this.startWith(opened, host, machine.command);
     } catch (err) {
+      this.starting.delete(m.id);
       this.fail(next, 'not-opened', `No se pudo abrir el agente: ${(err as Error).message}`);
     }
   }
@@ -1080,6 +1171,7 @@ export class AgentMessenger {
       } finally {
         release?.();
         this.starts.delete(key);
+        this.starting.delete(m.id);
         this.wake();
       }
     })();
@@ -1140,7 +1232,7 @@ export class AgentMessenger {
   }
 
   private fail(m: AgentMessage, failure: AgentFailure, reason: string): void {
-    const failed: AgentMessage = { ...m, status: 'failed', endedAt: this.now(), notice: 'pending', failure, reason };
+    const failed: AgentMessage = { ...m, status: 'failed', endedAt: this.now(), ...noticeTo(m.from), failure, reason };
     this.deps.messages.update(failed);
     this.ended(failed);
     console.log(`[agentes] mensaje ${m.id} sin entregar: ${reason}`);
@@ -1158,6 +1250,7 @@ export class AgentMessenger {
         m.opens !== undefined &&
         m.openedAt !== undefined &&
         now - m.openedAt < START_MS &&
+        !fromAutomation(m.from) &&
         m.from.host === from.host &&
         m.from.serverPid === from.serverPid &&
         m.from.window === from.window,
@@ -1168,14 +1261,14 @@ export class AgentMessenger {
   undecided(from: WindowRef): boolean {
     const here = (by: AgentRef) => by.host === from.host && by.serverPid === from.serverPid && by.window === from.window;
     return (
-      this.deps.messages.list.some((m) => m.status === 'pending' && m.opens !== undefined && here(m.from)) ||
+      this.deps.messages.list.some((m) => m.status === 'pending' && m.opens !== undefined && !fromAutomation(m.from) && here(m.from)) ||
       (this.deps.launches?.list ?? []).some((l) => l.status === 'pending' && here(l.from))
     );
   }
 
-  /** The notice to the sender of a message that ended without delivery. */
-  private notify(m: AgentMessage): Promise<void> {
-    return this.tell(m.from, m.endedAt ?? m.at, noticeText(m), (notice) => this.deps.messages.update({ ...m, notice }));
+  /** The notice to the sender of a message, `to`, that ended without delivery. */
+  private notify(m: AgentMessage, to: AgentRef): Promise<void> {
+    return this.tell(to, m.endedAt ?? m.at, noticeText(m), (notice) => this.deps.messages.update({ ...m, notice }));
   }
 
   /** The notice to the agent of a launch: it ended with nothing opened, or opened after that. */
@@ -1230,9 +1323,13 @@ export class AgentMessenger {
     return 'written';
   }
 
-  /** The activity event of a message that reached its end, on its receiver's window. */
+  /** The activity event of a message that reached its end, on its receiver's window; none for an automation's, which tells its own run. */
   private ended(m: AgentMessage): void {
+    // Delivered, failed or expired: it will not wait again.
+    this.withdrawals.delete(m.id);
     if (m.status !== 'delivered' && m.status !== 'rejected' && m.status !== 'expired' && m.status !== 'failed') return;
+    const { from, by } = m;
+    if (fromAutomation(from)) return;
     this.deps.activity.add({
       kind: 'message',
       host: m.to.host,
@@ -1244,10 +1341,10 @@ export class AgentMessenger {
       ...(m.to.pane !== null ? { pane: m.to.pane } : {}),
       message: {
         id: m.id,
-        from: names(m.from),
+        from: names(from),
         to: names(m.to),
         outcome: m.status,
-        ...(m.by ? { by: m.by } : {}),
+        ...(by && by !== 'automation' ? { by } : {}),
         ...(m.opens && m.openedAt !== undefined && m.to.pane !== null ? { opened: m.opens } : {}),
       },
     });

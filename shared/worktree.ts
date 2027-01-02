@@ -62,11 +62,15 @@ export function worktreeWindowName(worktree: string): string {
   return worktree.replace(/^feature\//, 'feat/').replace(/^bugfix\//, 'bug/');
 }
 
-/** One run of an automation: its name and when, «deps-nocturnas-20261112-1800». */
-export function runWorktreeName(name: string, at: Date): string {
+/** One run of an automation: its name and when, «deps-nocturnas-20261112-1800», with a number behind when `taken` (its earlier runs') has it. */
+export function runWorktreeName(name: string, at: Date, taken: readonly (string | undefined)[] = []): string {
   const p = (n: number) => String(n).padStart(2, '0');
   const stamp = `${at.getFullYear()}${p(at.getMonth() + 1)}${p(at.getDate())}-${p(at.getHours())}${p(at.getMinutes())}`;
-  return withSlug('', name, `-${stamp}`) || stamp;
+  for (let n = 1; ; n++) {
+    const when = n === 1 ? stamp : `${stamp}-${n}`;
+    const worktree = withSlug('', name, `-${when}`) || when;
+    if (!taken.includes(worktree)) return worktree;
+  }
 }
 
 const BRANCH_MAX = 200;

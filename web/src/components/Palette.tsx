@@ -1,13 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PanelShortcutId } from '../../../shared/shortcuts';
-import type { AutomationInfo, FileList, GitChanges, HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
+import type { FileList, GitChanges, HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { panelActions } from '../actions';
 import { api } from '../api';
 import { openWindow, route } from '../router';
 import { oneWindowNames } from '../../../shared/space-names';
 import { PRIO } from '../../../shared/window-details';
-import { ALERT_STATES, drawerOpen, findWindow, isSolo, listedSpaces, multiHost, paletteOpen, paneOf, spacePaletteOf } from '../state';
+import { ALERT_STATES, automations, drawerOpen, findWindow, isSolo, listedSpaces, multiHost, paletteOpen, paneOf, spacePaletteOf } from '../state';
 import { branchChoices, rankActions, rankFiles } from '../../../shared/search';
 import { fold } from '../../../shared/text';
 import { shortcutLabel } from '../shortcuts';
@@ -142,7 +142,6 @@ function PaletteSheet() {
   const close = () => (paletteOpen.value = false);
 
   const get = <T,>(path: string, signal: AbortSignal) => api<T>(path, undefined, undefined, signal);
-  const automations = useOnce(tab === 'actions', (signal) => get<AutomationInfo[]>('/api/automations', signal));
   const files = useOnce(tab === 'files', (signal) => get<FileList>(`/api/files/list?${qs({ ...origin })}`, signal));
   const changes = useOnce(tab === 'branches', (signal) => get<GitChanges>(`/api/git/changes?${qs({ ...origin, mode: 'head' })}`, signal));
   const found = useMemo(() => (files.data ? rankFiles(files.data.files, query, MAX_FILES) : []), [files.data, query]);
@@ -168,7 +167,7 @@ function PaletteSheet() {
 
   const actionRows = (): Row[] => {
     const open = origin && findWindow(origin.host, origin.window);
-    return rankActions(panelActions({ open: open && { ...open, pane: origin.pane }, automations: automations.data ?? [] }), query).map((a) => ({
+    return rankActions(panelActions({ open: open && { ...open, pane: origin.pane }, automations: automations.value ?? [] }), query).map((a) => ({
       key: a.id,
       icon: a.icon,
       name: a.label,

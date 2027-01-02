@@ -51,16 +51,14 @@ export interface Prefs {
   /** On a wide screen, the width in px of the list and of the scratchpads while unfolded, read through `storedWidth`. */
   listWidth: number;
   padsWidth: number;
-  /** The «Programados» section above the scratchpads, folded to its header. */
-  scheduledFolded: boolean;
   /** The scratchpad shown, by storage position (0 blue, 1 green, 2 orange, 3 yellow, 4 purple). */
   scratchpad: number;
   /** The panel shortcuts changed on this device (Ajustes › Atajos), serialized; a missing one is its default. */
   shortcuts: Partial<Record<PanelShortcutId, string>>;
   /** The modifiers of the number shortcuts changed on this device, serialized; a missing one is its default. */
   numberShortcuts: Partial<Record<NumberShortcutId, string>>;
-  /** The right column's tab: «Notas» («Programados» and the scratchpads) or «Archivos» (the open window's project tree). */
-  padsTab: 'notes' | 'files';
+  /** The right column's tab: «Notas» (the scratchpads), «Archivos» (the open window's project tree) or «Automatizaciones». */
+  padsTab: 'notes' | 'files' | 'automations';
   /** The project tree of «Archivos» also shows, dimmed, the entries git ignores and those whose name starts with «.». */
   treeHidden: boolean;
   /** «Ficheros cambiados» shows the files as a tree of folders instead of a list. */
@@ -70,7 +68,7 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], foldedTeams: [], foldedBoardTeams: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true, mascotJumps: MASCOT_JUMPS_DEFAULT,
-  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, numberShortcuts: {},
+  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scratchpad: 0, shortcuts: {}, numberShortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 
 export const prefs = signal<Prefs>(DEFAULTS);
@@ -105,6 +103,12 @@ export function toggleSidebar(): void {
 /** Folds the scratchpads into a strip on the right, or unfolds them (wide screens only). */
 export function toggleScratchpads(): void {
   setPref('scratchpadsCollapsed', !prefs.value.scratchpadsCollapsed);
+}
+
+/** Shows a tab of the right column, unfolding it if it was folded. */
+export function showPadsTab(tab: Prefs['padsTab']): void {
+  setPref('padsTab', tab);
+  setPref('scratchpadsCollapsed', false);
 }
 
 export const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The right column's tabs, «Notas» and «Archivos», and the «Archivos» tree: browsing the files of the open window's project beside the terminal and opening them in the file viewer.
+The right column's tabs, «Notas», «Archivos» and «Automatizaciones», and the «Archivos» tree: browsing the files of the open window's project beside the terminal and opening them in the file viewer.
 
 ## Requirements
 

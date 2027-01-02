@@ -18,7 +18,7 @@ import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { ScopeLabel } from './ScopeLabel';
 import { Sheet } from './Sheet';
-import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKey, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSpark, IconSquareCheck } from './icons';
+import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKey, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconSpark, IconSquareCheck } from './icons';
 import { AccountRotationSettings } from './AccountRotation';
 import { ClaudeAccountsSettings, ClaudeMachinesSettings } from './ClaudeAccounts';
 import { GeminiAccountsSettings, GeminiMachinesSettings, GeminiWarningSettingsCard } from './GeminiAccounts';
@@ -26,7 +26,6 @@ import { AccessTokens } from './AccessTokens';
 import { ExtensionMachines } from './Extension';
 import { GitHubSettings } from './GitHub';
 import { TrelloAccountSettings } from './TrelloSettings';
-import { AutomationSettings } from './Automations';
 import { AgentRules } from './AgentRules';
 import { DayPicker } from './DayPicker';
 import { FolderSettings } from './Folders';
@@ -149,7 +148,6 @@ const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
   agy: IconSpark,
   openspec: IconSquareCheck,
   dictation: IconMic,
-  automations: IconScheduled,
   agents: IconMessage,
   trello: IconBoard,
   github: IconGit,
@@ -404,8 +402,6 @@ function SettingsSection({ id }: { id: SettingsTab }) {
       return <OpenSpecSettings />;
     case 'dictation':
       return <DictationSettings />;
-    case 'automations':
-      return <AutomationSettings />;
     case 'agents':
       return <AgentRules />;
     case 'trello':
@@ -677,7 +673,7 @@ function ClaudeCodeSettings() {
       {s && (
         <Toggle
           title="Título de los agentes a partir del primer prompt"
-          desc="Con el primer mensaje de cada sesión nueva de Claude Code, de Antigravity o de GitHub Copilot CLI (al empezar o tras /clear), el agente se pone un título corto con lo que le pides. También los que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que le hayas puesto tú ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
+          desc="Con el primer mensaje de cada sesión nueva de Claude Code, de Antigravity o de GitHub Copilot CLI (al empezar o tras /clear), el agente se pone un título corto con lo que le pides. También los que abre el panel con nombre propio (una automatización, un worktree o una carpeta temporal). Nunca cambia un nombre que le hayas puesto tú ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
           on={s.windowTitles}
           onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
         />

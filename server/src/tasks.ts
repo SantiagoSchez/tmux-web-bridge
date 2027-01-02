@@ -12,8 +12,7 @@ import { branchesScript, hookLine, parseBranches, parsePrepare, prepareScript, w
 
 // Tasks: a new window running an agent (Claude Code, Antigravity or Copilot CLI) with a prompt, in an
 // open space or in the space of an added folder, optionally in a new git worktree. Launched by the
-// board of «Agentes» (board.ts), «Nuevo worktree» of «Nuevo espacio», the automations and the
-// scheduled messages.
+// board of «Agentes» (board.ts), «Nuevo worktree» of «Nuevo espacio» and the automations.
 
 /** The work item a task is about, as its rename instruction needs it. */
 export interface TaskItem {
@@ -98,7 +97,7 @@ export function machineAgentId(command: string): AgentId {
 }
 
 /**
- * A body that stores a launch (a task, an automation, a scheduled message), with the machine's
+ * A body that stores a launch (a task, an automation), with the machine's
  * agent in it when it names none: a request that chose nothing (an extension not updated yet) is
  * launched by the machine's agent. Any other body, and one that names an agent (valid or not: the
  * store refuses what it does not know), goes on as it is.
@@ -299,7 +298,7 @@ export async function launchTask(
     pane = (await run(args)).trim();
     if (name) await run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }
-  // A name the hub chose (an automation's, a scheduled message's, a worktree's), not a card's or
+  // A name the hub chose (an automation's, a worktree's), not a card's or
   // an issue's: marked as a generated title before the agent starts, so its first prompt titles it.
   if (name && !opts.item) await run(['set-option', '-w', '-t', pane, '@name_auto', '1']);
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.

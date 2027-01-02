@@ -3,13 +3,12 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { noteLength, SCRATCHPAD_COUNT, SCRATCHPAD_COUNTER_FROM, SCRATCHPAD_MAX_CHARS, SCRATCHPAD_MAX_NOTES } from '../../../shared/scratchpads';
 import type { ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadNote, ScratchpadNoteOrigin, ScratchpadPasteRequest } from '../../../shared/types';
 import { api } from '../api';
-import { isDesktop, prefs, setPref, toggleScratchpads } from '../prefs';
+import { isDesktop, prefs, setPref, showPadsTab, toggleScratchpads } from '../prefs';
 import { isMac, shortcutLabel } from '../shortcuts';
 import { openWindow, route } from '../router';
 import { findWindow, hosts, paneOf, scratchpads, scratchpadsOpen, terminalFocus, toast } from '../state';
-import { ScheduledList } from './Scheduled';
 import { Sheet } from './Sheet';
-import { IconFileTree, IconNotes, IconPaste, IconPin, IconSidebarRight, IconTrash } from './icons';
+import { IconFileTree, IconNotes, IconPaste, IconPin, IconScheduled, IconSidebarRight, IconTrash } from './icons';
 
 /**
  * The scratchpads in screen order: their storage position (`at`, the index in `Scratchpads`
@@ -42,14 +41,7 @@ function selected(): number {
 /** Shows scratchpad `n` on the «Notas» tab, unfolding the sidebar if it was folded. */
 function show(n: number): void {
   setPref('scratchpad', n);
-  setPref('padsTab', 'notes');
-  if (prefs.value.scratchpadsCollapsed) toggleScratchpads();
-}
-
-/** Unfolds the sidebar on the «Archivos» tab. */
-function showFiles(): void {
-  setPref('padsTab', 'files');
-  if (prefs.value.scratchpadsCollapsed) toggleScratchpads();
+  showPadsTab('notes');
 }
 
 /** Runs a change on the hub; a refusal becomes a toast. The hub's broadcast updates every device. */
@@ -94,7 +86,6 @@ export function Scratchpads() {
   const notes = scratchpads.value[n];
   return (
     <section class="pads" aria-label="Scratchpads" style={{ '--pad': pad.color }}>
-      <ScheduledList />
       <div class="pads-head">
         <div class="pads-tabs" role="tablist" aria-label="Scratchpad">
           {PADS.map((p) => (
@@ -326,7 +317,7 @@ function AddField({ pad, count }: { pad: number; count: number }) {
 
 /**
  * The right column folded on a wide screen: a strip with the button that unfolds it on its
- * last tab, the five colours, which unfold it on «Notas», and «Archivos».
+ * last tab, «Notas», «Archivos» and «Automatizaciones», which unfold it on that tab.
  */
 export function ScratchpadsRail() {
   const total = scratchpads.value.reduce((n, pad) => n + pad.length, 0);
@@ -343,8 +334,11 @@ export function ScratchpadsRail() {
           </span>
         )}
       </button>
-      <button class="pads-rail-btn" aria-label="Archivos" title="Archivos" onClick={showFiles}>
+      <button class="pads-rail-btn" aria-label="Archivos" title="Archivos" onClick={() => showPadsTab('files')}>
         <IconFileTree />
+      </button>
+      <button class="pads-rail-btn" aria-label="Automatizaciones" title="Automatizaciones" onClick={() => showPadsTab('automations')}>
+        <IconScheduled />
       </button>
     </nav>
   );

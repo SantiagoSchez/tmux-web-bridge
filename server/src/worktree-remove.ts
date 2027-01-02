@@ -33,9 +33,14 @@ const CLAUDE_LOCK = /^claude session .* \(pid \d+ start [^)]*\)$/;
 /**
  * For each linked worktree among `folders` (once), a W line: its folder, its repository's main
  * folder, its branch, the files with changes, the untracked ones, the commits origin does not
- * have, whether it is locked and why; then the K and P lines of the WorktreeRemove hooks of that
- * repository (`hookScript`). A folder outside git, or in a main folder, prints nothing. It fails
- * when git cannot give a worktree's state: nothing to lose is not to be shown for it.
+ * have, whether it is locked, its age and why it is locked; then the K and P lines of the
+ * WorktreeRemove hooks of that repository (`hookScript`). A folder outside git, or in a main
+ * folder, prints nothing. It fails when git cannot give a worktree's state: nothing to lose is
+ * not to be shown for it.
+ *
+ * The age is the seconds from when git made the worktree (the date of its `commondir` file) to
+ * the start of the reading, by the machine's own clock, so that what git then takes does not
+ * count; empty when it cannot tell.
  *
  * With a worktree found, an R line per folder of `others` that can be entered: its position and
  * its real path, since git gives real paths and a pane may have got there through a symlink.
@@ -49,7 +54,7 @@ export function readWorktreesScript(folders: string[], tmux: string, others: str
   return (
     CLEAN_GIT +
     ONELINE +
-    `${tmuxFunction('t', tmux)}; tab=$(printf '\\t'); nl='\n'; wts=''; ` +
+    `${tmuxFunction('t', tmux)}; tab=$(printf '\\t'); nl='\n'; wts=''; now=$(date +%s); ` +
     `for p in ${folders.map(shPath).join(' ')}; do ` +
     `wt=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null) || continue; ` +
     `gd=$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null) || continue; ` +
@@ -66,7 +71,10 @@ export function readWorktreesScript(folders: string[], tmux: string, others: str
     `held=''; [ -n "$br" ] || held=--branches; ahead=0; ` +
     `if git -C "$wt" rev-parse -q --verify HEAD >/dev/null; then ahead=$(git -C "$wt" rev-list --count HEAD --not --remotes=origin $held) || exit 1; fi; ` +
     `lk=0; why=''; [ -f "$gd/locked" ] && { lk=1; why=$(oneline < "$gd/locked"); }; ` +
-    `printf 'W\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$wt" "$main" "$br" "$((all - untracked))" "$untracked" "$ahead" "$lk" "$why"; ` +
+    // GNU's stat, else BSD's (macOS).
+    `made=$(stat -c %Y "$gd/commondir" 2>/dev/null || stat -f %m "$gd/commondir" 2>/dev/null); age=''; ` +
+    `case "$made" in ''|*[!0-9]*) ;; *) age=$((now - made)) ;; esac; ` +
+    `printf 'W\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$wt" "$main" "$br" "$((all - untracked))" "$untracked" "$ahead" "$lk" "$age" "$why"; ` +
     `top=$main; ` +
     hookScript('WorktreeRemove', true) +
     `done; ` +
@@ -82,6 +90,8 @@ export interface LinkedWorktree {
   main: string;
   /** The machine's WorktreeRemove command hooks for that repository; none: git deletes it. */
   hooks: CommandHook[];
+  /** Seconds since git made it, by the machine's own clock; missing when it cannot tell. */
+  age?: number;
 }
 
 /** A folder a pane of another window of the machine is in, and that window as «space › window». */
@@ -103,7 +113,7 @@ export function parseWorktrees(out: string, others: OtherFolder[] = []): LinkedW
     else blocks.at(-1)?.hooks.push(line);
   }
   return blocks.map((b) => {
-    const [path = '', main = '', branch = '', dirty, untracked, ahead, locked, ...why] = b.cols;
+    const [path = '', main = '', branch = '', dirty, untracked, ahead, locked, age = '', ...why] = b.cols;
     const { hooks, declared, unreadable } = readHooks(b.hooks.join('\n'), 'WorktreeRemove');
     const worktree: WindowWorktree = {
       path,
@@ -119,7 +129,8 @@ export function parseWorktrees(out: string, others: OtherFolder[] = []): LinkedW
     else if (locked === '1' && !CLAUDE_LOCK.test(why.join(' ').trim())) worktree.blocked = { why: 'locked' };
     // A hook the hub cannot run, or cannot read, may be what saves the work: git does not stand in for it.
     else if (!hooks.length && (declared || unreadable)) worktree.blocked = { why: 'hook' };
-    return { worktree, main, hooks };
+    // A negative one is a clock set back since: it says nothing.
+    return { worktree, main, hooks, ...(/^\d+$/.test(age) ? { age: Number(age) } : {}) };
   });
 }
 
@@ -152,7 +163,7 @@ function splitWindows(sessions: SessionInfo[], id: string): { window?: WindowInf
 }
 
 /** The linked worktrees of an open window, with those another window uses blocked. */
-function readWindow(host: Pick<HostMonitor, 'exec' | 'snapshot'>, id: string): Promise<LinkedWorktree[]> {
+export function readWindow(host: Pick<HostMonitor, 'exec' | 'snapshot'>, id: string): Promise<LinkedWorktree[]> {
   const { window, others } = splitWindows(host.snapshot.sessions, id);
   return readWorktrees(host.exec, window?.panes.map((p) => p.path).filter(Boolean) ?? [], others);
 }
@@ -327,7 +338,7 @@ const hookInput = (target: RemovalTarget) =>
 const cut = (text: string) => [...text.trim()].slice(0, REASON_CHARS).join('');
 
 /** Why a script did not run to its end; past its limit, Node's message is the whole command. */
-function scriptFailure(err: unknown): string {
+export function scriptFailure(err: unknown): string {
   const { code, message } = err as Error & { code?: unknown };
   return code === 'timeout' ? 'Tiempo agotado' : cut(message);
 }
@@ -519,24 +530,28 @@ export class WorktreeRemovals extends EventEmitter {
   /**
    * Closes a window, or a space, with `run`, and deletes the worktrees of `op` that are its own to
    * delete. It answers what `run` does and rejects as it does, with nothing deleted then.
+   * `run` gets the worktrees as read just before it, or why they could not be, so a close nobody
+   * confirmed can still be called off.
    */
-  async close(host: ClosingHost, op: Closing, run: () => Promise<unknown>): Promise<unknown> {
+  async close(host: ClosingHost, op: Closing, run: (read: LinkedWorktree[], failure?: string) => Promise<unknown>): Promise<unknown> {
     const asked = askedRemovals(op.worktrees);
-    if (!asked.length) return run();
+    if (!asked.length) return run([]);
     // Which windows use a worktree is read from the snapshot: as it is now.
     await host.refresh().catch(() => {});
     const server = host.snapshot.serverPid;
     const closing = closingWindow(host.snapshot.sessions, op);
     const panes = closing.window?.panes ?? [];
     let found: LinkedWorktree[] = [];
+    let failure: string | undefined;
     let unreadable: string | undefined;
     try {
       found = await readWorktrees(host.exec, panes.map((p) => p.path).filter(Boolean), closing.others);
     } catch (err) {
       // The window closes all the same.
+      failure = scriptFailure(err);
       unreadable = unreadableReason(err);
     }
-    const result = await run();
+    const result = await run(found, failure);
 
     const space = closing.space?.name ?? '';
     const jobs: Job[] = [];

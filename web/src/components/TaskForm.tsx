@@ -156,7 +156,7 @@ export function TaskForm({
   const keptBase = task ? task.base : remembered?.base;
   const f = useLaunchFields({
     named: false,
-    // Only a task of the board can go in a temporary folder (not an automation or a scheduled message).
+    // Only a task of the board can go in a temporary folder (not an automation).
     temp: true,
     // An edited task keeps its own place, which the queue waits for.
     saved: task && { host: task.host, target: task.target },

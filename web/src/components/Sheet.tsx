@@ -125,7 +125,8 @@ export function Sheet(props: {
       vv.removeEventListener('scroll', fit);
     };
   }, [picker]);
-  useEffect(() => {
+  // A layout effect: an Escape pressed before the first frame is heard too.
+  useLayoutEffect(() => {
     // Only the one on top (the last one) closes: a dialog over the settings leaves them open.
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && [...document.querySelectorAll('.sheet-backdrop')].pop() === backdrop.current && onClose();
     addEventListener('keydown', onKey);

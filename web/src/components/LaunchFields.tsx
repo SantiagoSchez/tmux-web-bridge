@@ -16,15 +16,15 @@ import {
   type LaunchStart,
   type SavedPlace,
 } from '../../../shared/launch-choices';
-import type { Automation, ScheduledMessage, ExtHostTargets, TaskTarget } from '../../../shared/types';
+import type { LaunchAutomation, ExtHostTargets, TaskTarget } from '../../../shared/types';
 import type { LaunchSource } from '../launchSource';
 import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
 import { MachineLoad } from './MachineLoad';
 import { Select, type SelectOption } from './Select';
 
-// The fields of a task the hub launches on its own later (an automation, a scheduled
-// message, a task of the «Agentes» board): its name, folder, machine and prompt, and its
+// The fields of a task the hub launches on its own later (an automation or a task of
+// the «Agentes» board): its name, folder, machine and prompt, and its
 // options (the agent, new worktree, its base branch, skipping permissions). Each form puts its own
 // «when» between the two groups. The folder is chosen first, in one list over every machine, then
 // one of the machines that have it (shared/launch-choices.ts). What the fields read and report
@@ -52,8 +52,8 @@ export interface LaunchInit extends LaunchStart {
   temp?: boolean;
 }
 
-/** What the form of an automation or a scheduled message starts from: the saved one, or nothing for a new one. */
-export function launchInit(item: Partial<Automation> | ScheduledMessage = {}): LaunchInit {
+/** What the form of an automation that launches starts from: the saved one, or nothing for a new one. */
+export function launchInit(item: Partial<LaunchAutomation> = {}): LaunchInit {
   const { name, host, target, prompt, worktree, base, skipPermissions, agent } = item;
   const saved: SavedPlace | undefined = host && target ? { host, target } : undefined;
   return { name, saved, prompt, worktree, base, skipPermissions, agent };

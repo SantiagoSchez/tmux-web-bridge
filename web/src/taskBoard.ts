@@ -2,7 +2,7 @@ import { computed, effect, signal } from '@preact/signals';
 import { endKey, endTask, writingSince } from '../../shared/board-messages';
 import { boardPlaces } from '../../shared/board-teams';
 import { boardOrder, DEFAULT_TASK_SETTINGS, familyHeir, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, withWriting, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
-import type { AgentMail, AgentMessage, AgentRef, BoardTask, TaskQuestion } from '../../shared/types';
+import type { AgentMail, AgentMessage, BoardTask, MessageSender, TaskQuestion } from '../../shared/types';
 import { agentMail, agentMessages, hosts, hubAhead, hubSettings, taskDetail, taskTalk, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
@@ -98,7 +98,7 @@ export const receivedMessages = computed(() => {
 });
 
 /** Opens the conversation of a task's agent, on the one with the other end of the message pressed, `from`. */
-export function openTalk(task: string, other: AgentRef, from: HTMLElement): void {
+export function openTalk(task: string, other: MessageSender, from: HTMLElement): void {
   taskTalk.value = { task, other: endKey(tasks.peek(), other), from };
 }
 

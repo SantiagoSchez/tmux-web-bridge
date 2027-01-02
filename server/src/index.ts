@@ -14,7 +14,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, AutomationInfo, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { PaneLocks } from './answers.js';
@@ -25,6 +25,7 @@ import { accessVerdict, AGENTS_ROUTE, bearerScope, clearSessionCookie, fromAnoth
 import { loadConfig, removeConfigHosts } from './config.js';
 import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKeyPath, MachineStore, publicKey } from './machines.js';
 import { checkMachine, installKit, uninstallKit, writeAgentToken } from './kit.js';
+import { closeEarlier } from './automation-cleanup.js';
 import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation } from './dictation.js';
@@ -46,11 +47,11 @@ import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { panelOnly, taskReplyRoutes } from './task-replies.js';
 import { agentMailRoutes, mailRelay } from './agent-mail.js';
 import { TallWindows } from './tall-window.js';
-import { machineAccountPast } from '../../shared/rotation.js';
+import { machineAccountPast, machineAccountUsage } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
 import { Automations, reportAutomationRun } from './automations.js';
-import { reportScheduledRun, ScheduledError, ScheduledMessages } from './scheduled.js';
+import { automationRoutes } from './automation-routes.js';
 import { ActivityLog } from './activity.js';
 import { changesScript, parseChangesView } from './change-graph.js';
 import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, listProjectFiles, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
@@ -640,7 +641,7 @@ function machineFolders(host: HostMonitor): MachineFolders {
 }
 
 /**
- * A body that stores a launch (a task, an automation, a scheduled message), with its machine's
+ * A body that stores a launch (a task, an automation), with its machine's
  * agent in it when it names none (see withMachineAgent): the stores keep an explicit agent, and
  * one saved without goes to Claude Code only when it is read from a file written before agents.
  */
@@ -668,7 +669,7 @@ async function issueAgentToken(host: HostMonitor): Promise<void> {
 // ---------------------------------------------------------------- automations
 
 /**
- * A task the hub launches on its own (an automation run, a scheduled message, a task of the
+ * A task the hub launches on its own (an automation run, a task of the
  * board, which passes the card or issue it is about): its machine has to be in the panel and connected.
  * It answers once the agent runs, so the machine is read again as soon as the line is typed too, and
  * the new window is seen while its agent starts.
@@ -696,24 +697,31 @@ const automations = new Automations(config.dataDir, {
     return ctx ? ctx.pane.state : undefined;
   },
   serverPid: (hostId) => hosts.get(hostId)?.snapshot.serverPid,
+  check: (hostId, target) => {
+    const host = hosts.get(hostId);
+    if (!host) return `No existe la máquina «${hostId}»`;
+    if (target && !(settings.value.folders[hostId] ?? []).some((f) => f.path === target.folder)) return `Esa carpeta no está entre las de ${host.name}`;
+    return null;
+  },
+  connected: (hostId) => hosts.get(hostId)?.snapshot.status === 'ok',
+  usage: (hostId) => machineAccountUsage(hostId, accounts.info, [...checkNow().kept.values()].flat(), Math.floor(Date.now() / 1000)),
+  write: (a) => messenger.sendFromAutomation({ automation: a.id, name: a.name }, a.to, a.prompt),
+  message: (id) => agentMessages.get(id),
+  withdraw: (automation, id, reason) => messenger.withdraw(automation, id, reason),
+  follow: (ref) => messenger.follow(ref),
+  closeEarlier: async (hostId, runs) => {
+    const host = hosts.get(hostId);
+    // A machine that left the hub: its windows are left as they are.
+    if (host) await closeEarlier({ conns, removals }, host, runs);
+  },
 });
+automations.on('change', (list: AutomationInfo[]) => broadcast({ t: 'automations', list }));
+// The run of a message ends as its message does.
+agentMessages.on('change', () => automations.messagesChanged());
 // A run that did not launch says so on the phone: nobody is watching when it should have.
 automations.on('run', (a: Automation, run: AutomationRun) => reportAutomationRun({ activity, push }, hosts.get(a.host), a, run));
 // Started once listened to: it tells first the runs a stopped hub left being launched.
 automations.start();
-
-// ---------------------------------------------------------------- scheduled messages
-
-const scheduled = new ScheduledMessages(config.dataDir, {
-  launch: (m, req, onTyped) => launchOnHost(m.host, req, undefined, onTyped),
-  check: (hostId, target) => {
-    const host = hosts.get(hostId);
-    if (!host) return `No existe la máquina «${hostId}»`;
-    if (!(settings.value.folders[hostId] ?? []).some((f) => f.path === target.folder)) return `Esa carpeta no está entre las de ${host.name}`;
-    return null;
-  },
-});
-scheduled.start();
 
 // ---------------------------------------------------------------- the «Agentes» board
 
@@ -825,9 +833,6 @@ const taskLinks = new TaskLinks({
   panels: () => clients.size > 0,
 });
 taskLinks.start();
-scheduled.on('change', (list: ScheduledMessage[]) => broadcast({ t: 'scheduled', list }));
-// A message that did not launch says so on the phone, as an automation does: nobody is watching at its time.
-scheduled.on('run', (m: ScheduledMessage) => reportScheduledRun({ activity, push }, hosts.get(m.host), m));
 
 // The panel's socket decides for the owner what agents ask and their team permissions, so it takes no token.
 app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
@@ -851,8 +856,8 @@ app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
   send(ws, { t: 'copilotAccounts', info: copilotUsage.info() });
   send(ws, { t: 'activity', events: activity.list.slice(0, 400) });
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
-  send(ws, { t: 'scheduled', list: scheduled.list });
   send(ws, { t: 'tasks', tasks: board.list, now: Date.now() });
+  send(ws, { t: 'automations', list: automations.publish() });
   send(ws, agentMail.current());
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
@@ -1357,54 +1362,7 @@ app.delete('/api/tasks/:id', panelOnly, async (req, reply) => {
   }
 });
 
-app.get('/api/automations', async () => automations.info);
-
-/** A new automation (no id) or a change to one. */
-app.post('/api/automations', async (req, reply) => {
-  try {
-    return automations.upsert(withHostAgent(req.body));
-  } catch (err) {
-    return reply.code(400).send({ error: (err as Error).message });
-  }
-});
-
-app.post('/api/automations/:id/delete', async (req, reply) => {
-  try {
-    automations.remove((req.params as { id: string }).id);
-    return { ok: true };
-  } catch (err) {
-    return reply.code(400).send({ error: (err as Error).message });
-  }
-});
-
-app.post('/api/automations/:id/run', async (req, reply) => {
-  try {
-    return await automations.runNow((req.params as { id: string }).id);
-  } catch (err) {
-    return reply.code(400).send({ error: (err as Error).message });
-  }
-});
-
-app.get('/api/scheduled', async () => scheduled.list);
-
-/** A new scheduled message (no id) or a change to a pending one. */
-app.post('/api/scheduled', async (req, reply) => {
-  try {
-    return scheduled.upsert(withHostAgent(req.body));
-  } catch (err) {
-    return reply.code(err instanceof ScheduledError ? err.status : 400).send({ error: (err as Error).message });
-  }
-});
-
-/** Cancels a pending scheduled message, or removes a result. */
-app.post('/api/scheduled/:id/delete', async (req, reply) => {
-  try {
-    scheduled.remove((req.params as { id: string }).id);
-    return { ok: true };
-  } catch (err) {
-    return reply.code(err instanceof ScheduledError ? err.status : 400).send({ error: (err as Error).message });
-  }
-});
+automationRoutes(app, automations, withHostAgent);
 
 // ---------------------------------------------------------------- scratchpads
 
@@ -1608,7 +1566,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   spaceOrder.forget(id);
   closedNotices.forget(id);
   broadcastSpaceOrder();
-  for (const a of automations.info.filter((x) => x.host === id && x.enabled)) automations.upsert({ ...a, enabled: false });
+  automations.pauseHost(id);
   machinesChanged();
   console.log(`[máquinas] quitada ${id}${force ? ' (solo del panel)' : ''}`);
   return { kit };

@@ -39,15 +39,28 @@ export function worktreeRemoval(w: WindowWorktree): WorktreeRemoval {
   return { path: w.path, dirty: w.dirty, untracked: w.untracked, commits: onlyHere(w) ? w.ahead : 0 };
 }
 
+/** What blocks the deletion of a worktree, as said after its name. */
+function blockedWhy(blocked: NonNullable<WindowWorktree['blocked']>): string {
+  if (blocked.why === 'used') return `lo usa «${blocked.by}»`;
+  return blocked.why === 'locked' ? 'está bloqueado' : 'el hook WorktreeRemove de la máquina no se puede leer o ejecutar desde aquí';
+}
+
 /** Why the dialog offers no checkbox for a worktree. */
 export function blockedReason(blocked: NonNullable<WindowWorktree['blocked']>): string {
-  const why =
-    blocked.why === 'used'
-      ? `lo usa «${blocked.by}»`
-      : blocked.why === 'locked'
-        ? 'está bloqueado'
-        : 'el hook WorktreeRemove de la máquina no se puede leer o ejecutar desde aquí';
-  return `No se puede borrar: ${why}.`;
+  return `No se puede borrar: ${blockedWhy(blocked)}.`;
+}
+
+/** Why a worktree is not to be deleted with nobody asked about what it holds; null when nothing would be lost. */
+export function worktreeStays(w: WindowWorktree): string | null {
+  const { blocked, dirty, untracked, ahead } = w;
+  if (blocked) return blocked.why === 'hook' ? blockedWhy(blocked) : `el worktree ${blockedWhy(blocked)}`;
+  const holds: string[] = [];
+  if (dirty) holds.push(`${files(dirty)} con cambios sin confirmar`);
+  if (untracked) holds.push(`${dirty ? untracked : files(untracked)} sin seguimiento`);
+  if (ahead) holds.push(`${commits(ahead)} que no ${are(ahead)} ${onlyHere(w) ? 'en ninguna rama' : 'en origin'}`);
+  const last = holds.pop();
+  if (!last) return null;
+  return `el worktree tiene ${holds.length ? `${holds.join(', ')} y ${last}` : last}`;
 }
 
 /**

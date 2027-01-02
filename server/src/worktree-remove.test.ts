@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { type ChildProcess, execFile, execFileSync, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { mock, test } from 'node:test';
 import { ACTIVITY_HREF } from '../../shared/panel-links.js';
@@ -11,78 +10,12 @@ import { worktreeRemoval } from '../../shared/worktree-removal.js';
 import { runAction } from './actions.js';
 import { ActivityLog } from './activity.js';
 import { shQuote, TmuxError } from './exec.js';
+import { commit, env, fixture, git, machine, NO_TMUX, withHome, worktree, write } from './fixtures/git-machine.js';
 import type { HostMonitor } from './host.js';
 import type { NoticeAbout, PushService } from './push.js';
 import { readWorktrees, removeWorktree, reportRemoval, WorktreeRemovals, type LinkedWorktree, type RemovalDone, type RemovalTarget } from './worktree-remove.js';
 
 // ---------------------------------------------------------------- fixtures
-
-// The environment of every child is built from scratch: no inherited GIT_* variable (a GIT_DIR
-// from a git hook would point these scripts, which delete folders and branches, at the real
-// repository), no TMUX, and a HOME of its own.
-const env = (home: string, extra: Record<string, string> = {}) => ({ PATH: process.env.PATH, HOME: home, ...extra });
-
-const git = (home: string, cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { env: env(home), stdio: 'pipe' }).toString().trim();
-
-const write = (path: string, text: string) => {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, text);
-};
-
-/** The machine's tmux for the scripts: none (a command that fails), so no test reaches a real tmux server. */
-const NO_TMUX = 'false';
-
-/** The machine as the hub drives it, on /bin/sh in the throwaway HOME. */
-const machine = (home: string, extra: Record<string, string> = {}, tmux = NO_TMUX) => ({
-  tmuxCommand: tmux,
-  shell: (script: string, timeoutMs = 10_000, input?: Buffer) =>
-    new Promise<string>((resolve, reject) => {
-      const child = execFile('/bin/sh', ['-c', script], { env: env(home, extra), timeout: timeoutMs }, (err, out, stderr) =>
-        err ? reject(new TmuxError((stderr || err.message).trim(), stderr, err.killed ? 'timeout' : (err.code ?? null))) : resolve(out),
-      );
-      child.stdin?.on('error', () => {});
-      child.stdin?.end(input ?? '');
-    }),
-});
-
-async function withHome(fn: (home: string) => Promise<void>): Promise<void> {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-remove-')));
-  try {
-    await fn(home);
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
-}
-
-/** A bare origin with master and a clone of it at home/repo, as a machine has it. */
-function fixture(home: string): { bare: string; repo: string } {
-  write(join(home, '.gitconfig'), '[user]\n\tname = t\n\temail = t@example.org\n[init]\n\tdefaultBranch = master\n');
-  const seed = join(home, 'seed');
-  mkdirSync(seed);
-  git(home, seed, 'init', '-q');
-  write(join(seed, 'a'), '1');
-  write(join(seed, 'b'), '1');
-  git(home, seed, 'add', '.');
-  git(home, seed, 'commit', '-qm', 'one');
-  const bare = join(home, 'origin.git');
-  execFileSync('git', ['clone', '-q', '--bare', seed, bare], { env: env(home), stdio: 'pipe' });
-  const repo = join(home, 'repo');
-  execFileSync('git', ['clone', '-q', bare, repo], { env: env(home), stdio: 'pipe' });
-  return { bare, repo };
-}
-
-/** A linked worktree of `repo` as Claude Code places it, on a new branch from master. */
-function worktree(home: string, repo: string, name = 'feature-14-login', branch = name): string {
-  const path = join(repo, '.claude/worktrees', name);
-  git(home, repo, 'worktree', 'add', '-q', '--no-track', '-b', branch, path, 'origin/master');
-  return path;
-}
-
-function commit(home: string, at: string, file: string): void {
-  write(join(at, file), file);
-  git(home, at, 'add', file);
-  git(home, at, 'commit', '-qm', file);
-}
 
 const read = (home: string, folders: string[]) => readWorktrees(machine(home), folders);
 
@@ -103,9 +36,61 @@ test('a clean worktree two panes work in is read once, with its branch, its main
     const { repo } = fixture(home);
     const wt = worktree(home, repo, 'login', 'feature/14-login');
     mkdirSync(join(wt, 'sub'));
-    assert.deepEqual(await read(home, [wt, join(wt, 'sub')]), [
+    assert.deepEqual((await read(home, [wt, join(wt, 'sub')])).map(({ age: _, ...w }) => w), [
       { worktree: { path: wt, name: 'login', branch: 'feature/14-login', dirty: 0, untracked: 0, ahead: 0, hook: false }, main: repo, hooks: [] },
     ]);
+  }));
+
+test("each worktree is read with the seconds since git made it, by the machine's clock, with GNU's stat or BSD's, and none when it cannot be told", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const wt = worktree(home, repo);
+    const made = join(git(home, wt, 'rev-parse', '--absolute-git-dir'), 'commondir');
+    const stat = join(home, 'bin/stat');
+    /** The age the machine gives with this `stat` ahead of its own. */
+    const age = async (script?: string) => {
+      write(stat, `#!/bin/sh\n${script ?? 'exec /usr/bin/stat "$@"'}\n`);
+      chmodSync(stat, 0o755);
+      const [found] = await readWorktrees(machine(home, { PATH: `${dirname(stat)}:${process.env.PATH}` }), [wt]);
+      return found!.age;
+    };
+    utimesSync(made, Date.now() / 1000 - 3600, Date.now() / 1000 - 3600);
+    const bsd = '[ "$1" = -f ] && [ "$2" = %m ] && exec /usr/bin/stat -c %Y "$3"; echo "stat: illegal option" >&2; exit 1';
+    for (const script of [undefined, bsd]) {
+      const seconds = await age(script);
+      assert.ok(seconds !== undefined && seconds >= 3600 && seconds < 3660, String(seconds));
+    }
+    assert.equal(await age('exit 1'), undefined);
+    assert.equal(await age('echo soon'), undefined);
+    // A clock set back since: nothing says how old it is.
+    utimesSync(made, Date.now() / 1000 + 3600, Date.now() / 1000 + 3600);
+    assert.equal(await age(), undefined);
+    // Locking, moving and repairing it leave the date it was made.
+    utimesSync(made, Date.now() / 1000 - 3600, Date.now() / 1000 - 3600);
+    const before = statSync(made).mtimeMs;
+    git(home, repo, 'worktree', 'lock', wt);
+    git(home, repo, 'worktree', 'unlock', wt);
+    git(home, repo, 'worktree', 'move', wt, `${wt}-moved`);
+    renameSync(`${wt}-moved`, `${wt}-elsewhere`);
+    git(home, repo, 'worktree', 'repair', `${wt}-elsewhere`);
+    assert.equal(statSync(made).mtimeMs, before);
+  }));
+
+test('the age of a worktree is taken as the reading starts, without what a slow git then takes', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const folders = [worktree(home, repo), worktree(home, repo, 'other')];
+    const made = Math.floor(Date.now() / 1000) - 3600;
+    for (const wt of folders) utimesSync(join(git(home, wt, 'rev-parse', '--absolute-git-dir'), 'commondir'), made, made);
+    // A git that takes seconds to tell the state, and notes when it was done.
+    const real = execFileSync('/bin/sh', ['-c', 'command -v git']).toString().trim();
+    const done = join(home, 'done');
+    program(join(home, 'git-bin'), 'git', `case " $* " in *" status "*) sleep 2; date +%s >> ${shQuote(done)} ;; esac\nexec ${shQuote(real)} "$@"`);
+    const found = await readWorktrees(machine(home, { PATH: `${join(home, 'git-bin')}:${process.env.PATH}` }), folders);
+    // Each was read before the first wait ended, so no wait is in its age, however loaded the machine.
+    const first = Number(readFileSync(done, 'utf8').split('\n')[0]);
+    for (const { age } of found) assert.ok(age !== undefined && age >= 3600 && age <= first - 2 - made, `${age} of ${first - made}`);
+    assert.equal(found.length, 2);
   }));
 
 test('the files with changes and the untracked ones are counted one by one, whatever git is set to show', () =>

@@ -1,7 +1,7 @@
 # launch-agent Specification
 
 ## Purpose
-Which coding agent each launch starts: the agent selector of the panel's and the extension's launch dialogs, the agent it proposes, the machine's default agent taken from its «Comando al abrir», and the agent kept by stored tasks, automations and scheduled messages.
+Which coding agent each launch starts: the agent selector of the panel's and the extension's launch dialogs, the agent it proposes, the machine's default agent taken from its «Comando al abrir», and the agent kept by stored tasks and automations.
 
 ## Requirements
 

@@ -15,8 +15,8 @@ test('with a password login the account section is the last one', () => {
   assert.deepEqual(ids(true).at(-1), ['about', 'account']);
 });
 
-test('the agent messages section follows the automations, in the second block', () => {
-  assert.deepEqual(ids(false)[1], ['machines', 'folders', 'claude', 'agy', 'openspec', 'dictation', 'automations', 'agents']);
+test('the agent messages section follows the dictation, in the second block, and the automations have none', () => {
+  assert.deepEqual(ids(false)[1], ['machines', 'folders', 'claude', 'agy', 'openspec', 'dictation', 'agents']);
   assert.equal(settingsBlocks(false)[1].sections.at(-1)?.label, 'Mensajes entre agentes');
 });
 
