@@ -34,7 +34,7 @@ test('separates the card of the row, which then shows in its own space', async (
       '1 shop @linux-box',
       '  1.1 plan',
       '  [1 ha terminado]',
-      '    1.2 tests @linux-box (shop)',
+      '    1.2 tests',
       '2 endpoints @mac (api)',
       '  [1 trabajando]',
       '  3.2 review @linux-box (docs)',

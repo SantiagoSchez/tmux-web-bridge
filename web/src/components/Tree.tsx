@@ -529,8 +529,8 @@ function WindowItem({ host, session, num, own: { window, card, rows }, index, la
 /**
  * A window's row: the button that opens it and, at its side, its actions. It is that of a one-window
  * space, which is also the space, or that of a window among others, with its space's number and its
- * own. `hang` on a row under its orchestrator's, named `under`: it says its machine and its space,
- * and it is not dragged.
+ * own. `hang` on a row under its orchestrator's, named `under`: it is not dragged, and it says its
+ * machine only when the row above is on another, and its space only when that row is in another.
  */
 function WindowEntry({ host, session, num, window, hang, under, onPointerDown }: ListedSpace & { window: WindowInfo; hang?: TeamRow; under?: string; onPointerDown?: (e: PointerEvent) => void }) {
   const solo = isSolo(session);
@@ -577,12 +577,12 @@ function WindowEntry({ host, session, num, window, hang, under, onPointerDown }:
             // The badge stays outside .win-line, which would wrap it out of sight.
             <span class="win-head">
               {line}
-              {multiHost.value && <MachineBadge name={host.name} />}
+              {multiHost.value && !hang?.sameMachine && <MachineBadge name={host.name} />}
             </span>
           ) : (
             line
           )}
-          <WhereLine host={host} pane={active} space={solo ? other : hang ? session.name : ''} />
+          <WhereLine host={host} pane={active} space={solo ? other : hang && !hang.sameSpace ? session.name : ''} />
           <ChangeLines pane={active} />
         </span>
         {hang && <span class="visually-hidden">, abierto por {under}</span>}

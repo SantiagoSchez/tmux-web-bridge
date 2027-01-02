@@ -3538,7 +3538,7 @@ La lista lateral enseña los espacios de todas las máquinas en una sola lista, 
 ### La etiqueta con la máquina de cada espacio
 <!-- capability: space-list; requirement: a-badge-names-the-machine-of-each-space -->
 
-Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene un solo agente o terminal, y si no, en su cabecera. Las filas de sus agentes y terminales no la llevan, salvo las que cuelgan de un orquestador. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene un solo agente o terminal, y si no, en su cabecera. Las filas de sus agentes y terminales no la llevan, salvo las que cuelgan de un agente de otra máquina (ver [Dónde está cada agente del equipo](#dónde-está-cada-agente-del-equipo)). Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
 
 La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella. En la cabecera de un espacio plegado, aunque la lista sea muy estrecha, el número de agentes y terminales y la marca de que hay un cliente de tmux conectado se ven enteros, sin que los tapen la etiqueta ni los botones; si falta sitio, se cortan antes los iconos de estado.
 
@@ -3564,7 +3564,9 @@ Cuando se cierra un agente que abrió otros, estos cuelgan del más cercano por 
 ### Dónde está cada agente del equipo
 <!-- capability: space-list; requirement: a-row-that-hangs-says-where-it-runs -->
 
-La fila que cuelga de un orquestador dice dónde está su agente: lleva su número completo, la etiqueta de su máquina si el panel tiene más de una y, en la lista detallada, el nombre de su espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, «4.2», la etiqueta «mac» y «shop» antes de la rama.
+La fila que cuelga de un orquestador lleva siempre su número completo y, de la máquina y el espacio de su agente, solo lo que cambia respecto a la fila de la que cuelga. Si está en otra máquina, lleva la etiqueta de la suya. Si está en otro espacio, la lista detallada pone el nombre del espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, con «plan» en el espacio «shop» de «linux-box», un agente suyo en «api», de la misma máquina, dice «api» y no lleva etiqueta; otro en «mac» lleva la etiqueta «mac» y el nombre de su espacio, aunque también se llame «shop».
+
+Un agente en el mismo espacio que el de encima no dice ninguna de las dos cosas: su segunda línea es solo su rama o su carpeta. Sin etiqueta, el nombre del agente ocupa su sitio, también en una pantalla táctil, donde llega hasta los botones. Al pasar el ratón por la fila se ven siempre el espacio y, si hay varias máquinas, la suya. Cuenta la fila de la que cuelga cada una, no la que encabeza el equipo: si «plan», en «linux-box», abre «api» en «mac», y «api» abre «docs» en «linux-box», las filas de «api» y de «docs» llevan etiqueta. Con una sola máquina no hay etiquetas, y el nombre del espacio sale igual, solo si es otro.
 
 Por lo demás es una fila como las otras: abre su agente, enseña sus estados y ofrece las mismas acciones. Si su espacio no tiene tarjeta propia, su menú «⋯» incluye también las opciones del espacio, como cambiarle el nombre o cerrarlo, menos las de moverlo.
 
@@ -5220,11 +5222,18 @@ Si un agente sale y vuelve a arrancar en el mismo sitio, su tarjeta sigue en la 
 ### «Sus agentes»
 <!-- capability: agent-families; requirement: the-orchestrator-s-card-shows-its-agents -->
 
-La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su máquina y su rama. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
+La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su rama y, [si es otra que la del que lo abrió](#la-máquina-solo-si-es-otra), su máquina. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
 
 Un agente que está en una fila no tiene tarjeta propia: con «plan» y «tests» en reposo, «tests» es una fila de la tarjeta de «plan», y «En reposo» no lleva ninguna tarjeta suya. Sí la tienen, y dejan un hueco en el equipo, [los que te esperan](#un-agente-que-te-espera-sale-de-su-equipo) y [los que trabajan mientras la tarjeta de su orquestador está en otra columna](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando).
 
 El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la tarjeta o en el detalle, abre el detalle de ese agente. Si la fila lleva un mensaje, pulsar el mensaje abre su [conversación](#la-conversación-de-dos-agentes).
+
+### La máquina, solo si es otra
+<!-- capability: agent-families; requirement: a-row-of-a-team-leaves-out-the-machine-of-the-line-above -->
+
+En la tarjeta de un orquestador y en «Sus agentes», la fila de un agente no dice su máquina cuando es la misma que la del que lo abrió, esté en el espacio que esté, porque sería repetirla. Con «plan» en «linux-box», la fila de «docs», también en «linux-box», lleva solo su rama, y la de «lint», en «mac», dice «mac». Lo mismo vale para los agentes que están en la cola. Una fila sin máquina ni rama que enseñar acaba en su estado, sin una línea vacía.
+
+Cada fila se compara con la del agente que lo abrió, no con el que encabeza el equipo: si «plan» abre «api» en «mac», y «api» abre «api-tests» en «mac» y «docs» en «linux-box», la fila de «api» dice «mac», la de «api-tests» no dice máquina y la de «docs» dice «linux-box». Los agentes que van debajo de un hueco dicen siempre la suya, porque el hueco no la dice.
 
 ### Un agente que te espera sale de su equipo
 <!-- capability: agent-families; requirement: an-agent-that-waits-for-the-owner-leaves-its-team -->
