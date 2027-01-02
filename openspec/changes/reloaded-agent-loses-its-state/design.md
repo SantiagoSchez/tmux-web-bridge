@@ -26,13 +26,23 @@ Alternatives:
 - Wait in `reload` until the old agent has ended: it slows every reload down, and does not cover `tmux respawn-pane -k` run by hand.
 - Ignore an end that comes soon after a start: how long depends on the machine.
 
-### D2. An end from outside the pane clears unless the pane's marked agent runs
+### D2. An end from outside the pane clears unless the state is of the agent that runs there
 
-A hook can also be outside the pane's process because its agent has just died with no other in its place, and then the pane has to be cleared. So an end from outside clears nothing only when the agent the kit marks the pane with runs in the pane's tree (`tree_runs`).
+A hook can also be outside the pane's process because its agent has just died with no other in its place, and then the pane has to be cleared. So an end from outside clears nothing only when both hold:
 
-The agent asked for is the one of the state (`read_state`, Claude Code when it has none), not the one whose session ends. With a Claude Code replaced by a Copilot CLI that is already marked, the state is Copilot CLI's and stays. When the new agent has not been marked yet, the state is still the old one's and goes.
+- The state was started by an agent of the pane's present process. The kit writes `#{pane_pid}` to `<pane>.panepid` when an agent reports that it starts there: `cmd_start`, the mark of a Copilot CLI by its title and the one of `agy` by its status line. `forget_pane` removes it. `respawn-pane` changes the pane's process, so a state from before it does not match.
+- The agent the kit marks the pane with runs in the pane's tree (`tree_runs`). A shell that launched the agent outlives it, so the process alone is not enough.
 
-Alternative: ask for the agent that ends (`TWB_AGENT`). It deletes the state of a new agent of another kind.
+The second condition alone keeps the old agent's state for a new one of the same kind that has not started its session. Copilot CLI starts it with the first message, so the pane would show the old state and session until then.
+
+A state with no `<pane>.panepid` was written by a kit from before this change, so no agent has started there since: it goes.
+
+The agent asked for is the one of the state (`read_state`, Claude Code when it has none), not the one whose session ends. With a Claude Code replaced by a Copilot CLI that is already marked, the state is Copilot CLI's and stays. When the new agent has not been marked yet, the state is still the old one's and goes, whatever its kind.
+
+Alternatives:
+
+- Ask for the agent that ends (`TWB_AGENT`). It deletes the state of a new agent of another kind.
+- Write `<pane>.panepid` on every change of state (`write_state`). It adds a call to tmux to each hook, and `focus` would claim the old agent's state for the new process.
 
 ### D3. An end with no payload always clears
 
@@ -41,6 +51,10 @@ Alternative: ask for the agent that ends (`TWB_AGENT`). It deletes the state of 
 ### D4. The tests run each end from where the real one runs
 
 A late end is the hook run from outside the pane's process while an agent runs in it, which is how the test script already calls the hooks. An agent that ends by itself runs its hook from inside, so those cases use `new_inside`, with a fake `claude` added beside `agy` and `copilot`. The existing Copilot CLI case that calls `SessionEnd` from outside with the agent alive describes a late end now, so it moves inside.
+
+### D5. An end that clears from outside marks a Copilot CLI already titled
+
+The title is what marks a Copilot CLI before its first message, and `title-changed` does nothing while the pane has a state. When the new Copilot CLI sets its title before the old end arrives, clearing the pane would leave it with no mark. So after an end from outside clears the pane, `cmd_clear` runs `cmd_title_changed` for it, which marks a Copilot CLI with its title and nothing else.
 
 ## Earlier decisions
 
@@ -53,9 +67,10 @@ All of these stay:
 ## Risks / Trade-offs
 
 - [`ps` or tmux gives no answer] → The agent does not count as running and the pane is cleared, as today.
-- [With `respawn-pane -k`, the end arrives when the new agent runs but has not started its session] → The old state stays until the new `SessionStart`, which overwrites it. `reload` has already deleted it by then.
 - [A `ps` per ancestor on each end of session] → About five short processes, once per session.
-- [macOS is not tried here] → `ps -o ppid= -p` and `process_tree` are the same on both systems, and group 4 runs the test script on a real Mac when its agent is available.
+- [Another `ps` on macOS] → `ps -o ppid= -p` and `process_tree` are the same on both systems. The test script passes on a real Mac (4.3), where `ps` shows Claude Code as `claude` although tmux reports its version.
+- [One more call to tmux when an agent starts] → Once per session, for `<pane>.panepid`.
+- [No real Copilot CLI is tried in the late order] → Its cases use a fake one, whose title and hooks are those of the real one.
 
 ## Migration Plan
 

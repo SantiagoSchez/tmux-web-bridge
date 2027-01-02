@@ -6,22 +6,106 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "73de22b9250c7794ea74cf8b2050b76c6eff641c",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2027-01-02T11:29:04.533Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 1217,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "late_end",
+      "title": "A Copilot CLI restarted with respawn-pane -k keeps the old agent's state and session until its first message",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "73de22b9250c7794ea74cf8b2050b76c6eff641c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1217,
+      "category": "contract",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "QUESTION",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "late_end",
+      "title": "Does ps show Claude Code as `claude` on the machines where tmux reports it by its version (2.1.301)?",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "73de22b9250c7794ea74cf8b2050b76c6eff641c",
+      "state": "withdrawn",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "Checked on macOS 27.2.1 with Claude Code open: ps shows it as claude, while tmux reports 2.1.358. tree_runs reads ps, so it finds it",
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": null,
+      "category": "tests",
+      "reasoning": "Design D2 says a pane with no .agent reads as Claude Code, but replacing \"${agent:-claude}\" with \"$agent\" in late_end passes every late-end case of scripts/test-window-title.sh. A later edit could drop the default unnoticed, and a late end on a pane an older kit marked would then be judged against an empty name.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Every late-end case the pull request adds marks the pane through a start hook, whose write_state always writes <pane>.agent, and the only test without that file runs refresh, not clear, so dropping the ${agent:-claude} default that design D2 relies on in late_end would go unnoticed; the code itself is correct today."
+      },
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "scripts/test-window-title.sh",
+      "symbol": null,
+      "title": "No test covers a late end on a pane with no .agent file",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "73de22b9250c7794ea74cf8b2050b76c6eff641c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
+      "category": null,
+      "commitLine": 400,
+      "class": "late-event-of-a-replaced-owner",
       "id": "E01",
       "source": "manual",
       "finding": null,
       "path": "host-kit/tmux-window-title.sh",
       "line": 624,
-      "commitLine": 400,
       "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
       "pr": null,
       "reason": "SessionEnd clears the pane's state without asking whether the agent that ends is still the pane's",
       "round": null,
-      "category": null,
-      "class": "late-event-of-a-replaced-owner",
       "at": "2027-01-02T10:46:12.880Z"
     }
   ],

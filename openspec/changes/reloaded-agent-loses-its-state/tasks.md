@@ -31,7 +31,19 @@
 - [x] 4.2 With a hub of its own on that tmux, send a message to the reloaded agent without typing in its pane, with the previous code and with the branch's, and write under this task whether it is delivered
   - Previous code: the message, once accepted, is still `accepted` after 25 s and is not on the agent's screen
   - Branch: `delivered` at the first look, 0.5 s after it was accepted, and on the agent's screen
-- [ ] 4.3 Ask an agent on a Mac of the owner, when one is available, to run `scripts/test-window-title.sh` of the branch without `install.sh`, and write the result under this task, or that it could not be tried
+- [x] 4.3 Ask an agent on a Mac of the owner, when one is available, to run `scripts/test-window-title.sh` of the branch without `install.sh`, and write the result under this task, or that it could not be tried
+  - At 9fbc5496, on macOS 27.2.1 with tmux 3.8 and `/bin/bash` 3.2.57: exit 0, 887 ✓ and no ✗, the three late ends among them
+
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate this group to `ka-developer`: layer `host-kit`, findings R1-01 and R1-03, tasks F.2 to F.5, `design.md` (D2, D5) and the spec delta
+- [x] F.2 Test first, in `scripts/test-window-title.sh`, with a real `respawn-pane -k` between the two agents: a busy Copilot CLI replaced by one with another `--resume`, the old end arriving before any message, before the new title in one case and after it in another, ends in 🤖 with the new session (R1-01). Verify both fail with the code of 73de22b9
+- [x] F.3 Test first: a Claude Code replaced with `respawn-pane -k` by one that has not started its session loses the old state with the old end, and the late ends of group 3 have a `respawn-pane -k` between the two agents where they had one process for both
+- [x] F.4 Write `<pane>.panepid` where an agent starts, remove it in `forget_pane`, and change `late_end` and `cmd_clear` as D2 and D5 say. Verify the cases pass
+- [x] F.5 A late end on a pane with no `.agent` file reads it as Claude Code and keeps its state (R1-03). Verify it fails with the default of `late_end` taken out
+- [x] F.6 Bring the bullet of `host-kit-standards.md` to D2
+- [x] F.7 Commit the group with `/ka:commit` once the test command of `host-kit` passes
+  - The six scripts exit 0, 1461 ✓ and no ✗. The checks of 4.1 and 4.2 repeated with this code give the same results as before
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -50,7 +62,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review reloaded-agent-loses-its-state`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 7.2 Run `/ka:adversarial-review reloaded-agent-loses-its-state`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 

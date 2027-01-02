@@ -29,7 +29,7 @@
 #                                              con la sesión de su --resume si la lleva
 #   tmux-window-title.sh clear                 borra el estado del panel actual (JSON de SessionEnd por
 #                                              stdin: tras un /clear quedan las marcas de sus compañeros;
-#                                              el de un agente ya reemplazado no borra nada)
+#                                              el de un agente ya reemplazado no borra lo del nuevo)
 #   tmux-window-title.sh teammate <working|idle>   un compañero de Claude Code en el panel
 #                                              trabaja, o deja de trabajar (JSON por stdin);
 #                                              no imprime nada
@@ -119,6 +119,8 @@ set -u
 # Un directorio por servidor tmux, para que los ids de panel (%1, %2...) de un
 # servidor anterior no se confundan con los actuales. Cada fichero contiene
 # "<estado>\t<nombre>\t<session_id>", y <panel>.agent su agente (sin él, un kit anterior: claude).
+# <panel>.panepid, el #{pane_pid} que tenía el panel cuando un agente dijo que empezaba en él
+# (note_start), para late_end.
 STATE_DIR="$(state_dir "$TMUX")"
 
 IS_MAC=0
@@ -180,7 +182,7 @@ ssh_host_for_pid() {
 # Borra el estado de un panel y todo lo que el kit guarda de él. Con keep-teammates en $2, menos
 # las marcas de sus compañeros, que siguen abiertos (un /clear).
 forget_pane() {
-    rm -f "$STATE_DIR/$1"{,.since,.pause,.cwd,.title,.agent,.agysl,.agyq,.agytitle,.agyask,.lasttool,.agywatch}
+    rm -f "$STATE_DIR/$1"{,.since,.pause,.cwd,.title,.agent,.panepid,.agysl,.agyq,.agytitle,.agyask,.lasttool,.agywatch}
     [ "${2:-}" = keep-teammates ] || rm -f "$STATE_DIR/$1.teammates"
 }
 
@@ -556,6 +558,15 @@ write_state() {
     [ "$state" = question ] || tmux set-option -p -t "$pane" -u @agent_questions 2>/dev/null
 }
 
+# Un agente dice que ha empezado en el panel $1: guarda en <panel>.panepid el proceso que el panel
+# tiene ($2, si ya se sabe). respawn-pane le da otro, así que un estado de antes no coincide
+# (late_end). Tras write_state, que crea la carpeta.
+note_start() {
+    local pid="${2:-}"
+    [ -n "$pid" ] || pid="$(tmux display-message -p -t "$1" '#{pane_pid}' 2>/dev/null)"
+    printf '%s\n' "$pid" > "$STATE_DIR/$1.panepid"
+}
+
 # La carpeta de Claude, del cwd del JSON del hook: se guarda en <panel>.cwd y se publica en
 # @agent_cwd solo si cambió (entrar en un worktree pasa a mitad de turno, entre dos
 # herramientas, cuando tool ya no refresca nada). Solo una ruta absoluta sin tabuladores ni
@@ -700,6 +711,7 @@ cmd_start() {
         [ "$state" = busy ] || state=""
     fi
     write_state "$TMUX_PANE" "${state:-idle}" "$name" "$sid"
+    note_start "$TMUX_PANE"
     # Pendiente de título: una sesión nueva o tras /clear. Al reanudar no; tras compactar,
     # lo que hubiera (una sesión compactada antes de su primer prompt sigue pendiente).
     case "$source" in
@@ -1039,10 +1051,12 @@ cmd_status() {
     if read_state "$STATE_DIR/$pane" state name sid _; then
         if [ -n "$conv" ] && [ "$conv" != "${sid:-}" ]; then
             write_state "$pane" "${state:-idle}" "$name" "$conv"
+            note_start "$pane"
             cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
         fi
     else
         write_state "$pane" idle "${cwd##*/}" "$conv"
+        note_start "$pane"
         state=idle
         cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
     fi
@@ -1167,7 +1181,7 @@ copilot_title() {
 # la última de la carpeta, que puede ser otra conversación. Al salir sin haber
 # empezado una sesión no avisa, pero el título vuelve a cambiar: si ya no corre (agent_gone),
 # su estado se borra. Cualquier otro cambio de título (una shell que lo pone en cada prompt) no
-# toca nada y sale antes del candado.
+# toca nada y sale antes del candado. cmd_clear lo llama tras borrar por un final llegado de fuera.
 cmd_title_changed() {
     local pane="${1:-}" cmd="" title="" agent="" pane_pid=""
     [ -n "$pane" ] || return 0
@@ -1182,6 +1196,7 @@ cmd_title_changed() {
     copilot_title "$cmd" "$title" || return 0
     pane_path "$pane"
     write_state "$pane" idle "$(basename "${PANE_PATH:-/}")" "$(copilot_session "$pane_pid")" copilot
+    note_start "$pane" "$pane_pid"
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
 
@@ -1205,30 +1220,38 @@ runs_under() {
     return 1
 }
 
-# ¿Es el final de un agente que ya no es el del panel $1? El que matan «Recargar agente» o
-# respawn-pane -k puede acabar después de que haya empezado el nuevo. Lo es si este hook corre
-# fuera del árbol del panel y el agente con el que está marcado (no el que acaba, que puede ser
-# de otra clase) corre en él. Un agente muerto sin relevo no lo es: su panel se limpia.
+# El final que llega de fuera del árbol del panel $1, cuyo proceso es $2, ¿es de un agente
+# reemplazado? El que matan «Recargar agente» o respawn-pane -k puede acabar después de que haya
+# empezado el nuevo. Lo es si el estado lo empezó un agente de ese proceso (<panel>.panepid) y el
+# agente con el que está marcado (no el que acaba, que puede ser de otra clase) corre en él: la
+# shell que lanzó a uno que ha muerto lo sobrevive.
 late_end() {
-    local pane_pid agent=""
-    pane_pid="$(tmux display-message -p -t "$1" '#{pane_pid}' 2>/dev/null)"
-    runs_under "$pane_pid" && return 1
+    local started="" agent=""
+    [ -f "$STATE_DIR/$1.panepid" ] && IFS= read -r started < "$STATE_DIR/$1.panepid"
+    [ -n "$started" ] && [ "$started" = "$2" ] || return 1
     read_state "$STATE_DIR/$1" _ _ _ agent || return 1
-    tree_runs "$pane_pid" "${agent:-claude}"
+    tree_runs "$2" "${agent:-claude}"
 }
 
 # SessionEnd de Claude Code o de Copilot CLI, o a mano sin entrada, que borra sin comprobar nada.
-# El de un agente reemplazado no borra nada (late_end). Tras un /clear (reason clear) los
-# compañeros siguen abiertos, así que sus marcas se quedan.
+# El de un agente reemplazado no borra nada si el nuevo ya ha empezado (late_end). Si llega de
+# fuera y borra, un Copilot CLI que ya puso su título se marca aquí: title-changed no hace nada
+# mientras hay estado. Tras un /clear (reason clear) los compañeros siguen abiertos, así que sus
+# marcas se quedan.
 cmd_clear() {
-    local reason="" keep=""
+    local reason="" keep="" pane_pid="" outside=""
     [ -n "${TMUX_PANE:-}" ] || return 0
     if [ -n "$PAYLOAD" ]; then
-        late_end "$TMUX_PANE" && return 0
+        pane_pid="$(tmux display-message -p -t "$TMUX_PANE" '#{pane_pid}' 2>/dev/null)"
+        if ! runs_under "$pane_pid"; then
+            late_end "$TMUX_PANE" "$pane_pid" && return 0
+            outside=1
+        fi
         reason="$(jq -r '.reason // empty' <<< "$PAYLOAD" 2>/dev/null)"
     fi
     [ "$reason" = clear ] && keep=keep-teammates
     forget_pane "$TMUX_PANE" "$keep"
+    [ -z "$outside" ] || cmd_title_changed "$TMUX_PANE"
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
 }
 

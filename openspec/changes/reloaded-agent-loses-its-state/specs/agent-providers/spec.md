@@ -4,7 +4,7 @@
 
 ### Requirement: The end of a replaced agent leaves the new one's state
 
-When the session of a Claude Code or a Copilot CLI that no longer runs in a pane ends after the agent that replaced it has started there, the kit SHALL keep the pane's mark, state, session and folder. The end of the session of the agent that runs in the pane, and the one of an agent that left with no other in its place, SHALL clear them.
+When the session of a Claude Code or a Copilot CLI that no longer runs in a pane ends after the agent that replaced it has started there, the kit SHALL keep the pane's mark, state, session and folder. The end of the session of the agent that runs in the pane, and the one of an agent that left with no other in its place, SHALL clear them. When the new agent has reported nothing yet, the old one's SHALL go too, and a Copilot CLI that has already set its title SHALL be marked at once.
 
 #### Scenario: A reloaded Claude Code whose old session ends late
 
@@ -18,6 +18,12 @@ When the session of a Claude Code or a Copilot CLI that no longer runs in a pane
 - **GIVEN** pane `%7` of `dev-box` with Copilot CLI, run again there with `tmux respawn-pane -k`, and the kit has marked the pane for the new one
 - **WHEN** the end of the old Copilot CLI's session reaches the kit
 - **THEN** the pane keeps Copilot CLI's mark and its state
+
+#### Scenario: A Copilot CLI replaced before its first message
+
+- **GIVEN** pane `%7` of `dev-box` with Copilot CLI busy on session `abc`, run again there with `tmux respawn-pane -k` and `--resume=def`, and no message sent to the new one
+- **WHEN** the end of the old Copilot CLI's session reaches the kit, before or after the new one sets its title
+- **THEN** the pane ends marked with Copilot CLI, idle, with session `def`
 
 #### Scenario: The agent ends its own session
 
