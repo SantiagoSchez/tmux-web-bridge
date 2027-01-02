@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "f94c68576bffa95b1f60671fcc970ca3ce63e5d6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-02T20:33:20.605Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -144,8 +160,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": "The owner asks to fix it in this pull request: the four texts live in one place",
       "route": "fix",
