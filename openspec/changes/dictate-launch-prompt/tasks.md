@@ -92,9 +92,9 @@
 <!-- ka-step: 4 -->
 
 - [x] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [ ] 8.2 `pnpm --filter web test` and `pnpm --filter web typecheck`.
+- [x] 8.2 `pnpm --filter web test` and `pnpm --filter web typecheck`.
 - [x] 8.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
-- [ ] 8.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
+- [x] 8.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -108,7 +108,7 @@
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
 - [ ] 10.2 Run `/ka:adversarial-review dictate-launch-prompt`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 10.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.

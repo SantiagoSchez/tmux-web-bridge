@@ -30,7 +30,7 @@ The dialog SHALL ask its client for the machines, the folders and the branches, 
 
 ### Requirement: The open list closes before the dialog
 
-The client SHALL be told when a list or a sheet of the dialog opens and closes, and SHALL be able to close it. Escape SHALL close the open list and leave the dialog, and the client's own dialog around it, open. With nothing open, Escape SHALL ask the client to close the dialog. A dictation SHALL count as something open from its first press until its last text is in: while it records, Escape and the client's order to close SHALL only discard it; while the hub finishes it, neither SHALL lose its text.
+The client SHALL be told when a list or a sheet of the dialog opens and closes, and SHALL be able to close it. Escape SHALL close the open list and leave open the dialog and the client's own around it. With nothing open, Escape SHALL ask the client to close the dialog. A dictation SHALL count as something open from its first press until its last text is in: while it records, Escape and the client's order to close SHALL only discard it; while the hub finishes it, neither SHALL lose its text.
 
 #### Scenario: Escape inside a client's modal dialog
 
