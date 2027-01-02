@@ -72,7 +72,7 @@ The hub SHALL NOT give a message whose receiver closed in a worktree to a window
 
 ### Requirement: An agent opened again starts in its worktree
 
-The window of a receiver that closed SHALL start at the top folder of the worktree the hub keeps for it, when that is still a linked worktree of the same repository, and otherwise where any window twb opens does. When the machine does not answer whether it is, the hub SHALL open no window and the message SHALL end as undeliverable.
+The window of a receiver that closed SHALL start at the top folder of the worktree the hub keeps for it, when that is still a linked worktree of the same repository, and otherwise where any window twb opens does. When the machine does not answer, or its git cannot say, whether it is, the hub SHALL open no window and the message SHALL end as undeliverable.
 
 #### Scenario: The worktree is still there
 
@@ -103,6 +103,12 @@ The window of a receiver that closed SHALL start at the top folder of the worktr
 - **GIVEN** a message for an agent that closed in a worktree was accepted, and its machine does not answer whether the worktree is there
 - **WHEN** the time of that check ends
 - **THEN** no window opens, the message ends as undeliverable and its sender is told that the window could not be opened
+
+#### Scenario: git fails on the machine
+
+- **GIVEN** the worktree of the agent that closed is there, and git fails on its machine, as with a broken configuration or the repository's own folder out of reach
+- **WHEN** a message for that agent is accepted
+- **THEN** no window opens, and the message ends as undeliverable
 
 #### Scenario: Another agent works in the worktree
 
@@ -165,6 +171,12 @@ The header given to an agent opened again SHALL name the folder it starts in. It
 - **GIVEN** the agent `tests`, at `mac:%5`, is open in the worktree where the window opened again
 - **WHEN** the agent opened again starts
 - **THEN** the header names `tests` and `mac:%5`, and asks it to agree with that agent before it changes files
+
+#### Scenario: Two agents opened again at once in one worktree
+
+- **GIVEN** the agents `pagos` and `tests` closed in the same worktree, and a reply to each is accepted at once
+- **WHEN** twb opens the window of `pagos` and then the one of `tests`
+- **THEN** the header of `tests` names `pagos`, and asks it to agree with that agent before it changes files
 
 #### Scenario: A second message for the window just opened
 
@@ -300,3 +312,37 @@ Once a message to a window that is not open is accepted, and with a team permiss
 - **GIVEN** a machine whose kit is newer than the hub
 - **WHEN** an agent replies to one that closed
 - **THEN** the command prints that twb opens it again and names no folder, with no error
+
+### Requirement: Only a window opened later takes the place of a closed one
+
+The hub SHALL give a message whose receiver closed to another window of its name only when that window was opened after the receiver closed, and is of no other worktree (see «An agent of another worktree does not take the place of a closed one»). A window that was open beside the receiver is another agent: the message SHALL never go to it, whatever its name is or becomes. The same SHALL hold for a reply, for the card of a message that waits and for the notices of twb.
+
+#### Scenario: Another agent of the same name was open beside the receiver
+
+- **GIVEN** two windows `tests` of `api` run an agent each, a message to the first was accepted, and the first closed before the delivery
+- **WHEN** the hub checks the receiver
+- **THEN** it opens a window `tests` in `api` for the message, and types nothing into the second one
+
+#### Scenario: A window opened after the receiver closed
+
+- **GIVEN** a message to window `tests` of `api` waits, and that window closed in no worktree, with no other agent of its name beside it
+- **WHEN** a window `tests` with an agent opens in `api` later, by the owner or by twb for another message
+- **THEN** the message goes to that agent once accepted, and the hub opens no other window for it
+
+#### Scenario: A window that takes the name later
+
+- **GIVEN** windows `tests` and `docs` of `api` run an agent each, a message to `tests` was accepted, and `tests` closed before the delivery
+- **WHEN** `docs` is renamed to `tests`
+- **THEN** the message does not go to it, and the hub opens a window `tests` for it
+
+#### Scenario: The hub was stopped when the receiver closed
+
+- **GIVEN** two windows `tests` of `api` run an agent each and a message to the first waits, and the first closes while the hub is stopped
+- **WHEN** the hub starts and the owner accepts the message
+- **THEN** it opens a window `tests` for it, and types nothing into the second one
+
+#### Scenario: A notice to a sender that closed beside another of its name
+
+- **GIVEN** the owner rejected a message whose sender's window closed, and another agent of its name is open
+- **WHEN** the hub checks the sender
+- **THEN** it drops the notice and types nothing into the other one

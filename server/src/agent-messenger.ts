@@ -1036,10 +1036,22 @@ export class AgentMessenger {
     }
   }
 
-  /** The agents open in a worktree by the last reading of its machine, but the one of `except`, as a header names them. */
+  /**
+   * The agents open in a worktree, but the one of `except`, as a header names them: those a reading of
+   * its machine places there, and those of the windows twb opened there that it says nothing of yet.
+   */
   private agentsIn(h: HostMonitor, folder: string, except: string): string[] {
+    const pid = h.snapshot.serverPid ?? null;
+    const opened = this.deps.messages.list.filter((m) => m.openedIn?.folder === folder && m.openedIn.worktree === 'its' && m.to.host === h.id && m.to.serverPid === pid);
     const panes = h.snapshot.sessions.flatMap((s) => s.windows.flatMap((w) => w.panes));
-    return panes.filter((p) => p.id !== except && p.worktreeAt?.folder === folder && agentOf(p)).map((p) => agentNamed(this.ref(h, p.id)));
+    return panes.flatMap(({ id, worktreeAt }) => {
+      if (id === except || (worktreeAt !== undefined && worktreeAt?.folder !== folder)) return [];
+      const m = opened.find((o) => o.to.pane === id);
+      const ref = this.ref(h, id);
+      if (ref.agent) return worktreeAt || m ? [agentNamed(ref)] : [];
+      // No agent: it is still to come, unless one was seen there, which has left, or its start failed.
+      return m && !this.hasStarted(m) && !this.failedAt(m.to) ? [agentNamed({ ...ref, agent: m.to.agent })] : [];
+    });
   }
 
   /**

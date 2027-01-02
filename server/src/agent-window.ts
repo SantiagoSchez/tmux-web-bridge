@@ -73,8 +73,9 @@ async function worktreeState(host: HostMonitor, machine: MachineFolders, { folde
     return '';
   });
   // Half a line, of an answer that was cut, says nothing.
-  const { git, worktrees, gitDirs } = parseGit(out.slice(0, out.lastIndexOf('\n') + 1));
-  if (!git.has(folder) || (root !== undefined && !git.has(root))) throw new Error(`${host.name} no contesta si el worktree «${folder}» sigue ahí`);
+  const { git, worktrees, gitDirs, failed } = parseGit(out.slice(0, out.lastIndexOf('\n') + 1));
+  const unanswered = (path: string) => !git.has(path) || failed.has(path);
+  if (unanswered(folder) || (root !== undefined && unanswered(root))) throw new Error(`${host.name} no contesta si el worktree «${folder}» sigue ahí`);
   const there = worktrees.get(folder);
   if (there?.folder !== folder || there.repo !== repo) return 'gone';
   return root === undefined || gitDirs.get(root) === repo ? 'its' : 'not-added';

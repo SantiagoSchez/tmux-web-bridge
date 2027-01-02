@@ -68,6 +68,18 @@
   - tmux and the hub stopped and started between the reply and its acceptance: it opens in its worktree
   - Two closed agents named `pagos`, both answered in one go: two windows, each in its own worktree with its own reply
 
+## 6b. Fix of the review before the pull request
+
+- [x] 6b.1 Bring the deltas, `design.md`, `README.md` and `server-standards.md` up to date: the team permission and the worktrees of an added repository in `agent-families` (R1-03), a window opened later in another worktree in «Only a window opened later takes the place of a closed one» (R1-04), and the scenarios of 6b.3 and 6b.4
+- [x] 6b.2 Delegate this group to `ka-developer`: layer server, findings R1-01 and R1-02, tasks 6b.3 and 6b.4, `design.md` (D2, D3, D4 and D5) and the spec deltas
+  - Handed back with both tasks done. Not tried on macOS nor its bash 3.2; the script ran in sh, dash, bash and zsh
+- [x] 6b.3 Test-first in `git.test.ts`, `agent-window.test.ts` and `agent-messenger.test.ts`: a git that fails on a worktree that is there (a broken configuration, the repository's folder out of reach, a git that exits with an error, and one that gives no git dir) opens no window, for the worktree and for the added folder of a team permission; a deleted folder inside another repository, and a plain folder in none, still count as gone (R1-01)
+  - Seen failing before the code: «Missing expected rejection: a broken configuration, space closed» and, in the messenger, `accepted` instead of `failed` and `not-opened`. The folders that still count as gone passed at once, and fail under a script that always prints `F` or does not look whether the folder is there
+- [x] 6b.4 Test-first in `agent-messenger.test.ts`: two agents of different names that closed in one worktree, both answered in one pass; the header of the second names the first, and once its window closed it does not (R1-02)
+  - Seen failing before the code: `others` undefined instead of the name of the first agent. The cases that leave an agent out (window closed, agent gone, start failed, folder read elsewhere, another tmux server) passed at once, and each fails under a mutation of its condition
+- [x] 6b.5 Run `/opsx:verify` and the full test commands of group 7, and commit with `/ka:commit` once they pass
+  - `/opsx:verify`: no divergence. Server 3848 of 3848, the six host-kit scripts and web 1174 pass, with the typechecks. The check of 6.1 gives the same four results again
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -91,8 +103,10 @@
 ## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 9.2 Run `/ka:adversarial-review reopen-agent-in-its-worktree`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - Every scenario of the delta has its test or its check in `scripts/test-agent.sh`, and the code follows D1 to D8: nothing to fix. Full commands at `1fe0dd69`, after the documentation: server 3831 of 3831, the six host-kit scripts and web 1174 pass, with the typechecks
+- [x] 9.2 Run `/ka:adversarial-review reopen-agent-in-its-worktree`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+  - Recorded as round 1, `pre-pr`, at `1fe0dd69`: four REQUIRED (R1-01 to R1-04), no suggestion and no question. Fixed in group 6b
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 

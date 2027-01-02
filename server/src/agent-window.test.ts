@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { deliveredText, findAgentWindow } from '../../shared/agent-messages.js';
@@ -353,6 +353,77 @@ test('a machine that does not answer whether the worktree is there opens no wind
   for (const [name, on] of Object.entries(machines)) await assert.rejects(open('silent', 'pagos', machine([added(shop)]), { worktree }, on), unanswered, `${name}, space open`);
   assert.equal(await show('=silent:', '#{session_windows}'), '1');
   assert.deepEqual(limits, [10_000, 10_000]);
+});
+
+/** The machine whose scripts that run git come after `setup`, which breaks it. */
+const broken = (setup: string) => answering((script, timeoutMs) => exec.shell(`${setup}; ${script}`, timeoutMs));
+
+/** Shell words that put first in the PATH a `git` of that body. */
+function stubbedGit(body: string): string {
+  const bin = mkdtempSync(join(dir, 'git-'));
+  writeFileSync(join(bin, 'git'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  return `PATH=${bin}:$PATH`;
+}
+const realGit = execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+/** A git configuration no git can read. */
+function brokenConfig(): string {
+  const path = join(mkdtempSync(join(dir, 'c-')), 'gitconfig');
+  writeFileSync(path, '[');
+  return `export GIT_CONFIG_GLOBAL=${path}`;
+}
+
+test('a git that fails on a worktree that is there opens no window', { skip }, async () => {
+  const shop = repository(folder('failing'));
+  const worktree = linked(shop);
+  const machines = {
+    'a broken configuration': broken(brokenConfig()),
+    'git exits with an error': broken(stubbedGit('exit 128')),
+    'no git dir': broken(stubbedGit(`case "$*" in *--absolute-git-dir*) exit 128;; esac\nexec ${realGit} "$@"`)),
+  };
+  const unanswered = { message: `Dev box no contesta si el worktree «${worktree.folder}» sigue ahí` };
+  const refused = async (when: string) => {
+    for (const [name, on] of Object.entries(machines)) await assert.rejects(open('failing', 'pagos', machine([added(shop)]), { worktree }, on), unanswered, `${name}, ${when}`);
+    renameSync(worktree.repo, `${shop}.git`);
+    await assert.rejects(open('failing', 'pagos', machine([added(shop)]), { worktree }), unanswered, `the repository out of reach, ${when}`);
+    renameSync(`${shop}.git`, worktree.repo);
+  };
+  const before = await sessionNames();
+  await refused('space closed');
+  assert.deepEqual(await sessionNames(), before);
+
+  await openedSpace('failing', shop);
+  await refused('space open');
+  assert.equal(await show('=failing:', '#{session_windows}'), '1');
+});
+
+test("only in added folders, a git that fails on the added folder opens no window, though it answers for the worktree", { skip }, async () => {
+  const shop = repository(folder('halfway'));
+  const worktree = linked(shop);
+  await openedSpace('halfway', shop);
+  const onShop = (then: string) => broken(stubbedGit(`[ "$2" = '${shop}' ] && ${then}\nexec ${realGit} "$@"`));
+  const machines = {
+    'git exits with an error': onShop('exit 128'),
+    'no git dir': onShop('case "$*" in *--absolute-git-dir*) exit 128;; esac'),
+  };
+  for (const [name, on] of Object.entries(machines)) {
+    await assert.rejects(open('halfway', 'pagos', machine([added(shop)]), { addedOnly: true, worktree }, on), { message: `Dev box no contesta si el worktree «${worktree.folder}» sigue ahí` }, name);
+  }
+  assert.equal(await show('=halfway:', '#{session_windows}'), '1');
+});
+
+test('a worktree deleted, or a plain folder in no repository in its place, is gone also where git fails', { skip }, async () => {
+  const shop = repository(folder('broken-gone'));
+  await openedSpace('broken-gone', shop);
+  const deleted = linked(shop, 'x', join(shop, '.worktrees-x'));
+  rmSync(deleted.folder, { recursive: true });
+  const plain = linked(shop);
+  rmSync(plain.folder, { recursive: true });
+  mkdirSync(plain.folder);
+
+  for (const [name, worktree] of Object.entries({ deleted, plain })) {
+    const opened = await open('broken-gone', name, machine([added(shop)]), { worktree }, broken(brokenConfig()));
+    assert.deepEqual([opened.folder, opened.worktree], [shop, 'gone'], name);
+  }
 });
 
 test("only in added folders, a worktree of the added folder's repository counts wherever it lies, whatever of the repository the folder is", { skip }, async () => {

@@ -65,6 +65,7 @@ Once the pane, its agent or its window is gone it is kept. `emptied` and `placed
 `openAgentWindow` takes the worktree and runs `gitScript([folder], { changes: false })`, parsed by `parseGit`, with a limit of 10 seconds. The window opens there only when the folder is the top folder of a linked worktree whose repository is the stored one. One script and one parser give both sides of the comparison, so a symlink in the path (`/tmp` on macOS) cannot make them differ. It runs through `host.exec.shell`, over SSH on a remote machine.
 
 - Deleted, no longer a worktree, or a worktree of another repository: the window opens where it does today.
+- git fails although the folder is there and it, or a folder above it, holds a `.git` (a broken configuration, the repository's own folder out of reach, an owner git does not trust): that says nothing of the worktree, so it counts as no answer (D3). The script prints a line of its own for it, `F`, apart from the `N` of a folder in no repository, and the scanner goes on reading both the same. A folder where git does answer that it is in no work tree, as a project whose `.git` leads to a bare repository, stays `N`: as an added folder it would otherwise stop every opening under a team permission. The added folder of D5 gets the same rule.
 - A subfolder: the window opens at the worktree's top folder, which is what is stored.
 - The path goes to tmux through `tmuxArg`, which expands nothing of it.
 
@@ -74,7 +75,7 @@ The message ends as `not-opened` with the reason, and its sender is told. Openin
 
 ### D4. A worktree another agent already uses is used all the same, and the agent is told
 
-Three ways out: open there, open in the main folder, or open nothing. In the main folder the agent would change files on the main branch with no idea that its work is elsewhere, which cannot be told apart from correct work until someone looks. Two agents in one worktree can overwrite each other, yet everything stays on that branch, in a folder the owner already gave both, and the header lets them agree. Opening nothing would lose replies for a harmless case, such as an agent that only reads. So the window opens in the worktree and the header names the other agents open in it, taken from the last reading of the machine (`PaneInfo.worktreeAt.folder`).
+Three ways out: open there, open in the main folder, or open nothing. In the main folder the agent would change files on the main branch with no idea that its work is elsewhere, which cannot be told apart from correct work until someone looks. Two agents in one worktree can overwrite each other, yet everything stays on that branch, in a folder the owner already gave both, and the header lets them agree. Opening nothing would lose replies for a harmless case, such as an agent that only reads. So the window opens in the worktree and the header names the other agents open in it, taken from the last reading of the machine (`PaneInfo.worktreeAt.folder`) and, since that one knows nothing yet of a window twb opened a moment ago, from the messages whose window started in that folder (`openedIn`). Of two agents opened again at once, only the second is told: the first already has its prompt, and the second is asked to write to it.
 
 ### D5. Under a team permission the worktree has to be of the added folder's repository
 

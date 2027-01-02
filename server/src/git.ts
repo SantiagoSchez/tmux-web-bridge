@@ -116,9 +116,19 @@ export async function folderRepo(exec: Pick<TmuxExec, 'shell'>, target: TaskTarg
 }
 
 /**
+ * The line of a folder that answers no top folder: F when it is there with a `.git` at it or above
+ * and git fails, so nothing is known of it; else N, also where git answers that it is in no work tree.
+ */
+const NO_TOP_SCRIPT =
+  `k=N; if [ -d "$p" ]; then d=$(cd "$p" 2>/dev/null && pwd -P) || d=$p; while :; do ` +
+  `if [ -e "$d/.git" ] || [ -L "$d/.git" ]; then [ "$(git -C "$p" rev-parse --is-inside-work-tree 2>/dev/null)" = false ] || k=F; break; fi; ` +
+  `case $d in /) break;; */*) d=\${d%/*}; d=\${d:-/};; *) break;; esac; done; fi; ` +
+  `printf '%s\\t%s\\n' "$k" "$p"`;
+
+/**
  * One shell script for every folder: $HOME, then each one's top folder, git dir and branch
- * (or N: not in a repo), and the URL of its `origin` remote when it has one; then, once per top
- * folder, its active OpenSpec changes when it runs the ka harness (change-progress.ts). With
+ * (or N: not in a repo, F: git failed on one that is), and the URL of its `origin` remote when it
+ * has one; then, once per top folder, its active OpenSpec changes when it runs the ka harness (change-progress.ts). With
  * `changes: false` the script leaves that part out and reads nothing under `openspec/`.
  */
 export function gitScript(paths: string[], { changes = true }: { changes?: boolean } = {}): string {
@@ -126,7 +136,7 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
   const tail = changes ? `printf '%s' "$tops" | sort -u | while IFS= read -r top; do ${CHANGES_SCRIPT}done; ` : '';
   return (
     `printf 'H\\t%s\\n' "$HOME"; tops=; for p in ${each}; do ` +
-    `top=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null) || { printf 'N\\t%s\\n' "$p"; continue; }; ` +
+    `top=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null) || { ${NO_TOP_SCRIPT}; continue; }; ` +
     `gd=$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null); ` +
     `b=$(git -C "$p" symbolic-ref --short -q HEAD 2>/dev/null); ` +
     `printf 'G\\t%s\\t%s\\t%s\\t%s\\n' "$p" "$top" "$gd" "$b"; ` +
@@ -142,6 +152,7 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
  * for each folder in a repository the linked worktree it is in, null outside one, and the git
  * dir its repository's worktrees share; the active changes of each folder in a repository that
  * has any; and the URL of the `origin` remote of each one that has it (repositories).
+ * `failed` holds the folders git failed on: they read as outside a repository, but may not be.
  */
 export function parseGit(out: string): {
   home?: string;
@@ -150,6 +161,7 @@ export function parseGit(out: string): {
   gitDirs: Map<string, string>;
   changes: Map<string, ChangeProgress[]>;
   remotes: Map<string, string>;
+  failed: Set<string>;
 } {
   let home: string | undefined;
   const git = new Map<string, PaneGit | null>();
@@ -157,11 +169,16 @@ export function parseGit(out: string): {
   const gitDirs = new Map<string, string>();
   const remotes = new Map<string, string>();
   const topOf = new Map<string, string>();
+  const failed = new Set<string>();
   const lines = out.split('\n');
   for (const line of lines) {
     const [kind, path, top, gitDir, branch] = line.split('\t');
     if (kind === 'H') home = path || undefined;
     else if (kind === 'N' && path) git.set(path, null);
+    else if (kind === 'F' && path) {
+      git.set(path, null);
+      failed.add(path);
+    }
     // Here the third field is the URL.
     else if (kind === 'R' && path && top) remotes.set(path, top);
     else if (kind === 'G' && path) {
@@ -172,7 +189,7 @@ export function parseGit(out: string): {
       if (top && gitDir) {
         worktrees.set(path, repo ? { folder: top, repo } : null);
         gitDirs.set(path, repo ?? gitDir);
-      }
+      } else if (top) failed.add(path);
     }
   }
   const byTop = parseChanges(lines);
@@ -181,7 +198,7 @@ export function parseGit(out: string): {
     const found = byTop.get(top);
     if (found?.length) changes.set(path, found);
   }
-  return { home, git, worktrees, gitDirs, changes, remotes };
+  return { home, git, worktrees, gitDirs, changes, remotes, failed };
 }
 
 /**

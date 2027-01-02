@@ -3308,3 +3308,153 @@ test('under the permission no window opens in a worktree once its space has no a
   assert.deepEqual(opened(w, 'mac'), []);
   assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure], ['failed', 'not-opened']);
 }));
+
+test('a git that fails on the worktree, or on the added folder of a team permission, opens nothing and tells the sender', world(async (w) => {
+  const shop = repository(w.devBox, 'shop');
+  const pagos = linked(w.devBox, shop, 'pagos');
+  await closedIn(w, pagos.folder, pagos);
+  writeFileSync(join(w.devBox.home, '.gitconfig'), '[');
+  const id = await answerTo(w, 1);
+  await check(w);
+  const m = w.messages.get(id)!;
+  assert.deepEqual([m.status, m.failure, m.reason], ['failed', 'not-opened', `No se pudo abrir el agente: Dev box no contesta si el worktree «${pagos.folder}» sigue ahí`]);
+  assert.deepEqual([opened(w, 'dev-box'), w.devBox.launches], [[], []]);
+  assert.match(pastedInto(w, 'mac').at(-1)!, /could not be delivered: twb could not open the agent\./);
+}));
+
+test('under the permission a git that fails on the added folder opens no window', world(async (w) => {
+  const api = repository(w.mac, 'api');
+  const pagos = linked(w.mac, api, 'pagos');
+  await childClosedIn(w, pagos);
+  const bin = join(w.dir, 'bin');
+  mkdirSync(bin);
+  const realGit = execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  writeFileSync(join(bin, 'git'), `#!/bin/sh\n[ "$2" = '${api}' ] && exit 128\nexec ${realGit} "$@"\n`, { mode: 0o755 });
+  w.mac.path = `${bin}:${process.env.PATH}`;
+  const { id, by } = await w.messenger.reply('dev-box', 1, { from: '%3', text: 'sigue' });
+  await w.messenger.settled();
+  assert.deepEqual([by, w.messages.get(id)!.status, w.messages.get(id)!.failure, opened(w, 'mac')], ['team', 'failed', 'not-opened', []]);
+}));
+
+// ---------------------------------------------------------------- two agents opened again in one worktree
+
+/** `checkout` and `tests` of shop work in one worktree, send a message each to mac, 1 and 2, and both close. */
+async function twoInOne(w: World): Promise<{ shop: string; pagos: WorktreeAt }> {
+  const shop = repository(w.devBox, 'shop');
+  const pagos = linked(w.devBox, shop, 'pagos');
+  w.devBox.spaces.shop.tests = [{ id: '%30' }];
+  for (const pane of ['%3', '%30']) worksIn(w.devBox, pane, pagos.folder, pagos);
+  await accept(w, 'mac:%2', 'uno');
+  await accept(w, 'mac:%2', 'dos', '%30');
+  await check(w);
+  stays(w.devBox, 'shop');
+  delete w.devBox.spaces.shop.checkout;
+  delete w.devBox.spaces.shop.tests;
+  await check(w);
+  return { shop, pagos };
+}
+
+test('two agents that closed in one worktree, both answered in one pass: the header of the second names the first', world(async (w) => {
+  await twoInOne(w);
+  for (const id of [1, 2]) await w.messenger.reply('mac', id, { from: '%2', text: `hecho ${id}` });
+  holdShop(w);
+  w.messenger.decide(3, 'accept');
+  w.messenger.decide(4, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual([3, 4].map((id) => w.messages.get(id)!.openedIn!.others), [undefined, ['«checkout» (Claude Code, dev-box:%20)']]);
+  await reads(w);
+  const command = w.devBox.launches.find((l) => l.pane === '%21')!.command;
+  assert.match(command, /Also open in that worktree: «checkout» \(Claude Code, dev-box:%20\)\. Agree with them before you change files\./);
+}));
+
+interface FirstIs {
+  w: World;
+  shop: string;
+  pagos: WorktreeAt;
+}
+/** The agent of the window opened first runs, and took its message. */
+async function running({ w }: FirstIs): Promise<void> {
+  await reads(w);
+  starts(w.devBox, '%20');
+  await check(w);
+}
+/** What became of the first window by the time the second agent opens, and whether its header names it. */
+const OTHERS: [string, boolean, (first: FirstIs) => Promise<void>][] = [
+  ['its terminal has no agent yet', true, async () => {}],
+  ['its folder is read and its agent is not seen yet', true, async ({ w, pagos }) => void worksIn(w.devBox, '%20', pagos.folder, { ...pagos })],
+  ['its agent runs and its folder is not read yet', true, running],
+  [
+    'its agent runs and its folder is read',
+    true,
+    async (first) => {
+      await running(first);
+      worksIn(first.w.devBox, '%20', first.pagos.folder, { ...first.pagos });
+    },
+  ],
+  [
+    'its window closed',
+    false,
+    async (first) => {
+      await running(first);
+      delete first.w.devBox.spaces.shop.checkout;
+    },
+  ],
+  [
+    'its agent left',
+    false,
+    async (first) => {
+      await running(first);
+      Object.assign(first.w.devBox.pane('%20'), { command: 'zsh', state: null });
+    },
+  ],
+  [
+    'its agent never started',
+    false,
+    async ({ w }) => {
+      w.devBox.boots = () => {};
+      await reads(w);
+    },
+  ],
+  ['its folder is read in the main checkout', false, async ({ w, shop }) => void worksIn(w.devBox, '%20', shop, null)],
+  [
+    'tmux restarted and another agent has its pane id',
+    false,
+    async (first) => {
+      await running(first);
+      first.w.devBox.serverPid = 200;
+      first.w.devBox.spaces.shop.checkout = [{ id: '%20' }];
+    },
+  ],
+];
+for (const [when, named, becomes] of OTHERS) {
+  test(`an agent opened again in the worktree of one opened just before is ${named ? '' : 'not '}told of it when ${when}`, world(async (w) => {
+    const first = { w, ...(await twoInOne(w)) };
+    holdShop(w);
+    await w.messenger.reply('mac', 1, { from: '%2', text: 'hecho 1' });
+    w.messenger.decide(3, 'accept');
+    await w.messenger.idle();
+    await until(() => w.messages.get(3)!.prompted === true);
+    await becomes(first);
+    await w.messenger.reply('mac', 2, { from: '%2', text: 'hecho 2' });
+    w.messenger.decide(4, 'accept');
+    await w.messenger.check();
+    // A restarted tmux has its time to restore its windows.
+    w.now.t += 30_000;
+    await w.messenger.check();
+    const { openedIn } = w.messages.get(4)!;
+    assert.deepEqual([openedIn?.folder, openedIn?.others], [first.pagos.folder, named ? ['«checkout» (Claude Code, dev-box:%20)'] : undefined]);
+    await reads(w);
+  }));
+}
+
+test('the agent twb is starting in the worktree is named as the one the machine starts', world(async (w) => {
+  await twoInOne(w);
+  w.devBox.command = 'agy';
+  for (const id of [1, 2]) await w.messenger.reply('mac', id, { from: '%2', text: 'hecho' });
+  holdShop(w);
+  w.messenger.decide(3, 'accept');
+  w.messenger.decide(4, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual(w.messages.get(4)!.openedIn!.others, ['«checkout» (Antigravity, dev-box:%20)']);
+  await reads(w);
+}));

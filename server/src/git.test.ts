@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -717,4 +717,68 @@ test('the panes take the repository of their folder, and lose it when it has non
   assert.equal(changes(), 2);
   scanner.apply(shown);
   assert.equal(shown[0].windows[0].panes[0].repo, undefined);
+});
+
+test('a git that fails on a folder that is there in a repository is told apart from a folder in none, and the panes read both the same', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    const repo = join(home, 'shop');
+    const git = repository(repo, home);
+    const linked = join(home, "página con 'comillas\" y $x");
+    git('worktree', 'add', '-q', '--detach', linked);
+    mkdirSync(join(linked, 'server'));
+    const link = join(home, 'enlace');
+    symlinkSync(join(linked, 'server'), link);
+    // Deleted inside the main checkout, so that a folder above it holds a .git.
+    const deleted = join(repo, 'deleted');
+    const plain = join(home, 'suelta');
+    mkdirSync(plain);
+    const inRepo = [linked, join(linked, 'server'), link, repo];
+    const inNone = [plain, deleted, join(home, 'no-existe')];
+    const paths = [...inRepo, ...inNone];
+
+    const broken = join(home, 'broken');
+    mkdirSync(broken);
+    writeFileSync(join(broken, '.gitconfig'), '[');
+    const stub = (name: string, body: string) => {
+      const bin = join(home, name);
+      mkdirSync(bin);
+      writeFileSync(join(bin, 'git'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      return `${bin}:${process.env.PATH}`;
+    };
+    const realGit = execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    const noGitDir = stub('no-git-dir', `case "$*" in *--absolute-git-dir*) exit 128;; esac\nexec ${realGit} "$@"`);
+    const failing = { 'a broken configuration': [broken, process.env.PATH!], 'git exits with an error': [home, stub('exits', 'exit 128')] } as const;
+    const read = async (shell: string[], [at, path]: readonly [string, string], dirs: string[]) => parseGit(await machine(at, path, shell).shell(gitScript(dirs, { changes: false })));
+
+    for (const shell of SHELLS) {
+      for (const [name, on] of Object.entries(failing)) {
+        const found = await read(shell, on, paths);
+        assert.deepEqual([...found.failed], inRepo, `${name}, ${shell.join(' ')}`);
+        assert.deepEqual([...found.git], paths.map((path) => [path, null]), `${name}, ${shell.join(' ')}`);
+        assert.equal(found.worktrees.size, 0);
+      }
+      const found = await read(shell, [home, noGitDir], paths);
+      assert.deepEqual([...found.failed], inRepo, `no git dir, ${shell.join(' ')}`);
+      assert.deepEqual(found.git.get(repo), { branch: 'main' });
+      assert.deepEqual((await read(shell, [home, process.env.PATH!], paths)).failed, new Set(), shell.join(' '));
+    }
+
+    // A bare repository with its worktrees beside it, and a git dir: git answers that neither is a work tree.
+    const project = join(home, 'project');
+    execFileSync('git', ['init', '-q', '--bare', join(project, '.bare')], { env: { PATH: process.env.PATH, HOME: home } });
+    writeFileSync(join(project, '.git'), 'gitdir: ./.bare\n');
+    // A .git that leads nowhere, as one on a disk that is not mounted.
+    const unmounted = join(home, 'unmounted');
+    mkdirSync(unmounted);
+    symlinkSync(join(home, 'no-disk'), join(unmounted, '.git'));
+    // The repository's own folder, out of reach of its worktree.
+    renameSync(join(repo, '.git'), join(home, 'moved.git'));
+    for (const shell of SHELLS) {
+      const found = await read(shell, [home, process.env.PATH!], [project, join(home, 'moved.git'), unmounted, ...inRepo, ...inNone]);
+      assert.deepEqual([...found.failed], [unmounted, linked, join(linked, 'server'), link], shell.join(' '));
+    }
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });
