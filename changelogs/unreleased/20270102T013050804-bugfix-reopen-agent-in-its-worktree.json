@@ -2,5 +2,6 @@
   "type": "fixed",
   "scope": "server",
   "description": "Corregida la carpeta en la que se vuelve a abrir un agente cerrado cuando le llega un mensaje o una respuesta: si trabajaba en un worktree que sigue ahí, se abre en él y no en la carpeta principal del proyecto. El mensaje le dice en qué carpeta está, y dos agentes con el mismo nombre en worktrees distintos vuelven cada uno al suyo",
-  "breaking": false
+  "breaking": false,
+  "pr": "285"
 }

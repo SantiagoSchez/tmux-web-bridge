@@ -107,7 +107,8 @@
   - Every scenario of the delta has its test or its check in `scripts/test-agent.sh`, and the code follows D1 to D8: nothing to fix. Full commands at `1fe0dd69`, after the documentation: server 3831 of 3831, the six host-kit scripts and web 1174 pass, with the typechecks
 - [x] 9.2 Run `/ka:adversarial-review reopen-agent-in-its-worktree`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Recorded as round 1, `pre-pr`, at `1fe0dd69`: four REQUIRED (R1-01 to R1-04), no suggestion and no question. Fixed in group 6b
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [x] 9.3 Open the pull request with `/ka:commit --pr`
+  - PR #285
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 10. Update the feature catalogue
