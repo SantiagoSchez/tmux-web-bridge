@@ -79,12 +79,24 @@ export function teamBoard(does: Partial<Record<Name, Does>> = {}): Fleet & { tas
  * its own in the window, in `state`.
  */
 export function beside(fleet: Fleet & { tasks: BoardTask[] }, name: Name, agent: AgentId, state: PaneState): typeof fleet {
-  const t = fleet.tasks.find((x) => x.id === name)!;
-  t.origin = { kind: 'agent', title: AGENTS[name].name };
+  const t = launched(fleet, name).tasks.find((x) => x.id === name)!;
   const host = fleet.hosts.find((h) => h.id === t.host)!;
   const window = host.sessions.flatMap((s) => s.windows).find((w) => w.id === t.window!.window)!;
   const index = window.panes.length;
   window.panes.push({ ...window.panes[0]!, id: `%9${index}`, index, active: false, command: agent, agent, state, changes: undefined });
+  return fleet;
+}
+
+/** `fleet` with the card of `name` as that of a launched task. */
+function launched(fleet: Fleet & { tasks: BoardTask[] }, name: Name): typeof fleet {
+  fleet.tasks.find((x) => x.id === name)!.origin = { kind: 'agent', title: AGENTS[name].name };
+  return fleet;
+}
+
+/** `fleet` with the agent of `name` as one that the agent of `by` opened, whatever opened it before. */
+export function under(fleet: Fleet & { tasks: BoardTask[] }, name: Name, by: Name): typeof fleet {
+  const t = fleet.tasks.find((x) => x.id === name)!;
+  t.parent = { task: by, host: AGENTS[by].host, space: AGENTS[by].host === 'mac' ? 'api' : 'shop', windowName: AGENTS[by].name };
   return fleet;
 }
 

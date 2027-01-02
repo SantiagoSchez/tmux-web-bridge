@@ -251,6 +251,13 @@ A warning SHALL count as sent once a browser accepted it. While notifications ar
 - **WHEN** the hub reads other machines
 - **THEN** it sends no warning about the month that ended
 
+#### Scenario: Reached with the app in view
+
+- **GIVEN** the owner works at a computer with the app in view and notifications on, and has them on in a phone too
+- **WHEN** `octo-dev` reaches 90 %
+- **THEN** one push goes to the computer and none to the phone
+- **AND** later readings below the next threshold send nothing
+
 ### Requirement: The machine's curl settings never send the token to the hub
 
 What a machine answers the hub SHALL NOT hold the Copilot account's token, whatever the machine's `~/.curlrc` asks `curl` to print. The rest of those settings, a proxy among them, SHALL keep working.

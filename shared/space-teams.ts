@@ -13,6 +13,10 @@ export interface TeamRow extends ListedSpace {
   card: string;
   /** Whether its space has a card of its own: without one, its row is the only place of that space. */
   spaceCarded: boolean;
+  /** Whether it is on the same machine as the window it hangs from directly. */
+  sameMachine: boolean;
+  /** Whether it is listed in the same space as that window. */
+  sameSpace: boolean;
   /** The windows of the agents it opened, by the number of their space and then their own. */
   rows: TeamRow[];
 }
@@ -116,7 +120,9 @@ export function spaceCards(spaces: readonly ListedSpace[], tasks: readonly Board
   const rowsUnder = (key: string): TeamRow[] =>
     (below.get(key) ?? []).map((child) => {
       const { listed, window } = placed.get(child)!;
-      return { ...listed, window, card: cards.get(child)!.id, spaceCarded: carded.has(listed), rows: rowsUnder(child) };
+      const above = placed.get(key)!.listed;
+      const sameMachine = listed.host.id === above.host.id;
+      return { ...listed, window, card: cards.get(child)!.id, spaceCarded: carded.has(listed), sameMachine, sameSpace: listed === above, rows: rowsUnder(child) };
     });
 
   const top = (key: string): string => {

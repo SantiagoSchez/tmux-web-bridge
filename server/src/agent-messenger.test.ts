@@ -88,7 +88,7 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
       return { folders, command };
     },
     push: {
-      send: async (p, _only, options) => {
+      send: async (p, options) => {
         w.pushes.push(p);
         w.abouts.push(options?.about);
         return 1;

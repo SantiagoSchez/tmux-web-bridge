@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Los agentes de un equipo ya no repiten la máquina ni el espacio del agente que los lanzó: la máquina aparece solo si es otra, en la lista lateral, en el tablero «Agentes» y en «Sus agentes», y el nombre del espacio, en la lista, solo si es otro. Al pasar el ratón por la lista se ven siempre el espacio y, si hay varias, la máquina",
+  "breaking": false,
+  "pr": "280"
+}

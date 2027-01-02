@@ -15,7 +15,7 @@ import { ConnectionRegistry } from '../connections.js';
 import { FamilyNotices } from '../family-notices.js';
 import type { HostMonitor, PaneContext } from '../host.js';
 import { Notifier } from '../notifications.js';
-import type { PushService, QuietReason } from '../push.js';
+import { PushService, type QuietReason } from '../push.js';
 import { TallWindows } from '../tall-window.js';
 import { FakeMachine, box, EMPTY_BOX, type Call } from './agent-machine.js';
 
@@ -93,14 +93,9 @@ export function familyWorld(fn: (w: Family) => Promise<void>): () => Promise<voi
       const tasks: BoardTask[] = [];
       const pushes: PushPayload[] = [];
       const w = { now, calls, devBox, mac, hosts, tasks, pushes, quiet: null as QuietReason | null, conns: new ConnectionRegistry() } as Family;
-      const push = {
-        quiet: () => w.quiet,
-        has: () => true,
-        send: async (p: PushPayload) => {
-          pushes.push(p);
-          return 1;
-        },
-      } as unknown as PushService;
+      // What holds a notice back is asked of the hub's own service; what it would send is recorded.
+      const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => w.quiet, w.conns, (id) => hosts.get(id)?.snapshot);
+      push.send = async (p) => (pushes.push(p), 1);
       w.messages = new AgentMessageStore(dir, () => now.t);
       w.launches = new AgentLaunchStore(dir, w.messages, () => now.t);
       const messenger = new AgentMessenger({

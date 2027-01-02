@@ -44,7 +44,7 @@ function setup(t: TestContext, state: { accounts: GeminiAccount[]; hosts?: HostI
     hosts: () => state.hosts ?? [machine('dev-box')],
     activity: log,
     push: {
-      send: async (p, _only, options) => {
+      send: async (p, options) => {
         pushes.push(p);
         noticed.push({ about: options?.about, entries: log.list.length });
         return 1;
@@ -231,7 +231,7 @@ function restartSetup(t: TestContext, send: (p: PushPayload) => Promise<number> 
   const deps = {
     activity: log,
     push: {
-      send: (p: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout }) => {
+      send: (p: PushPayload, options?: { about?: NoticeAbout }) => {
         pushes.push(p);
         noticed.push({ about: options?.about, entries: log.list.length });
         return send(p);

@@ -4,6 +4,7 @@ import {
   DEFAULT_TASK_SETTINGS,
   DONE_KEEP_MS,
   duplicateError,
+  doneHeld,
   expiredDone,
   finishedPanes,
   moveProblem,
@@ -746,6 +747,20 @@ test('a task in Done whose window is open with an agent is neither removed nor e
   // What a machine that does not answer has open is not known.
   assert.deepEqual(expiredDone(all, now, () => ({ ...open, status: 'error' })), []);
   assert.equal(openWithAgent(written, { ...open, status: 'error' }), false);
+});
+
+test('what keeps a done task is its agent still open or its machine not answering', () => {
+  const done = { column: 'done' as const };
+  const open = hostWith([windowOf('@1', [withAgent('%5', 'idle')]), windowOf('@2', [pane('%2', null)])]);
+  assert.equal(doneHeld(inWindow(done), open), 'open');
+  assert.equal(doneHeld(session('@1', done), open), 'open');
+  assert.equal(doneHeld(session('@2', done), open), null, 'a shell');
+  assert.equal(doneHeld(session('@3', done), open), null, 'a closed window');
+  assert.equal(doneHeld(inWindow(done), { ...open, serverPid: 200 }), null, 'another tmux server');
+  assert.equal(doneHeld(inWindow(done), { ...open, status: 'error' }), 'offline');
+  assert.equal(doneHeld(inWindow(done), { ...open, status: 'connecting' }), 'offline');
+  assert.equal(doneHeld(inWindow(done), undefined), null, 'a machine out of the panel');
+  assert.equal(doneHeld(task('linux-box', done), { ...open, status: 'error' }), null, 'a task with no window');
 });
 
 test('the owner is waited for on a question, a permission, a finished turn, a failed launch and a lost window', () => {

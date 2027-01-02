@@ -5627,13 +5627,64 @@ textarea.text-input {
     scroll-snap-type: none;
   }
 }
+/* A computer's heads are all as tall as the one with «Limpiar», so every list starts at one line. */
+.tb-column-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: calc(var(--tap) + 8px);
+  padding: 4px 6px 4px 0;
+}
 .tb-column-head {
   margin: 0;
-  padding: 10px 10px 6px;
+  padding: 0 10px;
   font-size: 15px;
 }
-.tb-column-head + .tb-column-scroll {
+.tb-column-top + .tb-column-scroll {
   padding-top: 4px;
+}
+/* A phone's has no head: «Limpiar» takes a row over the cards, out of their scroll. */
+.tb-clear {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+}
+.tb-column > .tb-clear {
+  padding: 8px 10px 0;
+}
+.tb-column > .tb-clear + .tb-column-scroll {
+  padding-top: 8px;
+}
+.tb-clear .btn {
+  padding: 0 12px;
+  font-size: 13px;
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tb-column-top {
+    min-height: 40px;
+  }
+  .tb-clear .btn {
+    min-height: 32px;
+  }
+}
+/* «Hechas» is focused from code. An outline of what scrolls would go under its cards, and the column
+   clips what is outside: the ring is drawn over the whole column instead. */
+.tb-column-scroll:focus-visible {
+  outline: none;
+}
+.tb-column:has(> .tb-column-scroll:focus-visible) {
+  position: relative;
+}
+.tb-column:has(> .tb-column-scroll:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 2px solid var(--mauve);
+  border-radius: 11px;
+  pointer-events: none;
 }
 .tb-list {
   list-style: none;

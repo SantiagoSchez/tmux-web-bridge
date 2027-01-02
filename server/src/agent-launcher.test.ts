@@ -32,7 +32,7 @@ interface World {
   fail: { message: string | null };
   /** What the queue's launches wait for once their line is typed, as their agents start; rejected, one did not. */
   starting: { wait: Promise<void> | null };
-  pushes: { payload: PushPayload; about?: NoticeAbout; evenWhenQuiet?: boolean }[];
+  pushes: { payload: PushPayload; about?: NoticeAbout }[];
   events: Omit<ActivityEvent, 'id' | 'at'>[];
   placed: unknown[][];
   launches: AgentLaunchStore;
@@ -95,7 +95,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       const launches = new AgentLaunchStore(dir, messages, () => now.t);
       const tokens = new Set(['linux-box', 'mac']);
       const machineFolders = (host: HostMonitor) => ({ folders: all.find((m) => m.id === host.id)!.folders, command: 'claude' });
-      const push = { send: async (payload: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout; evenWhenQuiet?: boolean }) => (pushes.push({ payload, about: options?.about, evenWhenQuiet: options?.evenWhenQuiet }), 1) };
+      const push = { send: async (payload: PushPayload, options?: { about?: NoticeAbout }) => (pushes.push({ payload, about: options?.about }), 1) };
       const activity = { add: (e: Omit<ActivityEvent, 'id' | 'at'>) => (events.push(e), { ...e, id: events.length, at: now.t }) };
       const world = { order: [] as SpaceRef[] } as World;
       const listed = () => listSpaces(world.order, all.map((m) => m.snapshot));
@@ -173,7 +173,6 @@ test('a launch with no permission waits for the owner, who is told, and opens no
   assert.deepEqual(sent!.payload.actions?.map((a) => a.action), ['agent:accept', 'agent:reject']);
   assert.deepEqual([sent!.payload.agentMessage, sent!.about], [{ id }, { kind: 'launch', id }]);
   assert.match(sent!.payload.body, /Pagos.*mac.*shop.*Haz los pagos/);
-  assert.ok(!sent!.evenWhenQuiet, 'the mute and the quiet schedule hold it like any other');
 }));
 
 test('the notice of a launch with long names and a long prompt fits what Web Push carries, and says how much is missing', world(async (w) => {

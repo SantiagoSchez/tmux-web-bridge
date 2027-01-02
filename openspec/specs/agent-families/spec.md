@@ -51,7 +51,7 @@ A card SHALL keep its place in the family when the agent of its window restarts.
 
 ### Requirement: The orchestrator's card shows its agents
 
-The card of an agent that opened others SHALL hold them as its team: a row per agent, under the one that opened it and in the order they were opened, with its mascot, its window, its state and for how long, the progress of its change, its machine and its branch. An agent in a row SHALL have no card of its own. The detail SHALL show the same rows under «Sus agentes». Pressing a row SHALL open that agent's detail, and pressing the message it carries, its conversation.
+The card of an agent that opened others SHALL hold them as its team: a row per agent, under the one that opened it and in the order they were opened, with its mascot, its window, its state and for how long, the progress of its change, its branch and, unless said right above, its machine. An agent in a row SHALL have no card of its own. The detail SHALL show the same rows under «Sus agentes». Pressing a row SHALL open that agent's detail, and pressing the message it carries, its conversation.
 
 #### Scenario: Agents on two machines
 
@@ -517,3 +517,43 @@ An agent of a team whose column is «Trabajando» SHALL have a card of its own t
 - **GIVEN** «plan» in «En reposo» with its team folded, and «api», which it opened, at work
 - **WHEN** the owner looks at the board
 - **THEN** «api» has its card in «Trabajando», and the folded team shows its gap
+
+### Requirement: A row of a team leaves out the machine of the line above
+
+A row of a team, on the card and under «Sus agentes», SHALL NOT say its machine when it is that of the agent that opened it, in whatever space, and the line of that one says it or leaves it out by this same rule. The card and the head of the detail say theirs; the gap of an agent with a card of its own does not. A row with no machine and no branch SHALL have no line for them.
+
+#### Scenario: An agent in the space of its orchestrator
+
+- **GIVEN** «plan» and «tests», which it opened, in the space «shop» of «linux-box»
+- **WHEN** the owner looks at the card of «plan», or at «Sus agentes» in its detail
+- **THEN** the row of «tests» says its branch and no machine
+
+#### Scenario: An agent in another space
+
+- **GIVEN** «plan» in the space «shop» of «linux-box», which opened «docs» in the space «api» of «linux-box» and «lint» on «mac»
+- **WHEN** the owner looks at the card of «plan», or at «Sus agentes» in its detail
+- **THEN** the row of «docs» says no machine, and the one of «lint» says «mac»
+
+#### Scenario: An agent opened by one of its agents
+
+- **GIVEN** «plan» on «linux-box», which opened «api» on «mac», which opened «api-tests» on «mac» and «docs» on «linux-box»
+- **WHEN** the owner looks at the card of «plan»
+- **THEN** the row of «api» says «mac», the one of «api-tests» says no machine, and the one of «docs» says «linux-box»
+
+#### Scenario: Under a gap
+
+- **GIVEN** «plan» opened «api», which waits for the owner on a card of its own, and «api» opened «api-tests» on its own machine
+- **WHEN** the owner looks at the team of «plan»
+- **THEN** the row of «api-tests», under the gap of «api», says its machine
+
+#### Scenario: An agent in the queue
+
+- **GIVEN** «plan» launched «docs» on its own machine and «lint» on another one, and both are in the queue, with no window yet
+- **WHEN** the owner looks at the card of «plan»
+- **THEN** the row of «docs» says no machine, and the one of «lint» says its own
+
+#### Scenario: Neither machine nor branch
+
+- **GIVEN** «tests» on the machine of «plan», in a folder with no repository
+- **WHEN** the owner looks at the card of «plan»
+- **THEN** the row of «tests» ends at its state, with no empty line under it

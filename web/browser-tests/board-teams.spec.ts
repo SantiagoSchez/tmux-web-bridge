@@ -2,7 +2,7 @@
 // the agents it opened as rows, and one that waits for the owner leaves for a card of its own.
 
 import type { Locator, Page } from '@playwright/test';
-import { beside, crowd, finished, LONG, openBoard, teamBoard } from './board-fleet';
+import { beside, crowd, finished, LONG, openBoard, teamBoard, under } from './board-fleet';
 import { expect, test, type Panel } from './panel';
 
 const card = (page: Page, id: string) => page.locator(`.tb-card[data-task="${id}"]`);
@@ -21,6 +21,10 @@ const lines = (of: Locator) =>
       return '  '.repeat(Math.max(0, depth)) + read;
     }),
   );
+
+/** What each row says of where it runs, by the card of its agent: null for a row with no such line. */
+const wheres = (of: Locator) =>
+  of.evaluate((el) => Object.fromEntries([...el.querySelectorAll('.tb-team-row')].map((line) => [line.getAttribute('data-task'), line.querySelector('.tb-team-where')?.textContent ?? null])));
 
 test.describe('the ways between a team, its cards and their details', () => {
   const chip = (page: Page, id: string) => card(page, id).getByRole('button', { name: 'Del equipo de plan' });
@@ -294,8 +298,8 @@ test.describe('the team of an orchestrator at work', () => {
     await expect(tests.locator('.tb-team-state b')).toHaveText('Trabajando');
     await expect(tests.locator('.tb-team-state > span').first()).toHaveText('4 min');
     await expect(tests.getByRole('img', { name: '7/23 (30 %)' })).toHaveText('7/23');
-    await expect(tests.locator('.tb-team-where')).toHaveText('linux-boxshop-tests');
-    await expect(row(page, 'review').locator('.tb-team-where')).toHaveText('mac');
+    await expect(tests.locator('.tb-team-where')).toHaveText('shop-tests');
+    await expect(row(page, 'endpoints').locator('.tb-team-where')).toHaveText('macapi-endpoints');
   });
 
   test('says on the row of a queued agent that it is in the queue, and its place', async ({ panel, page }) => {
@@ -346,6 +350,51 @@ test.describe('the team of an orchestrator at work', () => {
 
     await expect(column(page, 'working').locator('.tb-empty')).toHaveText('Nadie trabajando ahora mismo.');
     await expect(column(page, 'resting').locator('.tb-column-head')).toHaveText('En reposo 1');
+  });
+});
+
+test.describe('the machine on the rows of a team', () => {
+  const onCard = (page: Page) => team(page, 'plan');
+  const inDetail = (page: Page) => page.locator('.tb-detail .tb-family-detail');
+  const openPlan = (page: Page) => card(page, 'plan').locator('.tb-card-hit').click({ position: { x: 6, y: 6 } });
+
+  test('is said only by the row of an agent on another machine than the line above, on the card and under «Sus agentes»', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard({ docs: 'busy', lint: 'busy' }));
+    // «tests» and «docs» are in the space of «plan», «lint» in another one of its machine, and «review»
+    // on the machine of «endpoints», the mac. A row with neither machine nor branch has no line for them.
+    const said = { tests: 'shop-tests', endpoints: 'macapi-endpoints', review: null, docs: null, lint: null };
+
+    await expect.poll(() => wheres(onCard(page))).toEqual(said);
+    await openPlan(page);
+    await expect.poll(() => wheres(inDetail(page))).toEqual(said);
+  });
+
+  test('is compared with the line right above, not with the top of the team', async ({ panel, page }) => {
+    // Under «tests», which leaves it out too.
+    await openBoard(panel, page, under(teamBoard({ docs: 'busy' }), 'docs', 'tests'));
+    await expect.poll(async () => (await wheres(onCard(page))).docs).toBeNull();
+
+    // In the space of «plan», but under «endpoints», on the mac: a row that said nothing would read as being there.
+    panel.show(under(teamBoard({ docs: 'busy' }), 'docs', 'endpoints'));
+    await expect.poll(async () => (await wheres(onCard(page))).docs).toBe('linux-box');
+  });
+
+  test('is said under a gap, which does not say it, and not under the row the detail has in its place', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard({ endpoints: 'attention' }));
+
+    await expect.poll(() => wheres(onCard(page))).toEqual({ tests: 'shop-tests', review: 'mac' });
+    await openPlan(page);
+    await expect.poll(() => wheres(inDetail(page))).toEqual({ tests: 'shop-tests', endpoints: 'macapi-endpoints', review: null });
+  });
+
+  test('is said by the row of a queued agent only when its machine is another, on the card and under «Sus agentes»', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard({ docs: 'queued', endpoints: 'queued', review: undefined }));
+    // Neither has a window yet: «docs» is to run on the machine of «plan», «endpoints» on the mac.
+    const said = { tests: 'shop-tests', endpoints: 'mac', docs: null };
+
+    await expect.poll(() => wheres(onCard(page))).toEqual(said);
+    await openPlan(page);
+    await expect.poll(() => wheres(inDetail(page))).toEqual(said);
   });
 });
 

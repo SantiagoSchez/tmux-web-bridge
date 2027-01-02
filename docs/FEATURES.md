@@ -310,12 +310,12 @@ Si el Claude Code de la máquina tiene hooks `WorktreeRemove` de tipo orden para
 ### El resultado, en «Actividad»
 <!-- capability: worktree-removal; requirement: the-owner-learns-the-result -->
 
-Cada borrado deja una entrada en «Actividad», en «Todo» y en «Tareas», con el worktree, su rama y si se borró o por qué no, por ejemplo con el principio del mensaje de git. Si falla, llega además una notificación push, que respeta el silencio y el horario de descanso; si sale bien, no llega ninguna.
+Cada borrado deja una entrada en «Actividad», en «Todo» y en «Tareas», con el worktree, su rama y si se borró o por qué no, por ejemplo con el principio del mensaje de git. Si falla, se envía además una notificación push, con las mismas reglas que las demás (ver [Notificaciones](#notificaciones)); si sale bien, ninguna.
 
 ### Un borrado a medias por un reinicio
 <!-- capability: worktree-removal; requirement: a-deletion-cut-by-a-restart-is-reported -->
 
-Si el servidor central se reinicia mientras borra un worktree, al volver lo cuenta como un fallo, en «Actividad» y con una notificación: «El hub se reinició mientras borraba el worktree». No lo intenta otra vez ni vuelve a ejecutar el hook.
+Si el servidor central se reinicia mientras borra un worktree, al volver lo cuenta como un fallo, en «Actividad» y con una notificación, que sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): «El hub se reinició mientras borraba el worktree». No lo intenta otra vez ni vuelve a ejecutar el hook.
 
 ## Pestañas del agente
 
@@ -1150,6 +1150,50 @@ Mientras dura el silencio, la campana aparece tachada y dice hasta cuándo: «Si
 
 El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los mensajes y los lanzamientos de agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de los agentes, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
 
+### Los avisos llegan solo al dispositivo que usas
+<!-- capability: push-notifications; requirement: every-notice-goes-only-to-the-device-where-the-owner-is -->
+
+Con «Silenciar mientras lo uso», mientras trabajas en un dispositivo las notificaciones llegan solo a él, traten de lo que traten: la pregunta de un agente, un mensaje que espera tu decisión, una automatización que no se ha podido lanzar o el cambio de una cuenta. Si estás en el ordenador con twb oculto, el aviso sale ahí y el móvil no suena. Si trabajas en dos ordenadores a la vez, llega a los dos.
+
+Cuando no estás en ninguno, o donde estás no tienes activadas las notificaciones, llegan a todos los dispositivos que las tengan. El silencio de la campana y el horario de descanso mandan siempre: mientras duran, no llega ninguna, tampoco al dispositivo que usas.
+
+### Con twb a la vista no te avisa de lo que ya enseña
+<!-- capability: push-notifications; requirement: the-app-in-view-replaces-the-notices-it-shows -->
+
+Mientras trabajas en un dispositivo con twb a la vista, no llega a ninguno la notificación de lo que ya ves en «Pendientes» o en «Actividad»: un agente que pregunta, un mensaje o un lanzamiento que espera tu decisión, una automatización que ha fallado. Es así aunque en ese dispositivo no tengas activadas las notificaciones.
+
+Lo que no sale en ninguna de las dos listas sí llega, y solo al dispositivo que usas: por ejemplo, un turno terminado cuyo agente ya está en 🤖, o la pregunta de un agente de una máquina que acaba de perder la conexión. Si twb está a la vista en un ordenador en el que no estás, no cuenta: el aviso llega a todos los dispositivos.
+
+### Si el dispositivo que usas no recibe el aviso, va a todos
+<!-- capability: push-notifications; requirement: a-notice-the-owner-s-device-does-not-take-goes-to-every-device -->
+
+Si un aviso enviado solo al dispositivo que usas no se puede entregar, por ejemplo porque su navegador ya no está suscrito, el servidor central lo manda a todos los que tienen activadas las notificaciones. Sigue siendo el mismo aviso: al resolverlo, se cierra en todos los que lo enseñan.
+
+No hay segundo envío si entretanto lo has resuelto, has silenciado las notificaciones, ha empezado el horario de descanso o has puesto a la vista twb, que ya lo enseña.
+
+### La notificación de prueba llega al dispositivo que la pide
+<!-- capability: push-notifications; requirement: the-test-notification-ignores-where-the-owner-is -->
+
+«Enviar prueba» manda la notificación al dispositivo en el que lo pulsas, aunque tengas twb a la vista o estés trabajando también en otro.
+
+### «Silenciar mientras lo uso» vale para todas las pestañas
+<!-- capability: push-notifications; requirement: silencing-while-at-a-device-holds-in-every-tab -->
+
+Si tienes twb abierto en varias pestañas o ventanas del mismo navegador, activar o desactivar «Silenciar mientras lo uso» en una vale al momento para las demás, sin recargarlas: su interruptor cambia también, y todas empiezan o dejan de decirle al servidor central que estás en ese dispositivo. Solo la pestaña en la que lo activas pide el permiso del navegador.
+
+Si lo desactivas mientras otra pestaña aún está empezando a detectar si estás, esa se queda desactivada, sin mostrar ningún error. Y si el navegador había retirado el permiso, al activarlo de nuevo en una pestaña y concederlo vuelve a funcionar también en las demás.
+
+### El log dice a qué dispositivo fue cada aviso
+<!-- capability: push-notifications; requirement: the-log-says-where-the-owner-s-presence-sent-a-notice -->
+
+Cuando el dispositivo que usas decide adónde va una notificación, el log del servidor central lo cuenta en una línea `[push]` con el título del aviso:
+
+- no se envía porque tienes twb a la vista, con el nombre del dispositivo;
+- va solo a donde estás, con el nombre de cada dispositivo;
+- no ha llegado al dispositivo donde estás y se envía a todos.
+
+La notificación de prueba no deja ninguna de estas líneas.
+
 ### Las notificaciones llegan se llame como se llame la máquina
 <!-- capability: push-notifications; requirement: every-push-carries-a-topic-the-push-services-accept -->
 
@@ -1427,7 +1471,7 @@ Al pasar una máquina a otra cuenta de Gemini, por ejemplo con «Usar aquí» en
 ### «Actividad» avisa de cuándo reiniciar
 <!-- capability: gemini-accounts; requirement: actividad-says-when-a-machine-s-agy-can-be-restarted -->
 
-En cuanto ningún `agy` de una máquina con un cambio pendiente está trabajando ni esperando una respuesta, «Actividad» dice, una sola vez por cambio, que ya se puede reiniciar el `agy` de esa máquina con la cuenta nueva, con el botón «Reiniciar agy». Si al cambiar todos estaban parados, lo dice en el momento y sin notificación push. Si el cambio tuvo que esperar a que un `agy` terminara su turno, además llega una notificación push que abre el panel en «Actividad». Aunque ese `agy` vuelva a trabajar y termine otra vez antes de reiniciarlo, no se añade una segunda entrada. El servidor central no reinicia nada por sí mismo.
+En cuanto ningún `agy` de una máquina con un cambio pendiente está trabajando ni esperando una respuesta, «Actividad» dice, una sola vez por cambio, que ya se puede reiniciar el `agy` de esa máquina con la cuenta nueva, con el botón «Reiniciar agy». Si al cambiar todos estaban parados, lo dice en el momento y sin notificación push. Si el cambio tuvo que esperar a que un `agy` terminara su turno, además se envía una notificación push que abre el panel en «Actividad», con las mismas reglas que las demás (ver [Notificaciones](#notificaciones)). Aunque ese `agy` vuelva a trabajar y termine otra vez antes de reiniciarlo, no se añade una segunda entrada. El servidor central no reinicia nada por sí mismo.
 
 ### «Reiniciar agy» retoma cada conversación
 <!-- capability: gemini-accounts; requirement: reiniciar-agy-resumes-each-agy-on-its-conversation -->
@@ -1459,7 +1503,7 @@ El servidor central solo cambia la cuenta de Gemini de una máquina cuando se le
 ### Aviso al pasar un umbral
 <!-- capability: gemini-accounts; requirement: the-hub-warns-when-a-machine-s-gemini-account-passes-a-threshold -->
 
-«Aviso de límites», en Ajustes › Antigravity, tiene un umbral para el límite de Gemini de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto, cada uno un número entero del 1 al 100. Cuando la cuenta de Gemini de una máquina llega a uno de ellos, el servidor central avisa en «Actividad» y con una notificación push, diciendo la máquina, su cuenta, el límite, su uso y, si la hay, la cuenta de Gemini con más margen: por ejemplo, que «personal» en `dev-box` ha pasado el 91 % de su límite de Gemini de 5 horas y que «trabajo» tiene margen. Si ninguna otra cuenta está por debajo de los dos umbrales, el aviso no propone ninguna.
+«Aviso de límites», en Ajustes › Antigravity, tiene un umbral para el límite de Gemini de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto, cada uno un número entero del 1 al 100. Cuando la cuenta de Gemini de una máquina llega a uno de ellos, el servidor central avisa en «Actividad» y con una notificación push, diciendo la máquina, su cuenta, el límite, su uso y, si la hay, la cuenta de Gemini con más margen: por ejemplo, que «personal» en `dev-box` ha pasado el 91 % de su límite de Gemini de 5 horas y que «trabajo» tiene margen. Si ninguna otra cuenta está por debajo de los dos umbrales, el aviso no propone ninguna. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)); la entrada de «Actividad» sale siempre.
 
 - Avisa una vez por máquina y ventana del límite: aunque el uso siga subiendo, no vuelve a avisar hasta que ese límite se reinicia.
 - Los límites de Claude y GPT nunca avisan, ni al 99 %.
@@ -1562,7 +1606,7 @@ El servidor central manda una notificación push cuando una cuenta en uso llega 
 ### Avisos de Copilot que no llegaron
 <!-- capability: copilot-usage; requirement: a-copilot-warning-nobody-received-is-sent-later -->
 
-Un aviso solo cuenta como enviado cuando lo ha aceptado algún navegador. Mientras las notificaciones estén silenciadas o en horario de descanso, o si ningún navegador lo acepta, el servidor central lo vuelve a intentar en cada lectura siguiente, con el umbral más avanzado que se haya alcanzado para entonces. Si `octo-dev` llega al 90 % durante el horario de descanso, el aviso sale con la primera lectura después de que termine. Si el mes se reinicia antes, ya no se avisa del mes que terminó. Un servicio de notificaciones que no contesta se da por fallido al cabo de un tiempo, y las cuentas se siguen leyendo cada 10 minutos.
+Un aviso solo cuenta como enviado cuando lo ha aceptado algún navegador. Mientras las notificaciones estén silenciadas o en horario de descanso, o si ningún navegador lo acepta, el servidor central lo vuelve a intentar en cada lectura siguiente, con el umbral más avanzado que se haya alcanzado para entonces. Si `octo-dev` llega al 90 % durante el horario de descanso, el aviso sale con la primera lectura después de que termine. Si el mes se reinicia antes, ya no se avisa del mes que terminó. Como este aviso no sale en «Pendientes» ni en «Actividad», si estás trabajando con twb a la vista llega igualmente, solo al dispositivo que usas, y cuenta como enviado. Un servicio de notificaciones que no contesta se da por fallido al cabo de un tiempo, y las cuentas se siguen leyendo cada 10 minutos.
 
 ## Pegar en el terminal
 
@@ -1959,6 +2003,45 @@ Si el servidor central no encuentra el agente, o la máquina no está conectada,
 <!-- capability: task-board; requirement: done-keeps-its-tasks-for-7-days -->
 
 Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Se queda más tiempo si su agente sigue abierto o si su máquina no responde: en ese caso, hasta que la máquina responde y se sabe que el agente está cerrado. Si la tarea vuelve a Doing, al llegar otra vez a Done empieza a contar de nuevo los 7 días.
+
+### Vaciar «Hechas» de una vez
+<!-- capability: task-board; requirement: the-owner-clears-hechas-at-once -->
+
+El botón «Limpiar» de «Hechas» quita del tablero, de una vez y en todos los dispositivos, las tareas de la columna que se pueden quitar, sin esperar a que pasen los 7 días. En el ordenador está en la cabecera de la columna; en el móvil, encima de las tarjetas, siempre a la vista por mucho que bajes. Si no hay ninguna que se pueda quitar, por ejemplo porque la columna está vacía o porque sus agentes siguen abiertos, el botón no sale.
+
+Limpiar no cambia nada en las tarjetas de Trello, los issues ni los correos de los que venían las tareas, no cierra ningún agente y no borra ningún worktree. Si la columna se queda vacía, dice que no tiene ninguna tarjeta, no que no haya terminado nada.
+
+### Qué tareas se quedan al limpiar «Hechas»
+<!-- capability: task-board; requirement: clearing-hechas-leaves-what-the-7-days-would-leave -->
+
+«Limpiar» sigue la misma regla que [los 7 días de Done](#done-guarda-las-tareas-7-días): se quedan las tareas cuyo agente sigue abierto y las de una máquina que no responde. La confirmación dice cuántas se quedan y por qué antes de quitar nada: con una tarea en «mac», que está apagada, y otra ya cerrada en «linux-box», avisa de que una se queda porque su máquina no responde y quita solo la otra. Las tareas de una máquina que ya no está en el panel sí se quitan.
+
+El servidor central lo vuelve a comprobar cuando confirmas. Si mientras tanto has reabierto una tarea desde otro dispositivo o se ha vuelto a abrir el agente de otra, las dos se quedan en el tablero, y un aviso dice que una se queda porque su agente sigue abierto.
+
+### «Limpiar» quita solo lo que ves
+<!-- capability: task-board; requirement: clearing-hechas-removes-only-what-the-owner-has-in-view -->
+
+Solo se quitan las tareas que enseñaba «Hechas» al pulsar el botón: sus tarjetas y los agentes ya hechos de los [equipos](#sus-agentes) de esas tarjetas, estén plegados o no.
+
+| Caso | Qué pasa al limpiar |
+|---|---|
+| El tablero enseña [solo un proyecto](#ver-solo-un-proyecto) o una familia | Salen las tareas que deja ver el filtro; las demás siguen ahí al quitarlo. |
+| Un equipo entero en «Hechas» | Sale con todos sus agentes: con «plan» y sus dos agentes hechos, la confirmación dice que salen tres tareas, dos de ellas en equipos. |
+| Un agente hecho en el equipo de una tarjeta de otra columna | Se queda en su equipo. |
+| Un orquestador hecho con un agente que aún trabaja | Sale el orquestador; la tarjeta del agente se queda donde estaba y dice quién lo abrió, como «Abierto por plan». |
+| Una tarea que llega a «Hechas» con la confirmación abierta | Se queda. |
+
+### «Limpiar» pide confirmación
+<!-- capability: task-board; requirement: clearing-hechas-asks-first -->
+
+Antes de quitar nada, «Limpiar» abre una confirmación que dice cuántas tareas salen, que no se puede deshacer y que aquello de lo que venían se queda como está. Con un filtro puesto, dice también que solo sale lo que el filtro enseña. Si cancelas, pulsas Escape o tocas fuera, no se quita nada. Si el servidor central no responde al confirmar, un aviso dice qué ha fallado y las tareas se quedan.
+
+Con el teclado, la confirmación se abre con el foco en «Cancelar». Al cerrarla, el foco vuelve a «Limpiar» o, si el botón ya no está, a la columna, así que Av Pág desplaza las tarjetas que quedan. También las desplaza después de hacer clic entre dos tarjetas, como en las demás columnas.
+
+### Solo el panel limpia «Hechas»
+<!-- capability: task-board; requirement: only-the-panel-clears-hechas -->
+
+«Hechas» solo se puede limpiar desde el panel, con la sesión iniciada. Si lo pide un agente o un programa con un token de acceso, el servidor central lo rechaza con un error 401 y no quita nada. También rechaza, con un error 400, una petición que no dice qué tareas quitar, y pasa por alto las que no conoce.
 
 ### Un fondo de estrellas detrás de las columnas
 <!-- capability: task-board; requirement: the-board-has-an-animated-background -->
@@ -3028,7 +3111,7 @@ El servidor central apunta que está lanzando un mensaje antes de lanzarlo. Si s
 ### Cuando no se puede lanzar
 <!-- capability: scheduled-messages; requirement: a-message-that-cannot-launch-says-so -->
 
-Si el mensaje no se puede lanzar (la máquina no está conectada o ya no está en el panel, la carpeta ya no existe o el lanzamiento falla), el error queda en el resultado del mensaje y en la Actividad, y llega una notificación push diciendo que el mensaje programado no se ha podido lanzar. Si las notificaciones están silenciadas con la campana, o es horario de descanso, esa notificación no llega, como cualquier otra, pero el error sigue en el resultado y en la Actividad.
+Si el mensaje no se puede lanzar (la máquina no está conectada o ya no está en el panel, la carpeta ya no existe o el lanzamiento falla), el error queda en el resultado del mensaje y en la Actividad, y se envía una notificación push diciendo que el mensaje programado no se ha podido lanzar. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): si están silenciadas, es horario de descanso o estás trabajando con twb a la vista, no llega, pero el error sigue en el resultado y en la Actividad.
 
 ### La sección «Programados»
 <!-- capability: scheduled-messages; requirement: the-panel-shows-the-scheduled-messages -->
@@ -3080,7 +3163,7 @@ Si el servidor central acaba de pasar una máquina a una cuenta que también est
 ### Un solo aviso por ventana cuando no hay destino
 <!-- capability: account-auto-switch; requirement: no-target-leaves-one-warning-per-window -->
 
-Si una máquina pasa un umbral y ninguna cuenta sirve de destino, se queda en su cuenta y el servidor central avisa una vez, en «Actividad» y con una notificación push, diciendo la máquina, la cuenta y el límite. No vuelve a avisar de esa máquina, esa cuenta y ese límite hasta que la ventana del límite se reinicia, aunque el uso se lea muchas veces o venga a la vez de su propia lectura y de la línea de estado. Con los dos límites pasados, avisa como mucho una vez de cada uno.
+Si una máquina pasa un umbral y ninguna cuenta sirve de destino, se queda en su cuenta y el servidor central avisa una vez, en «Actividad» y con una notificación push, diciendo la máquina, la cuenta y el límite. No vuelve a avisar de esa máquina, esa cuenta y ese límite hasta que la ventana del límite se reinicia, aunque el uso se lea muchas veces o venga a la vez de su propia lectura y de la línea de estado. Con los dos límites pasados, avisa como mucho una vez de cada uno. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)).
 
 ### Sin idas y vueltas
 <!-- capability: account-auto-switch; requirement: no-going-back-and-forth -->
@@ -3095,12 +3178,12 @@ Si varias máquinas en la misma cuenta pasan un umbral a la vez, el servidor cen
 ### Cada cambio se avisa
 <!-- capability: account-auto-switch; requirement: each-automatic-switch-is-reported -->
 
-Cada cambio automático deja una entrada en «Actividad», con el icono 🔄 y solo bajo el filtro «Todo», y manda una notificación push. Las dos dicen la máquina, la cuenta que deja, la que estrena y el límite que pasó con su porcentaje, por ejemplo «Cuenta cambiada de Personal a Trabajo: límite de 5 h al 91 %». La notificación respeta el horario de descanso y el silencio de la campana, como cualquier otra; la entrada de «Actividad» sale siempre.
+Cada cambio automático deja una entrada en «Actividad», con el icono 🔄 y solo bajo el filtro «Todo», y manda una notificación push. Las dos dicen la máquina, la cuenta que deja, la que estrena y el límite que pasó con su porcentaje, por ejemplo «Cuenta cambiada de Personal a Trabajo: límite de 5 h al 91 %». La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): en horario de descanso, por ejemplo, no llega. La entrada de «Actividad» sale siempre.
 
 ### Un cambio que falla se avisa una vez
 <!-- capability: account-auto-switch; requirement: a-failed-automatic-switch-is-reported-once -->
 
-Si un cambio automático no se puede hacer (la máquina no está conectada, la sesión guardada ya no vale o la máquina no deja escribirla), la máquina sigue como estaba y el servidor central lo avisa, con el motivo, en «Actividad» y con una notificación push. Un fallo con el mismo motivo no se vuelve a avisar en la misma ventana del límite; uno con otro motivo, sí. Si la cuenta de la máquina cambia por cualquier vía, por ejemplo a mano desde el panel, se olvida lo avisado. Una máquina que aún está conectando, como todas justo después de arrancar el servidor central, no se decide hasta que conecta, así que no recibe un aviso falso de «sin conexión».
+Si un cambio automático no se puede hacer (la máquina no está conectada, la sesión guardada ya no vale o la máquina no deja escribirla), la máquina sigue como estaba y el servidor central lo avisa, con el motivo, en «Actividad» y con una notificación push, que sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)). Un fallo con el mismo motivo no se vuelve a avisar en la misma ventana del límite; uno con otro motivo, sí. Si la cuenta de la máquina cambia por cualquier vía, por ejemplo a mano desde el panel, se olvida lo avisado. Una máquina que aún está conectando, como todas justo después de arrancar el servidor central, no se decide hasta que conecta, así que no recibe un aviso falso de «sin conexión».
 
 ### Reintento a los 5 minutos
 <!-- capability: account-auto-switch; requirement: a-failed-switch-is-tried-again-after-5-minutes -->
@@ -3455,7 +3538,7 @@ La lista lateral enseña los espacios de todas las máquinas en una sola lista, 
 ### La etiqueta con la máquina de cada espacio
 <!-- capability: space-list; requirement: a-badge-names-the-machine-of-each-space -->
 
-Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene un solo agente o terminal, y si no, en su cabecera. Las filas de sus agentes y terminales no la llevan, salvo las que cuelgan de un orquestador. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene un solo agente o terminal, y si no, en su cabecera. Las filas de sus agentes y terminales no la llevan, salvo las que cuelgan de un agente de otra máquina (ver [Dónde está cada agente del equipo](#dónde-está-cada-agente-del-equipo)). Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
 
 La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella. En la cabecera de un espacio plegado, aunque la lista sea muy estrecha, el número de agentes y terminales y la marca de que hay un cliente de tmux conectado se ven enteros, sin que los tapen la etiqueta ni los botones; si falta sitio, se cortan antes los iconos de estado.
 
@@ -3481,7 +3564,9 @@ Cuando se cierra un agente que abrió otros, estos cuelgan del más cercano por 
 ### Dónde está cada agente del equipo
 <!-- capability: space-list; requirement: a-row-that-hangs-says-where-it-runs -->
 
-La fila que cuelga de un orquestador dice dónde está su agente: lleva su número completo, la etiqueta de su máquina si el panel tiene más de una y, en la lista detallada, el nombre de su espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, «4.2», la etiqueta «mac» y «shop» antes de la rama.
+La fila que cuelga de un orquestador lleva siempre su número completo y, de la máquina y el espacio de su agente, solo lo que cambia respecto a la fila de la que cuelga. Si está en otra máquina, lleva la etiqueta de la suya. Si está en otro espacio, la lista detallada pone el nombre del espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, con «plan» en el espacio «shop» de «linux-box», un agente suyo en «api», de la misma máquina, dice «api» y no lleva etiqueta; otro en «mac» lleva la etiqueta «mac» y el nombre de su espacio, aunque también se llame «shop».
+
+Un agente en el mismo espacio que el de encima no dice ninguna de las dos cosas: su segunda línea es solo su rama o su carpeta. Sin etiqueta, el nombre del agente ocupa su sitio, también en una pantalla táctil, donde llega hasta los botones. Al pasar el ratón por la fila se ven siempre el espacio y, si hay varias máquinas, la suya. Cuenta la fila de la que cuelga cada una, no la que encabeza el equipo: si «plan», en «linux-box», abre «api» en «mac», y «api» abre «docs» en «linux-box», las filas de «api» y de «docs» llevan etiqueta. Con una sola máquina no hay etiquetas, y el nombre del espacio sale igual, solo si es otro.
 
 Por lo demás es una fila como las otras: abre su agente, enseña sus estados y ofrece las mismas acciones. Si su espacio no tiene tarjeta propia, su menú «⋯» incluye también las opciones del espacio, como cambiarle el nombre o cerrarlo, menos las de moverlo.
 
@@ -4619,6 +4704,13 @@ Lo propio de cada agente sigue en su cuenta: una de Claude enseña sus sesiones 
 
 Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de un agente en una fila y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «OpenSpec», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
 
+### Un cambio en una pestaña conserva los de las demás
+<!-- capability: settings-screen; requirement: a-change-in-one-tab-keeps-those-made-in-the-others -->
+
+Con twb abierto en varias pestañas del mismo navegador, cambiar un ajuste de este dispositivo en una no deshace los que hayas cambiado en las otras. Si eliges el tema claro en una y luego pliegas «Máquinas» en otra que ya estaba abierta, la siguiente pestaña que abras sale con el tema claro y con «Máquinas» plegada. Si cambias el mismo ajuste en dos pestañas, se guarda el último cambio.
+
+Si el navegador no puede guardar un cambio, por ejemplo porque no le queda espacio, ese cambio sigue valiendo en la pestaña donde lo hiciste y se guarda con el siguiente que hagas en ella. Cambiar mientras tanto otro ajuste en otra pestaña no lo deshace: si habías desactivado «Silenciar mientras lo uso», ahí sigue desactivado.
+
 ### Cada ajuste, una tarjeta
 <!-- capability: settings-screen; requirement: each-setting-is-a-card -->
 
@@ -4916,7 +5008,7 @@ Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores 
 ### El mensaje espera a que decidas
 <!-- capability: agent-messaging; requirement: a-message-waits-for-the-owner-s-decision -->
 
-Un mensaje que no deja pasar ninguna regla entre espacios ni ningún permiso de equipo espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, en una tarjeta con el nombre, el espacio y la máquina del agente que lo envía y del que lo recibe, y con su texto: entero si es corto, o cortado a unas líneas, con «Ver todo» para leerlo completo. La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar». El agente que lo envió recibe el número del mensaje y que espera tu decisión.
+Un mensaje que no deja pasar ninguna regla entre espacios ni ningún permiso de equipo espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, en una tarjeta con el nombre, el espacio y la máquina del agente que lo envía y del que lo recibe, y con su texto: entero si es corto, o cortado a unas líneas, con «Ver todo» para leerlo completo. La pestaña lo cuenta con 📨. A la vez se envía una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar», con las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): si no estás trabajando en ningún dispositivo, llega a todos los que tienen activadas las notificaciones. El agente que lo envió recibe el número del mensaje y que espera tu decisión.
 
 Si el texto es largo, la notificación enseña hasta sus primeros 1000 caracteres, o menos si lleva muchos emojis u otros caracteres que ocupan más, y dice cuántos faltan. Los dos botones siguen ahí: un toque en la notificación abre el panel, donde la tarjeta del mensaje en «Pendientes» lo enseña entero con «Ver todo», y si pulsas «Aceptar» sin abrirlo, el agente de destino lo recibe completo.
 
@@ -5185,11 +5277,18 @@ Si un agente sale y vuelve a arrancar en el mismo sitio, su tarjeta sigue en la 
 ### «Sus agentes»
 <!-- capability: agent-families; requirement: the-orchestrator-s-card-shows-its-agents -->
 
-La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su máquina y su rama. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
+La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su rama y, [si es otra que la del que lo abrió](#la-máquina-solo-si-es-otra), su máquina. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
 
 Un agente que está en una fila no tiene tarjeta propia: con «plan» y «tests» en reposo, «tests» es una fila de la tarjeta de «plan», y «En reposo» no lleva ninguna tarjeta suya. Sí la tienen, y dejan un hueco en el equipo, [los que te esperan](#un-agente-que-te-espera-sale-de-su-equipo) y [los que trabajan mientras la tarjeta de su orquestador está en otra columna](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando).
 
 El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la tarjeta o en el detalle, abre el detalle de ese agente. Si la fila lleva un mensaje, pulsar el mensaje abre su [conversación](#la-conversación-de-dos-agentes).
+
+### La máquina, solo si es otra
+<!-- capability: agent-families; requirement: a-row-of-a-team-leaves-out-the-machine-of-the-line-above -->
+
+En la tarjeta de un orquestador y en «Sus agentes», la fila de un agente no dice su máquina cuando es la misma que la del que lo abrió, esté en el espacio que esté, porque sería repetirla. Con «plan» en «linux-box», la fila de «docs», también en «linux-box», lleva solo su rama, y la de «lint», en «mac», dice «mac». Lo mismo vale para los agentes que están en la cola. Una fila sin máquina ni rama que enseñar acaba en su estado, sin una línea vacía.
+
+Cada fila se compara con la del agente que lo abrió, no con el que encabeza el equipo: si «plan» abre «api» en «mac», y «api» abre «api-tests» en «mac» y «docs» en «linux-box», la fila de «api» dice «mac», la de «api-tests» no dice máquina y la de «docs» dice «linux-box». Los agentes que van debajo de un hueco dicen siempre la suya, porque el hueco no la dice.
 
 ### Un agente que te espera sale de su equipo
 <!-- capability: agent-families; requirement: an-agent-that-waits-for-the-owner-leaves-its-team -->
@@ -5385,7 +5484,7 @@ Si las carpetas con ese nombre son de repositorios distintos, lo rechaza (409) y
 ### El lanzamiento espera a que decidas
 <!-- capability: agent-launch; requirement: a-launch-waits-for-the-owner-s-decision -->
 
-Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como un mensaje: sale en «Pendientes» en todos los dispositivos y llega una notificación push con «Aceptar» y «Rechazar». Su tarjeta enseña qué agente lo pide, la máquina, el espacio si lo pidió por su número, la carpeta, el worktree y su rama base, el agente que arrancará, el título y el prompt, entero o con «Ver todo». Si el prompt no cabe en la notificación, sale cortado y dice cuánto falta.
+Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como un mensaje: sale en «Pendientes» en todos los dispositivos y llega una notificación push con «Aceptar» y «Rechazar». Su tarjeta enseña qué agente lo pide, la máquina, el espacio si lo pidió por su número, la carpeta, el worktree y su rama base, el agente que arrancará, el título y el prompt, entero o con «Ver todo». Si el prompt no cabe en la notificación, sale cortado y dice cuánto falta. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): si estás trabajando con twb a la vista, el lanzamiento solo sale en «Pendientes».
 
 «Aceptar» vale solo para ese lanzamiento; «Permitir a su equipo», en la tarjeta, también para los siguientes de ese agente (ver [Familias de agentes](#familias-de-agentes)). Una regla de «Permitir siempre» entre dos espacios no acepta lanzamientos. Si no decides, caduca igual que un mensaje.
 
@@ -6033,7 +6132,7 @@ En cambio, si quien espera es el propio shell del terminal, como con una funció
 ### Qué fue de un lanzamiento automático
 <!-- capability: agent-start; requirement: an-unattended-launch-leaves-on-record-what-became-of-it -->
 
-El servidor central apunta que está lanzando una automatización antes de abrir su agente. Si se para a medias, al volver a arrancar no la lanza otra vez: esa ejecución queda en su historial como error, con el motivo «El hub se reinició mientras lo lanzaba», y te llega una notificación push, como con cualquier otra que no se ha podido lanzar.
+El servidor central apunta que está lanzando una automatización antes de abrir su agente. Si se para a medias, al volver a arrancar no la lanza otra vez: esa ejecución queda en su historial como error, con el motivo «El hub se reinició mientras lo lanzaba», y se envía una notificación push, como con cualquier otra que no se ha podido lanzar y con las mismas reglas que las demás notificaciones (ver [Notificaciones](#notificaciones)).
 
 Si un lanzamiento se da por hecho con un aviso, el aviso se guarda con su resultado: lo ves en el historial de la automatización, o en la fila del mensaje en «Programados», junto a cuándo se lanzó.
 

@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "pr": 280,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "Change of scope after the owner's trial on the hub: the badge of the machine goes by the machine of the row above, and the name of the space by the space, each on its own; the same rule on the board",
+        "at": "2027-01-01T22:29:16.611Z",
+        "afterRound": 2
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-31T15:31:19.007Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "ea48fb1a59fce9036abfc6214d8686a8934b403b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T16:39:20.366Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "20cf77305dd51b87765499e680e95fc5e710403f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-01T23:51:16.117Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "c14f01ef94f2b06cc7ef0404de590abb49d002af",
+      "counted": false,
+      "source": "conflict",
+      "at": "2027-01-02T11:40:48.357Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 127,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "shared/board-teams.ts",
+      "symbol": "sameSpace",
+      "title": "The board compares the space a launched agent opened in, not the one it is in now: the hub never updates the window of a launched card, though design D3 says it does",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 69,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/web-standards.md",
+      "symbol": null,
+      "title": "The standard says a row is compared \"only when that line says it\", which leaves out the rows under a row that omits its machine by the same rule",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 62,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "README.md",
+      "symbol": null,
+      "title": "The README still says that each agent of a team on the board shows its machine",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "c14f01ef94f2b06cc7ef0404de590abb49d002af",
+    "at": "2027-01-02T11:40:53.238Z"
+  }
+}
