@@ -2,5 +2,6 @@
   "type": "changed",
   "scope": "web",
   "description": "Cambiado el sitio de las automatizaciones y de los mensajes programados, que ahora son una sola cosa: la pestaña «Automatizaciones» de la columna derecha, junto a «Notas» y «Archivos». Sustituye a Ajustes › Automatizaciones, al botón del despertador de «Espacios» y a la lista «Programados» de encima de las notas. Un mensaje programado es ahora una automatización de «Una vez». Cada una dice cuándo le toca y qué fue de la última vez, y desde su fila se ejecuta, se edita, se pausa, se duplica, se borra y se ve su historial. Las automatizaciones y los mensajes que ya tenías se conservan",
-  "breaking": false
+  "breaking": false,
+  "pr": "290"
 }

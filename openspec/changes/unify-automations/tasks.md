@@ -161,7 +161,8 @@
 - [x] 12.2 Run `/ka:adversarial-review unify-automations`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - round 1 on 14b1d477: 6 REQUIRED, 2 suggestions, both to fix here, and a question whose answer makes it a blocker. An earlier review of 6c4c9fa1, not recorded because the branch had moved on, asked what becomes of a worktree of the owner that the agent moved into: the owner keeps every worktree that was there before the run. All of it is in group 17
   - All of it fixed in group 17; the first round on the pull request verifies it
-- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [x] 12.3 Open the pull request with `/ka:commit --pr`
+  - PR #290
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 13. Update the feature catalogue

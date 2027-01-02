@@ -2,5 +2,6 @@
   "type": "added",
   "scope": "server",
   "description": "Añadidas tres opciones a las automatizaciones: escribir un mensaje a un agente que ya tienes abierto, que se vuelve a abrir si lo has cerrado; ejecutarse antes del reinicio semanal de los límites de la cuenta de Claude si queda más de un tanto por ciento, y «Cerrar las ejecuciones anteriores», que cierra los agentes que ya has visto terminar y borra los worktrees que se crearon para ellas si no tienen nada pendiente de subir. La última viene activada en las automatizaciones nuevas y desactivada en las que ya tenías",
-  "breaking": false
+  "breaking": false,
+  "pr": "290"
 }
