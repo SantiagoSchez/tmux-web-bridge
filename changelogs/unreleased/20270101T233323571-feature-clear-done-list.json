@@ -2,5 +2,6 @@
   "type": "added",
   "scope": "web",
   "description": "Añadido el botón «Limpiar» a la columna «Hechas» del tablero «Agentes», que quita de una vez las tareas que ves en ella. Antes de quitarlas dice cuántas salen y cuántas se quedan. Se quedan las que tienen su agente abierto y las de una máquina que no responde, y con un filtro puesto solo salen las que muestra. Las tarjetas de Trello, los issues, los correos, los agentes y los worktrees no cambian",
-  "breaking": false
+  "breaking": false,
+  "pr": "284"
 }

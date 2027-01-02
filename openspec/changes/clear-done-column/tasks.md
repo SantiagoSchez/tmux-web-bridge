@@ -70,7 +70,7 @@
   - Again after group 5: every scenario has its test, the two of Page Down included
 - [x] 8.2 Run `/ka:adversarial-review clear-done-column`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Two REQUIRED findings, R1-01 and R1-02, fixed in group 5; no suggestion and no question
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [x] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 9. Update the feature catalogue
